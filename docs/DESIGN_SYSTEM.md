@@ -1,0 +1,4 @@
+# Persian interface
+The shell uses logical spacing, system light/dark surfaces, local variable Vazirmatn v33.003 and shared CSS tokens in style.css. The upstream OFL accompanies the font under assets/fonts. Use local optimized assets throughout.
+Phase 002 defines typography scale, semantic colors, spacing, radii, borders, shadows and reusable components. Plan an accessible desktop navigation and dialogs, floating glass pill mobile navigation, independent support action where appropriate and mobile bottom sheets. Specify keyboard focus, reduced motion, skeletons and empty, loading, success and error states.
+Use restrained iOS-inspired surfaces, soft cards, natural transitions and optimized soft 3D illustration. Centralize icons through one helper. Evaluate Hugeicons Free and Solar. Avoid emoji controls, clutter, excessive glass or gradients and generic plugin styling. Colors, slogans, icons and homepage composition await design approval.

@@ -1,0 +1,27 @@
+/*
+Theme Name: قطبیمه
+Version: 0.1.0
+Requires PHP: 8.3
+Requires at least: 6.9
+Text Domain: qotbimeh
+*/
+@font-face {
+	font-family: Vazirmatn;
+	src: url("assets/fonts/Vazirmatn.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+:root {
+	color-scheme: light dark;
+	--surface: Canvas;
+	--ink: CanvasText;
+	--line: color-mix(in srgb, CanvasText 20%, transparent);
+	--space: clamp(1rem, 4vw, 3rem);
+	--radius: 1.25rem;
+}
+body { margin: 0 auto; max-width: 64rem; background: var(--surface); color: var(--ink); font: 1rem/1.85 Vazirmatn, sans-serif; padding: var(--space); }
+header { padding-block: 1rem; border-block-end: 1px solid var(--line); }
+main { padding-block: var(--space); }
+article { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space); margin-block-end: 1rem; overflow-wrap: anywhere; }
+img { max-width: 100%; height: auto; }
+a { color: inherit; }
