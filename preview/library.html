@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="fa-IR" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>کتابخانه اجزا | قطبیمه</title>
+<link rel="stylesheet" href="../wp-content/themes/qotbimeh/assets/../style.css">
+<link rel="stylesheet" href="../wp-content/themes/qotbimeh/assets/system.css">
+<script defer src="shell.js">
+</script>
+<script defer src="../wp-content/themes/qotbimeh/assets/system.js">
+</script>
+<script defer src="showcase.js">
+</script>
+</head>
+<body class="qb edition" data-view="library">
+<a class="skip" href="#content">رفتن به محتوا</a>
+<header class="islands">
+</header>
+<main id="content" class="canvas">
+<div class="welcome">
+<h1>کتابخانه اجزا</h1>
+</div>
+<section id="services">
+<div class="sectionhead">
+<h2>دسته‌بندی خدمات</h2>
+</div>
+<div class="cards">
+<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/health.webp" label="بیمه درمان" detail="سلامت فرد و خانواده">
+</qb-service>
+<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/property.webp" label="بیمه اموال" detail="خانه و دارایی">
+</qb-service>
+<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/liability.webp" label="بیمه مسئولیت" detail="فعالیت و کسب‌وکار">
+</qb-service>
+<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/car.webp" label="بیمه خودرو" detail="خودرو و سرنشینان">
+</qb-service>
+<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/support.webp" label="پشتیبانی مشتری" detail="ارتباط با کارشناس">
+</qb-service>
+<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/documents.webp" label="مدارک امن" detail="بایگانی پرونده">
+</qb-service>
+</div>
+</section>
+<section id="dashboard" class="panel">
+<h2>پرونده‌های نمونه</h2>
+<label>جستجوی پرونده<input type="search" id="filter" placeholder="نام خدمت را وارد کنید">
+</label>
+<fieldset class="segment">
+<legend>نمایش پرونده‌ها</legend>
+<label>
+<input type="radio" name="scope" value="all" checked>همه</label>
+<label>
+<input type="radio" name="scope" value="open">در جریان</label>
+</fieldset>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>خدمت</th>
+<th>وضعیت</th>
+<th>مدارک</th>
+</tr>
+</thead>
+<tbody id="records">
+</tbody>
+</table>
+</div>
+<p id="empty" hidden>پرونده‌ای پیدا نشد.</p>
+<nav class="pagination" aria-label="صفحه پرونده‌ها">
+<button data-page="0">۱</button>
+<button data-page="1">۲</button>
+</nav>
+</section>
+<section id="components" class="panel">
+<h2>کنترل‌ها و بازخورد</h2>
+<div class="controls">
+<button class="btn primary" data-dialog="اصلی" type="button">اصلی</button>
+<button class="btn secondary" data-dialog="ثانویه" type="button">ثانویه</button>
+<button class="btn outline" data-dialog="خطی" type="button">خطی</button>
+<button class="btn ghost" data-dialog="ساده" type="button">ساده</button>
+<button class="btn tonal" data-dialog="دکمه رنگی">رنگی</button>
+<button class="btn glass" data-dialog="دکمه شیشه‌ای">شیشه‌ای</button>
+<button class="btn circle secondary" aria-label="تنظیمات" data-dialog="تنظیمات"><span data-icon="settings"></span></button>
+<button class="btn secondary" disabled>غیرفعال</button>
+<button class="btn danger" data-dialog="حذف نمونه" type="button">حذف نمونه</button>
+<details class="drop">
+<summary>گزینه‌ها</summary>
+<a href="#forms">فرم نمونه</a>
+<a href="#services">کارت‌های خدمات</a>
+</details>
+</div>
+<h3>نمایش وضعیت</h3>
+<div class="tabs" role="tablist" aria-label="وضعیت نمایش">
+<button role="tab" id="tab0" aria-selected="true" tabindex="0" aria-controls="pane0">آماده</button>
+<button role="tab" id="tab1" aria-selected="false" tabindex="-1" aria-controls="pane1">در حال بارگذاری</button>
+<button role="tab" id="tab2" aria-selected="false" tabindex="-1" aria-controls="pane2">خالی</button>
+</div>
+<div class="state" id="pane0" role="tabpanel" aria-labelledby="tab0">مدارک نمونه آماده بررسی است.</div>
+<div class="state" id="pane1" role="tabpanel" aria-labelledby="tab1" hidden>
+<span class="skeleton">
+</span>در حال بارگذاری…</div>
+<div class="state" id="pane2" role="tabpanel" aria-labelledby="tab2" hidden>هنوز مدرکی اضافه نشده است.</div>
+<details>
+<summary>راهنمای مدارک</summary>
+<p>برای پیش‌نمایش، یک فایل آزمایشی انتخاب کنید.</p>
+</details>
+<div class="ticket">
+<span data-icon="ticket" data-library="solar" aria-hidden="true">
+</span>
+<div>
+<strong>کوپن مشاوره</strong>
+<small>پیشنهاد نمایشی</small>
+</div>
+<code>DEMO</code>
+</div>
+</section>
+<section id="forms" class="panel">
+<h2>فرم درخواست نمونه</h2>
+<form>
+<div class="fields">
+<label>نام درخواست‌کننده<input name="name" required>
+</label>
+<label>موضوع<select>
+<option>مشاوره</option>
+<option>مدارک</option>
+</select>
+</label>
+<label>کد یک‌بارمصرف<input class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9۰-۹٠-٩]{6}" placeholder="–– –– ––" required>
+</label>
+<label>یادداشت<textarea rows="2">
+</textarea>
+</label>
+</div>
+<fieldset>
+<legend>روش ارتباط</legend>
+<label>
+<input type="radio" name="contact" checked> پیام</label>
+<label>
+<input type="radio" name="contact"> تماس</label>
+</fieldset>
+<label>
+<input type="checkbox" role="switch"> یادآوری درخواست</label>
+<label>
+<input type="checkbox" required> تأیید اطلاعات نمونه</label>
+<div class="file-field"><label class="btn secondary file-picker">انتخاب مدرک آزمایشی<input type="file" aria-describedby="demo-file"></label>
+<output id="demo-file" aria-live="polite"></output></div>
+<label>تکمیل فرم<progress max="3" value="0">
+</progress>
+</label>
+<p class="notice" aria-live="polite">
+</p>
+<button class="btn primary">ثبت نمونه</button>
+</form>
+</section>
+</main>
+<footer class="endnote">
+</footer>
+<div data-tools>
+</div>
+</body>
+</html>

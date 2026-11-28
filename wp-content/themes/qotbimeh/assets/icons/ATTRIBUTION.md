@@ -1,0 +1,1 @@
+Solar Linear by 480 Design, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Original library](https://www.figma.com/community/file/1166831539721848736). Paths are the Linear variants distributed in @iconify-json/solar 1.2.17. Selected paths are grouped in a local sprite under semantic names. Geometry is unchanged.
