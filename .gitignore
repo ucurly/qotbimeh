@@ -1,0 +1,17 @@
+.env*
+!.env.example
+*.sql*
+*.log
+*.zip
+vendor/
+node_modules/
+.cache/
+wp-content/uploads/
+wp-content/cache/
+wp-content/plugins/*
+!wp-content/plugins/qotbimeh-core/
+wp-content/themes/*
+!wp-content/themes/qotbimeh/
+wp-admin/
+wp-includes/
+wp-config.php

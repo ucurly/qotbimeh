@@ -1,0 +1,16 @@
+# Confirmed product requirements
+Brand credibility, corporate identity and service presentation lead the homepage. Exclude homepage calculation. Every policy requires manual issuance by authorized staff. Payment cannot trigger issuance. Exclude licensing systems, activation mechanisms, servers and SDKs. Business owners will supply actual products, tariffs and calculation rules later.
+
+| Module | Required scope beyond foundation |
+|---|---|
+| Public site | Corporate homepage, about, history, team, advantages, insurance categories and services, B2B cooperation, consultations, campaigns and offers, articles, news, circulars, FAQs, academy, contact and support, search, SEO and structured metadata. Editors control navigation, homepage sections, banners, brand settings, social links and contacts. |
+| Administration | Operational dashboard, customer, staff and expert management, granular roles, assignment and tracking, products, dynamic forms, private files, orders, transactions, financial and operational reports, authorized Excel/CSV exports, SMS and gateway settings, notification templates, content, media, audit activity, system settings, maintenance, backup and health. |
+| Customer portal | Registration, login, mobile OTP, profile, consultation, case tracking, private uploads and downloads in both directions, assigned-expert messaging, order and payment history, policy delivery, notifications, renewals and purchased courses. |
+| Operations | Configurable categories, products, conditional forms, required documents per product, consultations, staff assignment, internal notes isolated from customer correspondence, status history, document review and correction, manual issuance, secure delivery and renewal tracking. |
+| Pricing and sales | Configurable engine, Excel tariff import with preview and validation, effective dates and versions, coverage, coefficients, discounts, eligibility, quotes, orders, historical snapshots, online payment, refunds, reconciliation and configurable expert approval/payment sequence. Restrict formulas to validated operations. |
+| Notifications | Switchable SMS adapters, default selection, private credentials, connection tests, OTP and transactional templates, delivery logs, bounded retries, in-app and email delivery, scheduled renewal reminders. Evaluate Kavenegar, Melipayamak, IPPanel and SMS.ir against official APIs. |
+| Payments | Switchable gateways and default selection, protected credentials, server verification, idempotency, explicit Rial/Toman conversion, history, refunds and reconciliation. Evaluate Zarinpal, Zibal, IDPay and Behpardakht Mellat via maintained WooCommerce extensions and official documentation. |
+| Academy | Paid/free courses, workshops, registration, payments, lessons, students and purchased-content access control. |
+| Infrastructure | Central settings, Persian localization, Jalali presentation, consistent internal timestamps, configurable currency, SMTP, private storage, migrations, scheduled work, recovery, error logging, deployment and installable archives. |
+
+All customer flows must be responsive, Persian and RTL. Design requirements live in DESIGN_SYSTEM.md and data controls in SECURITY.md. Provider names and plugins are candidates pending evaluation.

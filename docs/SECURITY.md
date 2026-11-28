@@ -1,0 +1,5 @@
+# Data and operations
+Use synthetic development records. Keep credentials in protected runtime configuration. Exclude secrets, dumps and private files from source and minimize personal information in logs.
+Authorize every sensitive action server-side with capabilities and case/document ownership or assignment. Apply nonces for CSRF protection. Validate and sanitize inputs, escape output by context and prepare parameterized queries.
+Rate-limit login and OTP requests and verification. Validate upload size, actual type and allowed extensions. Disable execution and store private documents outside the web root or in verified private storage. Serve through an authorized download path. Public media URLs are unsuitable.
+Verify payment amounts, currency units and provider references server-side. Enforce unique transaction processing. Audit staff actions, document access and transaction state without logging secrets. Restrict exports. Test backup restoration and obtain explicit approval before production.
