@@ -19,13 +19,11 @@
 </header>
 <main id="content" class="canvas">
 <div class="welcome">
-<span class="kicker">سیستم طراحی</span>
 <h1>کتابخانه اجزا</h1>
 </div>
 <section id="services">
 <div class="sectionhead">
 <h2>دسته‌بندی خدمات</h2>
-<small>۶ نمونه تصویری</small>
 </div>
 <div class="cards">
 <qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/health.webp" label="بیمه درمان" detail="سلامت فرد و خانواده">
@@ -43,7 +41,6 @@
 </div>
 </section>
 <section id="dashboard" class="panel">
-<small>میز مشتری</small>
 <h2>پرونده‌های نمونه</h2>
 <label>جستجوی پرونده<input type="search" id="filter" placeholder="نام خدمت را وارد کنید">
 </label>
@@ -74,13 +71,16 @@
 </nav>
 </section>
 <section id="components" class="panel">
-<small>اجزای رابط</small>
 <h2>کنترل‌ها و بازخورد</h2>
 <div class="controls">
 <button class="btn primary" data-dialog="اصلی" type="button">اصلی</button>
 <button class="btn secondary" data-dialog="ثانویه" type="button">ثانویه</button>
 <button class="btn outline" data-dialog="خطی" type="button">خطی</button>
 <button class="btn ghost" data-dialog="ساده" type="button">ساده</button>
+<button class="btn tonal" data-dialog="دکمه رنگی">رنگی</button>
+<button class="btn glass" data-dialog="دکمه شیشه‌ای">شیشه‌ای</button>
+<button class="btn circle secondary" aria-label="تنظیمات" data-dialog="تنظیمات"><span data-icon="settings"></span></button>
+<button class="btn secondary" disabled>غیرفعال</button>
 <button class="btn danger" data-dialog="حذف نمونه" type="button">حذف نمونه</button>
 <details class="drop">
 <summary>گزینه‌ها</summary>
@@ -114,7 +114,6 @@
 </div>
 </section>
 <section id="forms" class="panel">
-<small>ورود اطلاعات</small>
 <h2>فرم درخواست نمونه</h2>
 <form>
 <div class="fields">
@@ -142,10 +141,8 @@
 <input type="checkbox" role="switch"> یادآوری درخواست</label>
 <label>
 <input type="checkbox" required> تأیید اطلاعات نمونه</label>
-<label class="upload">انتخاب مدرک آزمایشی<input type="file">
-<output>
-</output>
-</label>
+<div class="file-field"><label class="btn secondary file-picker">انتخاب مدرک آزمایشی<input type="file" aria-describedby="demo-file"></label>
+<output id="demo-file" aria-live="polite"></output></div>
 <label>تکمیل فرم<progress max="3" value="0">
 </progress>
 </label>

@@ -40,8 +40,17 @@ form.querySelector('[type=file]').onchange = event => {
 	form.querySelector('output').textContent = event.target.files[0]?.name || '';
 };
 let timeout;
-form.onsubmit = event => {
+form.onsubmit = async event => {
 	event.preventDefault();
+	const submit = form.querySelector('button[type=submit], button:not([type])');
+	if (submit.disabled) return;
+	submit.disabled = true;
+	submit.setAttribute('aria-busy', 'true');
+	submit.textContent = 'در حال بررسی';
+	await new Promise(resolve => setTimeout(resolve, 400));
+	submit.disabled = false;
+	submit.removeAttribute('aria-busy');
+	submit.textContent = 'ثبت نمونه';
 	notice.classList.remove('error');
 	notice.textContent = 'فرم نمونه تکمیل شد.';
 	find('toast').textContent = 'اطلاعات نمونه تأیید شد';

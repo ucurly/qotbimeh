@@ -13,11 +13,12 @@ const viewLink = ([page, text, glyph]) => {
 const nav = views.slice(0, 3).map(viewLink).join('');
 document.querySelector('.islands').innerHTML = `
 	<a class="wordmark island" href="home.html">${icon('compass')}قطبیمه</a>
-	<nav class="nav-island island" aria-label="ناوبری اصلی">${nav}</nav>
+	<nav class="nav-island island" aria-label="ناوبری اصلی">${viewLink(views[1])}<a href="home.html#journal">راهنمای بیمه</a></nav>
 	<div class="utility"><button class="island circle" data-dialog="جستجو" aria-label="جستجو">${icon('search')}</button>
 	<button class="island circle theme" aria-label="حالت تاریک"></button>
-	<a class="account island" href="dashboard.html" aria-label="حساب مشتری">${icon('user')}<span>حساب مشتری</span></a></div>`;
-document.querySelector('.endnote').innerHTML = '<a href="index.html">فهرست پیش‌نمایش‌ها</a><span>طرح پیشنهادی قطبیمه</span>';
+	<button class="island circle mobile-profile" data-dialog="پروفایل" data-message="نیکا · حساب مشتری نمونه" aria-label="پروفایل مشتری">${icon('user')}</button>
+	<a class="account island" href="dashboard.html" aria-label="حساب مشتری">${icon('user')}<span>میز مشتری</span></a></div>`;
+if (document.body.dataset.view !== 'index') document.querySelector('.endnote').innerHTML = '<a href="index.html">فهرست پیش‌نمایش‌ها</a>';
 document.querySelector('[data-tools]').innerHTML = `
 	<div class="dock"><nav class="dock-pill" aria-label="ناوبری موبایل">${nav}</nav>
 	<button class="support-key" data-dialog="پشتیبانی" aria-label="پشتیبانی">${icon('support')}</button></div>
@@ -25,6 +26,9 @@ document.querySelector('[data-tools]').innerHTML = `
 	<p class="dialog-copy"></p><div class="lookup" hidden><label>جستجو در پیش‌نمایش‌ها<input type="search"></label>
 	<nav>${views.map(viewLink).join('')}</nav><p hidden>نتیجه‌ای پیدا نشد.</p></div>
 	<button class="btn primary">بستن</button></form></dialog><output id="toast" role="status"></output>`;
+const currentPage = document.body.dataset.view;
+if (currentPage === 'home') document.querySelector('.wordmark').setAttribute('aria-current', 'page');
+if (currentPage === 'dashboard') document.querySelector('.account').setAttribute('aria-current', 'page');
 const lookup = document.querySelector('.lookup');
 const search = lookup.querySelector('input');
 search.addEventListener('input', () => {
@@ -51,4 +55,10 @@ document.addEventListener('keydown', event => {
 		const open = document.querySelector('details.drop[open]');
 		if (open) { open.open = false; open.querySelector('summary').focus(); }
 	}
+});
+
+const filePicker = document.querySelector('#local-file');
+filePicker?.addEventListener('change', () => {
+	const file = filePicker.files[0];
+	document.querySelector('#file-status').textContent = file ? file.name + ' · انتخاب محلی' : 'در انتظار مدرک';
 });

@@ -16,19 +16,16 @@
 <header class="islands">
 </header>
 <main id="content" class="canvas">
-<div class="trail">
-<a href="home.html">قطبیمه</a> / میز مشتری</div>
 <div class="welcome">
-<span class="kicker">میز مشتری</span>
 <h1>سلام، نیکا</h1>
-<p>آخرین وضعیت پرونده و پیام‌های کارشناس شما</p>
+
 </div>
 <section class="case">
 <div>
 <span class="eyebrow">پرونده مشاوره خودرو</span>
 <h2>در انتظار تکمیل مدارک</h2>
-<p>کارشناس فهرست مدارک مورد نیاز را آماده کرده است.</p>
-<a class="action" href="#documents">مشاهده مدارک <span data-icon="left" aria-hidden="true">
+<p>برای ادامه بررسی، تصویر کارت خودرو را انتخاب کنید.</p>
+<a class="btn glass on-image" href="#documents">تکمیل مدارک <span data-icon="left" aria-hidden="true">
 </span>
 </a>
 </div>
@@ -42,25 +39,11 @@
 <div class="desk-grid">
 <section id="documents">
 <div class="section-heading">
-<span class="kicker">پرونده جاری</span>
 <h2>مدارک من</h2>
 </div>
-<button class="docrow" data-dialog="تصویر کارت خودرو" data-message="وضعیت مدرک نمونه: در انتظار بررسی">
-<span data-icon="documents" aria-hidden="true">
-</span>
-<strong>تصویر کارت خودرو</strong>
-<small>در انتظار بررسی</small>
-<span data-icon="left" aria-hidden="true">
-</span>
-</button>
-<button class="docrow" data-dialog="بیمه‌نامه پیشین" data-message="وضعیت مدرک نمونه: دریافت شده">
-<span data-icon="folder" aria-hidden="true">
-</span>
-<strong>بیمه‌نامه پیشین</strong>
-<small>دریافت شده</small>
-<span data-icon="left" aria-hidden="true">
-</span>
-</button>
+<div class="record"><span class="filemark" data-icon="documents"></span><div><strong>کارت خودرو</strong><small id="file-status" role="status">در انتظار مدرک</small></div>
+<label class="btn tonal file-picker">انتخاب فایل<input id="local-file" type="file" aria-describedby="file-status"></label></div>
+<div class="record"><span class="filemark" data-icon="folder"></span><div><strong>فهرست مدارک</strong><small>راهنمای متنی نمونه</small></div><a class="btn secondary" href="documents-sample.txt" download>دریافت</a></div>
 </section>
 <section class="message">
 <span data-icon="notifications" aria-hidden="true">
@@ -71,7 +54,6 @@
 </section>
 </div>
 <div class="section-heading">
-<span class="kicker">تاریخچه پرونده</span>
 <h2>فعالیت اخیر</h2>
 </div>
 <ul class="timeline">
