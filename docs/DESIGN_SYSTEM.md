@@ -1,14 +1,14 @@
-# Design library · 002
-Run `scripts/preview.sh` and open http://localhost:3000/preview/. Set PORT to change the port. Requires Bash and Python 3. The preview server copies only the showcase and theme assets into a temporary directory. Restart after edits. No WordPress route or external frontend dependency is required.
+# Design review · 002-R1
+Run `scripts/preview.sh` and open http://localhost:3000/preview/. The index links to the homepage, service detail, customer desk and interactive component library. Bash and Python 3 are sufficient. Set PORT if needed. Restart after edits. Only preview material and theme assets are copied to the loopback server. Review pages use synthetic content and remain outside the deployable theme.
 
-## Theme contract
-Load style.css for the local Vazirmatn font, assets/system.css for tokens and components, and assets/system.js deferred for interactions. Place the qb class on the body. In WordPress templates, enqueue these assets through the registered qotbimeh-system handles. Production templates opt in when implemented. preview/index.html supplies Persian examples, while preview/showcase.js handles synthetic search, pagination and form feedback.
+## Shared components
+Load the local Vazirmatn stylesheet and the registered qotbimeh-system style/script handles. Use body classes qb and edition for the editorial shell. The preview shell supplies one shared navigation structure and local example destinations. The theme owns tokens, icon rendering, service tiles, tabs, theme preference and responsive dialogs. The showcase fixture owns its synthetic form, search and case data.
 
-The light/dark surface, ink, muted, line, tint, accent, on-accent, danger and focus tokens are scoped to .qb. Override the accent pair together and retest contrast in both modes. Components share a spacing and type scale, radii, reduced-motion behavior and local variable font. The review palette uses a muted green accent. Explicit theme choice persists locally.
+Use independent islands inside a normal-flow header. The compact mobile dock groups three destinations beside a separate support button. The current destination has aria-current and a tinted surface. Keep visible labels, keyboard focus and at least 44px action targets. Preserve safe-area clearance, solid-surface blur fallback and reduced-motion behavior. Native modal dialogs become bottom sheets on narrow screens. Use dark and light accent/on-accent pairs; olive and limestone are provisional.
 
-Use a qb-service element with label, detail and image attributes for an illustration card. Use a span with data-icon and a semantic name for the centralized SVG helper. Use data-dialog on a trigger with a native dialog and a labelled heading. The same dialog becomes a sheet on narrow screens. Native controls support keyboard input; tab lists use RTL arrows, Home and End. The file and OTP examples process synthetic values in memory.
+## Artwork and icons
+Solar Linear is approved for all icons. The data-icon helper renders local symbols. Use a surface change for selection. [Attribution and variant license](../wp-content/themes/qotbimeh/assets/icons/ATTRIBUTION.md).
 
-## Visual decisions pending
-Solar Linear has a restrained, geometric treatment at small sizes. Hugeicons Free Stroke gives the headset, documents and service grid more detail. Compare all ten pairs at the same size in the icon table. Solar is the provisional showcase default. Final selection applies to the entire product. See assets/icons/ATTRIBUTION.md for licenses and provenance.
+The six new 512×512 WebP product studies were generated together with studio lighting and warm stone backgrounds. The separate 1920×640 architectural image is the homepage cover. Preserve the vehicle silhouette and the building’s shaded text area when cropping. These raster concept assets have no editable 3D scene files. Photography, illustration treatment and copy await client review.
 
-The six local WebP illustrations are original Blender renders created for this review. They establish provisional material, lighting and scale. Approve palette, surface treatment, navigation geometry, illustration direction and one icon family before corporate-site design.
+Viewport and full-page captures for each concept are in preview/screenshots. Desktop is 1440×960 and mobile is 390×844. The 320px width is checked separately.

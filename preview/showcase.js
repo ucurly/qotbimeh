@@ -48,9 +48,3 @@ form.onsubmit = event => {
 	clearTimeout(timeout);
 	timeout = setTimeout(() => find('toast').textContent = '', 3500);
 };
-const markLocation = () => document.querySelectorAll('.layout aside a,.bottom a').forEach(a => {
-	if (a.hash === (location.hash || '#overview')) a.setAttribute('aria-current','location');
-	else a.removeAttribute('aria-current');
-});
-markLocation();
-window.addEventListener('hashchange', markLocation);

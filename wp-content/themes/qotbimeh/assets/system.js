@@ -5,10 +5,10 @@
 	const sprite = new URL('icons/', script.src);
 	const svgNS = 'http://www.w3.org/2000/svg';
 
-	function drawIcon(host, name, library = 'solar') {
+	function drawIcon(host, name) {
 		const svg = document.createElementNS(svgNS, 'svg');
 		const use = document.createElementNS(svgNS, 'use');
-		use.setAttribute('href', new URL(library + '.svg#' + name, sprite));
+		use.setAttribute('href', new URL('solar.svg#' + name, sprite));
 		svg.setAttribute('aria-hidden', 'true');
 		svg.append(use);
 		host.replaceChildren(svg);
@@ -30,7 +30,7 @@
 		}
 	});
 
-	root.querySelectorAll('[data-icon]').forEach(el => drawIcon(el, el.dataset.icon, el.dataset.library));
+	root.querySelectorAll('[data-icon]').forEach(el => drawIcon(el, el.dataset.icon));
 
 	const theme = root.querySelector('.theme');
 	function applyTheme(mode) {
@@ -73,6 +73,12 @@
 		if (trigger && dialog) {
 			dialog.querySelector('h2').textContent = trigger.dataset.dialog;
 			dialog.showModal();
+		}
+	});
+	dialog?.addEventListener('keydown', event => {
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			dialog.close();
 		}
 	});
 	dialog?.addEventListener('click', event => {

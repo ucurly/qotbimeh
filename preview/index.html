@@ -3,392 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>قطبیمه | کتابخانه طراحی</title>
+<title>فهرست پیش‌نمایش | قطبیمه</title>
 <link rel="stylesheet" href="../wp-content/themes/qotbimeh/assets/../style.css">
 <link rel="stylesheet" href="../wp-content/themes/qotbimeh/assets/system.css">
-<script defer src="../wp-content/themes/qotbimeh/assets/system.js"></script>
-<script defer src="showcase.js"></script>
+<script defer src="shell.js">
+</script>
+<script defer src="../wp-content/themes/qotbimeh/assets/system.js">
+</script>
 </head>
-<body class="qb">
-<header class="topbar">
-<a class="brand" href="#overview">
-<span data-icon="shield" data-library="solar" aria-hidden="true">
-</span> قطبیمه</a>
-<span class="headtitle">کتابخانه طراحی</span>
-<nav>
-<a href="#services">
-<span data-icon="services" data-library="solar" aria-hidden="true">
-</span>خدمات</a>
-<a href="#components">
-<span data-icon="layers" data-library="solar" aria-hidden="true">
-</span>اجزای رابط</a>
-</nav>
-<button class="iconbtn theme" aria-label="تغییر حالت نمایش">
-<span data-icon="moon" data-library="solar" aria-hidden="true">
-</span>
-</button>
+<body class="qb edition" data-view="index">
+<a class="skip" href="#content">رفتن به محتوا</a>
+<header class="islands">
 </header>
-<div class="layout">
-<aside>
-<small>فهرست کتابخانه</small>
-<nav>
-<a href="#overview">
-<span data-icon="home" data-library="solar" aria-hidden="true">
-</span>نمای کلی</a>
-<a href="#services">
-<span data-icon="services" data-library="solar" aria-hidden="true">
-</span>خدمات بیمه</a>
-<a href="#dashboard">
-<span data-icon="user" data-library="solar" aria-hidden="true">
-</span>میز مشتری</a>
-<a href="#components">
-<span data-icon="layers" data-library="solar" aria-hidden="true">
-</span>اجزای رابط</a>
-<a href="#icons">
-<span data-icon="shield" data-library="solar" aria-hidden="true">
-</span>مقایسه آیکون‌ها</a>
-</nav>
-</aside>
-<main id="overview">
-<div class="crumb">
-<a href="#overview">قطبیمه</a> / کتابخانه طراحی</div>
-<div class="intro">
-<div>
-<small>طراحی و تجربه کاربری</small>
-<h1>کتابخانه طراحی قطبیمه</h1>
+<main id="content" class="canvas">
+<div class="welcome">
+<span class="kicker">بازبینی طراحی</span>
+<h1>پیش‌نمایش قطبیمه</h1>
 </div>
-<span class="badge">نسخه آزمایشی</span>
-</div>
-<section class="hero">
-<div>
-<span class="hero-label">
-<span data-icon="shield" data-library="solar" aria-hidden="true">
-</span> خدمات بیمه</span>
-<h2>بیمه خودرو</h2>
-<p>نمایش کارت خدمات و تصویر سه‌بعدی خودرو</p>
-<a class="btn light" href="#services">مشاهده خدمات <span data-icon="left" data-library="solar" aria-hidden="true">
+<div class="review-list">
+<a class="docrow" href="home.html">صفحه اصلی <span data-icon="left" aria-hidden="true">
+</span>
+</a>
+<a class="docrow" href="service.html">جزئیات خدمات خودرو <span data-icon="left" aria-hidden="true">
+</span>
+</a>
+<a class="docrow" href="dashboard.html">میز مشتری <span data-icon="left" aria-hidden="true">
+</span>
+</a>
+<a class="docrow" href="library.html">کتابخانه اجزا <span data-icon="left" aria-hidden="true">
 </span>
 </a>
 </div>
-<img src="../wp-content/themes/qotbimeh/assets/illustrations/car.webp" alt="">
-</section>
-<section id="services">
-<div class="sectionhead">
-<h2>دسته‌بندی خدمات</h2>
-<small>۶ نمونه تصویری</small>
-</div>
-<div class="cards">
-<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/health.webp" label="بیمه درمان" detail="سلامت فرد و خانواده"></qb-service>
-<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/property.webp" label="بیمه اموال" detail="خانه و دارایی"></qb-service>
-<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/liability.webp" label="بیمه مسئولیت" detail="فعالیت و کسب‌وکار"></qb-service>
-<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/car.webp" label="بیمه خودرو" detail="خودرو و سرنشینان"></qb-service>
-<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/support.webp" label="پشتیبانی مشتری" detail="ارتباط با کارشناس"></qb-service>
-<qb-service image="../wp-content/themes/qotbimeh/assets/illustrations/documents.webp" label="مدارک امن" detail="بایگانی پرونده"></qb-service>
-</div>
-</section>
-<section id="dashboard" class="panel">
-<small>میز مشتری</small>
-<h2>پرونده‌های نمونه</h2>
-<label>جستجوی پرونده<input type="search" id="filter" placeholder="نام خدمت را وارد کنید">
-</label>
-<fieldset class="segment"><legend>نمایش پرونده‌ها</legend>
-<label><input type="radio" name="scope" value="all" checked>همه</label>
-<label><input type="radio" name="scope" value="open">در جریان</label></fieldset>
-<div class="scroll">
-<table>
-<thead>
-<tr>
-<th>خدمت</th>
-<th>وضعیت</th>
-<th>مدارک</th>
-</tr>
-</thead>
-<tbody id="records">
-</tbody>
-</table>
-</div>
-<p id="empty" hidden>پرونده‌ای پیدا نشد.</p>
-<nav class="pagination" aria-label="صفحه پرونده‌ها">
-<button data-page="0">۱</button>
-<button data-page="1">۲</button>
-</nav>
-</section>
-<section id="components" class="panel">
-<small>اجزای رابط</small>
-<h2>کنترل‌ها و بازخورد</h2>
-<div class="controls">
-<button class="btn primary" data-dialog="اصلی" type="button">اصلی</button>
-<button class="btn secondary" data-dialog="ثانویه" type="button">ثانویه</button>
-<button class="btn outline" data-dialog="خطی" type="button">خطی</button>
-<button class="btn ghost" data-dialog="ساده" type="button">ساده</button>
-<button class="btn danger" data-dialog="حذف نمونه" type="button">حذف نمونه</button>
-<details class="drop">
-<summary>گزینه‌ها</summary>
-<a href="#forms">فرم نمونه</a>
-<a href="#icons">مقایسه آیکون‌ها</a>
-</details>
-</div>
-<h3>نمایش وضعیت</h3>
-<div class="tabs" role="tablist" aria-label="وضعیت نمایش">
-<button role="tab" id="tab0" aria-selected="true" tabindex="0" aria-controls="pane0">آماده</button>
-<button role="tab" id="tab1" aria-selected="false" tabindex="-1" aria-controls="pane1">در حال بارگذاری</button>
-<button role="tab" id="tab2" aria-selected="false" tabindex="-1" aria-controls="pane2">خالی</button>
-</div>
-<div class="state" id="pane0" role="tabpanel" aria-labelledby="tab0">مدارک نمونه آماده بررسی است.</div>
-<div class="state" id="pane1" role="tabpanel" aria-labelledby="tab1" hidden>
-<span class="skeleton">
-</span>در حال بارگذاری…</div>
-<div class="state" id="pane2" role="tabpanel" aria-labelledby="tab2" hidden>هنوز مدرکی اضافه نشده است.</div>
-<details>
-<summary>راهنمای مدارک</summary>
-<p>برای پیش‌نمایش، یک فایل آزمایشی انتخاب کنید.</p>
-</details>
-<div class="ticket">
-<span data-icon="ticket" data-library="solar" aria-hidden="true">
-</span>
-<div>
-<strong>کوپن مشاوره</strong>
-<small>پیشنهاد نمایشی</small>
-</div>
-<code>DEMO</code>
-</div>
-</section>
-<section id="forms" class="panel">
-<small>ورود اطلاعات</small>
-<h2>فرم درخواست نمونه</h2>
-<form>
-<div class="fields">
-<label>نام درخواست‌کننده<input name="name" required>
-</label>
-<label>موضوع<select>
-<option>مشاوره</option>
-<option>مدارک</option>
-</select>
-</label>
-<label>کد یک‌بارمصرف<input class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9۰-۹٠-٩]{6}" placeholder="–– –– ––" required>
-</label>
-<label>یادداشت<textarea rows="2">
-</textarea>
-</label>
-</div>
-<fieldset>
-<legend>روش ارتباط</legend>
-<label>
-<input type="radio" name="contact" checked> پیام</label>
-<label>
-<input type="radio" name="contact"> تماس</label>
-</fieldset>
-<label>
-<input type="checkbox" role="switch"> یادآوری درخواست</label>
-<label>
-<input type="checkbox" required> تأیید اطلاعات نمونه</label>
-<label class="upload">انتخاب مدرک آزمایشی<input type="file">
-<output>
-</output>
-</label>
-<label>تکمیل فرم<progress max="3" value="0">
-</progress>
-</label>
-<p class="notice" aria-live="polite">
-</p>
-<button class="btn primary">ثبت نمونه</button>
-</form>
-</section>
-<section id="icons" class="panel">
-<small>مقایسه سبک</small>
-<h2>کتابخانه‌های آیکون</h2>
-<div class="scroll">
-<table>
-<thead>
-<tr>
-<th>کاربرد</th>
-<th>Hugeicons Free</th>
-<th>Solar Linear</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<th>خانه</th>
-<td>
-<button class="iconbtn" aria-label="خانه، hugeicons" data-dialog="خانه">
-<span data-icon="home" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="خانه، solar" data-dialog="خانه">
-<span data-icon="home" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>خدمات</th>
-<td>
-<button class="iconbtn" aria-label="خدمات، hugeicons" data-dialog="خدمات">
-<span data-icon="services" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="خدمات، solar" data-dialog="خدمات">
-<span data-icon="services" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>کاربر</th>
-<td>
-<button class="iconbtn" aria-label="کاربر، hugeicons" data-dialog="کاربر">
-<span data-icon="user" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="کاربر، solar" data-dialog="کاربر">
-<span data-icon="user" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>پشتیبانی</th>
-<td>
-<button class="iconbtn" aria-label="پشتیبانی، hugeicons" data-dialog="پشتیبانی">
-<span data-icon="support" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="پشتیبانی، solar" data-dialog="پشتیبانی">
-<span data-icon="support" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>مدارک</th>
-<td>
-<button class="iconbtn" aria-label="مدارک، hugeicons" data-dialog="مدارک">
-<span data-icon="documents" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="مدارک، solar" data-dialog="مدارک">
-<span data-icon="documents" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>حفاظت</th>
-<td>
-<button class="iconbtn" aria-label="حفاظت، hugeicons" data-dialog="حفاظت">
-<span data-icon="shield" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="حفاظت، solar" data-dialog="حفاظت">
-<span data-icon="shield" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>پرداخت</th>
-<td>
-<button class="iconbtn" aria-label="پرداخت، hugeicons" data-dialog="پرداخت">
-<span data-icon="payment" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="پرداخت، solar" data-dialog="پرداخت">
-<span data-icon="payment" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>آموزش</th>
-<td>
-<button class="iconbtn" aria-label="آموزش، hugeicons" data-dialog="آموزش">
-<span data-icon="education" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="آموزش، solar" data-dialog="آموزش">
-<span data-icon="education" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>تنظیمات</th>
-<td>
-<button class="iconbtn" aria-label="تنظیمات، hugeicons" data-dialog="تنظیمات">
-<span data-icon="settings" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="تنظیمات، solar" data-dialog="تنظیمات">
-<span data-icon="settings" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-<tr>
-<th>اعلان‌ها</th>
-<td>
-<button class="iconbtn" aria-label="اعلان‌ها، hugeicons" data-dialog="اعلان‌ها">
-<span data-icon="notifications" data-library="hugeicons" aria-hidden="true">
-</span>
-</button>
-</td>
-<td>
-<button class="iconbtn" aria-label="اعلان‌ها، solar" data-dialog="اعلان‌ها">
-<span data-icon="notifications" data-library="solar" aria-hidden="true">
-</span>
-</button>
-</td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
 </main>
+<footer class="endnote">
+</footer>
+<div data-tools>
 </div>
-<nav class="bottom" aria-label="ناوبری موبایل">
-<a href="#overview">
-<span data-icon="home" data-library="solar" aria-hidden="true">
-</span>نمای کلی</a>
-<a href="#services">
-<span data-icon="services" data-library="solar" aria-hidden="true">
-</span>خدمات بیمه</a>
-<a href="#dashboard">
-<span data-icon="user" data-library="solar" aria-hidden="true">
-</span>میز مشتری</a>
-<a href="#components">
-<span data-icon="layers" data-library="solar" aria-hidden="true">
-</span>اجزای رابط</a>
-</nav>
-<button class="support iconbtn" data-dialog="پشتیبانی مشتری" aria-label="پشتیبانی مشتری">
-<span data-icon="support" data-library="solar" aria-hidden="true">
-</span>
-</button>
-<dialog aria-labelledby="dlgtitle">
-<form method="dialog">
-<h2 id="dlgtitle">
-</h2>
-<p>پیش‌نمایش تعامل در کتابخانه طراحی قطبیمه</p>
-<button class="btn primary">بستن</button>
-</form>
-</dialog>
-<output id="toast" role="status"></output>
 </body>
 </html>
