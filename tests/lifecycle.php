@@ -3,6 +3,9 @@
 if ( 'cli' !== PHP_SAPI ) {
 	exit( 1 );
 }
+define( 'WP_INSTALLING', true );
+$_SERVER['HTTP_HOST']   = '127.0.0.1:3000';
+$_SERVER['REQUEST_URI'] = '/';
 require '/var/www/html/wp-load.php';
 require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
