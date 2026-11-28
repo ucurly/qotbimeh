@@ -15,3 +15,6 @@ Open http://localhost:3000, select فارسی, and complete the WordPress instal
 For a disposable activation and HTTP smoke test, free port 3000 and run `scripts/check.sh`. It uses a separate Compose project and removes its own volumes on exit.
 
 [Requirements](docs/REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Progress](docs/PROGRESS.md)
+
+## Design library
+Run `scripts/preview.sh` and visit http://localhost:3000/preview/. The interactive Persian showcase runs without WordPress. Review the [desktop screenshot](preview/screenshots/desktop.png), [mobile screenshot](preview/screenshots/mobile.png) and [component guidance](docs/DESIGN_SYSTEM.md).
