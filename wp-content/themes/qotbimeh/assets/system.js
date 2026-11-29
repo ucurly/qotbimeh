@@ -32,6 +32,12 @@
 
 	root.querySelectorAll('[data-icon]').forEach(el => drawIcon(el, el.dataset.icon));
 
+	root.querySelectorAll('.prose details > summary,.site-disclosure > summary').forEach(summary => {
+		const indicator = document.createElement('span');
+		indicator.className = 'disclosure-icon';
+		drawIcon(indicator, 'left');
+		summary.append(indicator);
+	});
 	const theme = root.querySelector('.theme');
 	function applyTheme(mode) {
 		root.dataset.theme = mode;
@@ -41,6 +47,7 @@
 		}
 	}
 	let mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+	if (['light', 'dark'].includes(root.dataset.appearance)) mode = root.dataset.appearance;
 	try { mode = localStorage.getItem('qotbimeh-theme') || mode; } catch {}
 	applyTheme(mode);
 	theme?.addEventListener('click', () => {
@@ -69,19 +76,33 @@
 	}
 	const dialog = root.querySelector('dialog');
 	root.addEventListener('click', event => {
+		const modal = event.target.closest('[data-modal]');
+		if (modal) {
+			const target = document.getElementById(modal.dataset.modal);
+			if (target instanceof HTMLDialogElement) {
+				target.showModal();
+				target.querySelector('input[type=search]')?.focus();
+			}
+			return;
+		}
 		const trigger = event.target.closest('[data-dialog]');
 		if (trigger && dialog) {
 			dialog.querySelector('h2').textContent = trigger.dataset.dialog;
 			dialog.showModal();
 		}
 	});
-	dialog?.addEventListener('keydown', event => {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			dialog.close();
-		}
-	});
-	dialog?.addEventListener('click', event => {
-		if (event.target === dialog) dialog.close();
+	root.querySelectorAll('dialog').forEach(modal => {
+		modal.addEventListener('keydown', event => {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				modal.close();
+			}
+		});
+		modal.addEventListener('click', event => {
+			const bounds = modal.getBoundingClientRect();
+			if (event.target === modal && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) {
+				modal.close();
+			}
+		});
 	});
 })();

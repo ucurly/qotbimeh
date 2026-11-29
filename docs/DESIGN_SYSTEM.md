@@ -17,3 +17,6 @@ Solar Linear is approved for all icons. The data-icon helper renders local symbo
 The six new 512×512 WebP product studies were generated together with studio lighting and warm stone backgrounds. The separate 1920×640 architectural image is the homepage cover. Preserve the vehicle silhouette and the building’s shaded text area when cropping. These raster concept assets have no editable 3D scene files. Photography, illustration treatment and copy await client review.
 
 Viewport and full-page captures for each concept are in preview/screenshots. Desktop is 1440×960 and mobile is 390×844. Light and dark images are available for both sizes. Check responsive behavior at 320, 768 and 1024px as well.
+
+## Production theme · 003
+The theme enqueues the approved shared system and local Solar sprite. assets/site.css adapts the existing components to native menu markup, block content, excerpts and responsive WordPress media. Native Details blocks and service disclosures get Solar indicators. Use full-width panoramic hero artwork, square service images and descriptive Media Library alt text. Both themes use validated accent pairs. Review the actual WordPress captures in docs/screenshots.

@@ -1,0 +1,55 @@
+.corporate .islands ul,.corporate .dock ul,.corporate .footer-nav ul {display:flex;align-items:center;gap:.25rem;list-style:none;margin:0;padding:0}
+.corporate .islands nav ul,.corporate .footer-nav ul {flex-wrap:wrap}
+.corporate .dock {max-width:calc(100% - 1rem)}
+.corporate .dock-pill {overflow-x:auto;scrollbar-width:thin}
+.corporate .dock a {white-space:nowrap}
+.corporate .brand-image,.corporate .brand-light,.corporate .brand-dark {width:auto;height:2rem}
+.corporate .brand-dark,.corporate[data-theme=dark] .brand-light {display:none}
+.corporate[data-theme=dark] .brand-dark {display:inline-block}
+.corporate .desktop-support {display:none}
+.corporate .site-section {margin-block:var(--section)}
+.corporate .site-section .site-section {margin-block:1rem}
+.corporate .site-section>h2 {margin-block-end:1rem}
+.corporate .service-grid,.corporate .entry-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+.corporate .service-tile {min-height:14rem}
+.corporate .service-grid:has(>:nth-child(4)) {grid-template-columns:1.4fr 1fr 1fr;grid-template-rows:repeat(2,8rem)}
+.corporate .service-grid:has(>:nth-child(4)) .service-tile {min-height:0}
+.corporate .service-grid:has(>:nth-child(4)) .service-tile:nth-child(-n+2) {grid-row:span 2}
+.corporate .service-grid:has(>:nth-child(5)) {grid-auto-rows:minmax(10rem,auto)}
+.corporate .service-tile img {object-fit:cover}
+.corporate .entry-card {padding:0;margin:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:1rem}
+.corporate .entry-card img {display:block;width:100%;height:12rem;object-fit:cover}
+.corporate .entry-card>div {padding:1rem}
+.corporate .entry-card h3 {margin:.25rem 0 1rem}
+.corporate .entry-card time,.corporate .byline {color:var(--muted);font-size:.875rem}
+.corporate .reading-page {max-width:48rem;margin:2rem auto;padding:0;border:0}
+.corporate .reading-page>img {display:block;width:100%;max-height:24rem;object-fit:cover;border-radius:1rem;margin-block:1.5rem}
+.corporate .prose {line-height:2;overflow-wrap:anywhere}
+.corporate .prose :is(p,h2,h3,ol,ul,figure) {margin-block:1rem}
+.corporate .prose a,.corporate .footer-nav a {text-decoration:underline;text-underline-offset:.2em}
+.corporate .prose img,.corporate .site-section>img {max-width:100%;height:auto}
+.corporate .prose table {display:block;overflow-x:auto}
+.corporate :is(.prose,.site-disclosure) summary {display:flex;align-items:center;justify-content:space-between;list-style:none;font-weight:600}
+.corporate summary::-webkit-details-marker {display:none}
+.corporate .disclosure-icon {display:inline-flex;transform:rotate(-90deg)}
+.corporate details[open]>summary .disclosure-icon {transform:rotate(90deg)}
+.corporate .endnote {gap:1.5rem;flex-wrap:wrap}
+.corporate .footer-nav li {margin-inline-end:.75rem}
+.corporate .site-search {display:flex;align-items:end;gap:.5rem;max-width:40rem;flex-wrap:wrap;margin-block:1rem}
+.corporate .site-search label {margin:0;flex:1;min-width:10rem}
+.corporate .empty-state,.corporate .pagination {padding-block:2rem}
+.corporate .page-numbers {display:inline-grid;place-items:center;min-width:44px;min-height:44px;background:var(--surface);border-radius:.6rem}
+.corporate a[aria-current=page],.corporate .page-numbers.current {color:var(--accent)}
+.corporate .entry-grid .campaign {margin:0;flex-wrap:wrap}
+.corporate .site-section .cover .btn {margin-block-start:1rem}
+@media(min-width:48rem){.corporate .desktop-support {position:fixed;inset-inline-end:1rem;bottom:1rem;display:grid;place-items:center}}
+@media(max-width:47.99rem){
+.corporate .service-grid:has(>:nth-child(4)) {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:10rem}
+.corporate .service-grid:has(>:nth-child(4)) .service-tile:nth-child(-n+2) {grid-row:auto}
+.corporate .trust {flex-wrap:wrap}.corporate .trust>span {min-width:4rem}
+}
+.corporate .cover h1 {max-inline-size:13ch;text-wrap:balance}
+.corporate .entry-grid:has(.campaign) {grid-template-columns:1fr}
+.corporate .entry-grid .campaign {justify-content:space-between}
+.corporate .reading-page .prose {font-size:1.0625rem}
+.corporate .nav-island a,.corporate .dock a {text-decoration:none}
