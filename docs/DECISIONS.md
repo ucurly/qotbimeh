@@ -9,3 +9,6 @@ Retain the current runtime pins. Current WooCommerce and Yoast candidates requir
 
 ## 002-R1 visual revision
 Solar Linear supersedes the earlier icon shortlist. Replace the previous illustrations with coordinated studio product studies. The review homepage, service guide, customer desk and library share theme assets. Keep the header in document flow, separate the mobile support action and use native dialogs. Palette, imagery, layout and sample copy are pending approval. Plugin strategy and manual issuance rules carry forward.
+
+## QOTBIME-003
+PR #2 and its approved R2 commit were verified in main at f5f85f1. Keep homepage layout in ordered native child pages so publication, revisions and media editing work without a page builder. Use the Customizer for theme-specific presentation. Use posts for editorial categories and blocks for FAQs, teams, logos and long-form content. Compute campaign status at request time so expiration does not wait for a cron tick. Do not add commerce, authentication or SEO dependencies.

@@ -1,0 +1,24 @@
+<?php namespace Qotbimeh\Theme;
+get_header();
+if ( is_page() && have_posts() ) {
+	the_post();
+	if ( post_password_required() ) {
+		the_content();
+	} else {
+		$sections = get_posts( array( 'post_type' => 'page', 'post_parent' => get_the_ID(), 'meta_key' => '_qb_kind', 'has_password' => false, 'numberposts' => -1, 'orderby' => array( 'menu_order' => 'ASC', 'ID' => 'ASC' ) ) );
+		if ( ! $sections || 'hero' !== meta( 'kind', $sections[0]->ID ) ) {
+			the_title( '<h1>', '</h1>' );
+		}
+		the_content();
+		foreach ( $sections as $index => $section ) {
+			$post = $section;
+			setup_postdata( $post );
+			part( 'home-section', array( 'first' => 0 === $index ) );
+		}
+		wp_reset_postdata();
+	}
+} else {
+	echo '<h1>' . esc_html__( 'خدمات بیمه', 'qotbimeh' ) . '</h1>';
+	part( 'collection', array( 'items' => get_posts( array( 'numberposts' => 6, 'has_password' => false ) ) ) );
+}
+get_footer();

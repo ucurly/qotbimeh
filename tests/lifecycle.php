@@ -14,6 +14,8 @@ if ( is_blog_installed() ) {
 	throw new RuntimeException( 'The smoke test requires an unused database.' );
 }
 wp_install( 'قطبیمه', 'foundation-test', 'test@example.invalid', false, '', wp_generate_password( 40 ), 'fa_IR' );
+update_option( 'siteurl', 'http://127.0.0.1:3000' );
+update_option( 'home', 'http://127.0.0.1:3000' );
 $plugin = 'qotbimeh-core/qotbimeh-core.php';
 for ( $cycle = 0; $cycle < 2; ++$cycle ) {
 	$result = activate_plugin( $plugin );

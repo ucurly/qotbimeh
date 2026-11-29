@@ -18,3 +18,6 @@ For a disposable activation and HTTP smoke test, free port 3000 and run `scripts
 
 ## Design library
 Run `scripts/preview.sh` and visit http://localhost:3000/preview/. The interactive Persian showcase runs without WordPress. Review the [desktop screenshot](preview/screenshots/home-desktop.webp), [mobile screenshot](preview/screenshots/home-mobile.webp) and [component guidance](docs/DESIGN_SYSTEM.md).
+
+## Corporate WordPress site
+For the seeded WordPress site, use the [corporate configuration and development seed instructions](docs/DEPLOYMENT.md#local-wordpress-preview). The static library remains a separate design reference. [Production theme screenshots](docs/screenshots)
