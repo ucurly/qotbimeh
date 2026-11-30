@@ -6,6 +6,7 @@ final class MobileAuth {
 		return strtr( $value, array_combine( preg_split( '//u', '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', -1, PREG_SPLIT_NO_EMPTY ), str_split( '01234567890123456789' ) ) );
 	}
 	public static function normalize( string $input ): string {
+		if ( strlen( $input ) > 80 ) { return ''; }
 		$value = preg_replace( '/[\s()-]+/u', '', self::digits( $input ) );
 		return preg_match( '/^(?:\+98|0098|98|0)?(9[0-9]{9})$/D', $value, $m ) ? '+98' . $m[1] : '';
 	}
@@ -54,7 +55,7 @@ final class MobileAuth {
 		$table = $wpdb->prefix . 'qb_challenge';
 		$ticket = self::digest( 'ticket:' . $token );
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT mobile,proof FROM %i WHERE ticket=%s', $table, $ticket ) );
-		$proof = self::digest( $ticket . ':' . self::digits( $code ) );
+		$proof = strlen( $code ) <= 24 ? self::digest( $ticket . ':' . self::digits( $code ) ) : '';
 		if ( ! $row || ! hash_equals( $row->proof, $proof ) ) {
 			$wpdb->query( $wpdb->prepare( 'UPDATE %i SET attempts=attempts-1 WHERE ticket=%s AND attempts>0 AND expires>%d', $table, $ticket, time() ) );
 			if ( self::allow( 'failed_audit', $ip, 1, 300 ) ) { Access::audit( 'otp_failure_window', 0, 'denied' ); }

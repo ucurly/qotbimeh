@@ -33,6 +33,7 @@ final class Access {
 
 	public static function audit( $event, $target = 0, $outcome = 'ok', $actor = null ): void {
 		global $wpdb;
+		if ( ! Schema::ready() ) { return; }
 		$wpdb->insert( $wpdb->prefix . 'qb_audit', array( 'event' => $event, 'actor' => $actor ?? get_current_user_id(), 'target' => $target, 'outcome' => $outcome, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
 	}
 
@@ -56,8 +57,8 @@ final class Access {
 			}
 			return $id;
 		}, PHP_INT_MAX );
-		add_filter( 'wp_is_application_passwords_available_for_user', static fn( $ok, $u ) => $ok && ! self::suspended( $u->ID ) && ! user_can( $u, 'qb_self' ), 10, 2 );
-		add_filter( 'allow_password_reset', static fn( $ok, $id ) => user_can( $id, 'qb_self' ) || self::suspended( $id ) ? false : $ok, 10, 2 );
+		add_filter( 'wp_is_application_passwords_available_for_user', static fn( $ok, $u ) => $ok && ! self::suspended( $u->ID ) && ! self::customer( $u ), 10, 2 );
+		add_filter( 'allow_password_reset', static fn( $ok, $id ) => self::customer( get_userdata( $id ) ) || self::suspended( $id ) ? false : $ok, 10, 2 );
 		add_action( 'wp_login', static function ( $login, $user ) {
 			update_user_meta( $user->ID, '_qb_last_login', gmdate( 'Y-m-d H:i:s' ) );
 			self::audit( 'login', $user->ID, 'ok', $user->ID );
@@ -93,7 +94,7 @@ final class Access {
 				$wpdb->delete( $wpdb->prefix . 'qb_identity', array( 'user_id' => $id ) );
 			}
 		} );
-		add_filter( 'show_admin_bar', static fn( $show ) => current_user_can( 'qb_self' ) ? false : $show );
+		add_filter( 'show_admin_bar', static fn( $show ) => self::customer( wp_get_current_user() ) ? false : $show );
 		add_action( 'admin_init', static function () {
 			if ( self::customer( wp_get_current_user() ) ) {
 				if ( wp_doing_ajax() ) { wp_die( '', '', array( 'response' => 403 ) ); }

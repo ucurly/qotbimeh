@@ -5,6 +5,7 @@ final class Operations {
 	private static function admin(): bool { return current_user_can( 'manage_options' ); }
 	public static function boot(): void {
 		add_action( 'admin_menu', static function () {
+			if ( ! Schema::ready() ) { return; }
 			$cap = self::admin() ? 'manage_options' : 'qb_staff';
 			add_menu_page( 'عملیات بیمه', 'عملیات بیمه', $cap, 'qb-operations', array( self::class, 'directory' ), 'dashicons-id' );
 			if ( self::admin() || current_user_can( 'qb_customers' ) ) {
@@ -17,7 +18,7 @@ final class Operations {
 		} );
 		add_action( 'admin_post_qb_status', array( self::class, 'change' ) );
 		add_action( 'admin_post_qb_auth_settings', static function () {
-			if ( ! self::admin() ) { wp_die( '', '', array( 'response'=>403 ) ); }
+			if ( ! Schema::ready() || ! self::admin() ) { wp_die( '', '', array( 'response'=>403 ) ); }
 			check_admin_referer( 'qb_auth_settings' );
 			$length = (int) Portal::input( 'length' ); $ttl = (int) Portal::input( 'ttl' );
 			if ( $length < 6 || $length > 8 || $ttl < 60 || $ttl > 300 ) { wp_die( 'مقدار نامعتبر است.' ); }
@@ -29,7 +30,7 @@ final class Operations {
 	public static function change(): void {
 		$id = absint( Portal::input( 'target' ) );
 		$user = get_userdata( $id );
-		if ( ! Access::can_manage( $user ) ) { Access::audit( 'status_denied', $id, 'denied' ); wp_die( 'دسترسی مجاز نیست.', '', array( 'response'=>403 ) ); }
+		if ( ! Schema::ready() || ! Access::can_manage( $user ) ) { Access::audit( 'status_denied', $id, 'denied' ); wp_die( 'دسترسی مجاز نیست.', '', array( 'response'=>403 ) ); }
 		check_admin_referer( 'qb_status_' . $id );
 		$status = Portal::input( 'status' );
 		if ( ! in_array( $status, array( 'active','suspended' ), true ) ) { wp_die( 'وضعیت نامعتبر است.' ); }
@@ -98,7 +99,7 @@ final class Operations {
 	}
 
 	public static function settings(): void {
-		if ( ! self::admin() ) { wp_die('', '', array('response'=>403)); }
+		if ( ! Schema::ready() || ! self::admin() ) { wp_die('', '', array('response'=>403)); }
 		global $wpdb;
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT event,actor,target,outcome,created FROM %i ORDER BY id DESC LIMIT 25', $wpdb->prefix.'qb_audit' ) );
 		?><div class="wrap" dir="rtl"><h1>امنیت و احراز هویت</h1><p><?php echo Delivery::ready() ? 'انتقال کد آماده است.' : 'سرویس ارسال کد در دسترس نیست.'; ?></p>

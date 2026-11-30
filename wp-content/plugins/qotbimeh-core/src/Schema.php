@@ -7,6 +7,20 @@ final class Schema {
 	public const OPTION = 'qotbimeh_schema_version';
 	public const VERSION = 2;
 
+	public static function ready(): bool {
+		return (int) get_option( self::OPTION ) === self::VERSION;
+	}
+
+	/** Keep the corporate site available while operational storage is being repaired. */
+	public static function ensure(): void {
+		if ( self::ready() || get_transient( 'qb_schema_retry' ) ) { return; }
+		try {
+			self::upgrade();
+		} catch ( \RuntimeException $error ) {
+			set_transient( 'qb_schema_retry', 1, MINUTE_IN_SECONDS );
+		}
+	}
+
 	public static function upgrade(): void {
 		global $wpdb;
 		if ( (int) get_option( self::OPTION ) >= self::VERSION ) {
@@ -31,6 +45,14 @@ final class Schema {
 				if ( $wpdb->last_error || $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
 					throw new \RuntimeException( 'Qotbimeh schema migration incomplete.' );
 				}
+			}
+			$indexes = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $wpdb->prefix . 'qb_identity' ) );
+			$unique = array();
+			foreach ( $indexes as $index ) {
+				if ( ! (int) $index->Non_unique ) { $unique[ $index->Key_name ][] = $index->Column_name; }
+			}
+			if ( ! in_array( array( 'mobile' ), $unique, true ) || ! in_array( array( 'user_id' ), $unique, true ) ) {
+				throw new \RuntimeException( 'Qotbimeh requires unique identity indexes.' );
 			}
 			// A similarly named role from another installation must never gain privileges.
 			foreach ( Access::ROLES as $key => list( $label, $caps ) ) {

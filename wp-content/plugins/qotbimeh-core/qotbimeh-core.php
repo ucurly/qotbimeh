@@ -25,7 +25,12 @@ spl_autoload_register(
 );
 
 register_activation_hook( __FILE__, array( Schema::class, 'upgrade' ) );
-add_action( 'plugins_loaded', array( Schema::class, 'upgrade' ) );
+add_action( 'plugins_loaded', array( Schema::class, 'ensure' ) );
+add_action( 'admin_notices', static function () {
+	if ( current_user_can( 'manage_options' ) && ! Schema::ready() ) {
+		echo '<div class="notice notice-error"><p>ساختار حساب‌های قطبیمه آماده نیست. دسترسی پایگاه داده و تداخل نقش‌ها را بررسی کنید.</p></div>';
+	}
+} );
 
 
 PublicContent::boot();

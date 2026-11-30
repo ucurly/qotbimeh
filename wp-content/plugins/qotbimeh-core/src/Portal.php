@@ -51,6 +51,7 @@ final class Portal {
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		header( 'Referrer-Policy: no-referrer' );
 		if ( ! is_ssl() && ! in_array( wp_get_environment_type(), array( 'local','development' ), true ) ) { self::fail( 'اتصال امن لازم است.', 503 ); }
+		if ( ! Schema::ready() ) { self::fail( 'سرویس حساب در دسترس نیست.', 503 ); }
 		$template = locate_template( 'account.php' );
 		if ( ! $template ) { self::fail( 'بخش حساب در دسترس نیست.', 503 ); }
 		if ( ! self::browser() ) {

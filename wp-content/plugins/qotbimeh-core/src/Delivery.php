@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 final class Delivery {
 	public static function selected(): ?OtpProvider {
 		$id = get_option( 'qb_otp_provider', '' );
-		if ( ! $id ) { return null; }
+		if ( ! Schema::ready() || ! $id ) { return null; }
 		if ( 'local-harness' === $id ) {
 			if ( 'local' !== wp_get_environment_type() || ! defined( 'QB_OTP_TEST_SOCKET' ) || ! QB_OTP_TEST_SOCKET ) { return null; }
 			$directory = realpath( dirname( QB_OTP_TEST_SOCKET ) );
