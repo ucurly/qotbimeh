@@ -31,6 +31,7 @@ add_action( 'plugins_loaded', array( Schema::class, 'upgrade' ) );
 PublicContent::boot();
 register_activation_hook( __FILE__, static function () {
 	PublicContent::register();
+	Portal::rewrite();
 	flush_rewrite_rules( false );
 } );
 
@@ -47,4 +48,5 @@ Portal::boot();
 Operations::boot();
 register_deactivation_hook( __FILE__, static function () {
 	wp_clear_scheduled_hook( 'qb_security_cleanup' );
+	delete_option( 'rewrite_rules' );
 } );

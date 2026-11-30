@@ -43,6 +43,9 @@ foreach($workers as list($proc,$pipe)) { $result=stream_get_contents($pipe);fclo
 sort($ids);
 expect_identity(ctype_digit($ids[0]) && 'denied'===$ids[1],'Concurrent verification registers exactly one customer');
 $id=(int)$ids[0];$identity=MobileAuth::identity($id);
+update_option(Schema::OPTION,1,false);
+Schema::upgrade();
+expect_identity(MobileAuth::identity($id)->mobile===$identity->mobile && (int)get_option(Schema::OPTION)===2,'Retry migration preserves identity');
 expect_identity($identity->mobile==='+989120000001' && Access::customer(get_userdata($id)),'Verified identity');
 expect_identity(is_wp_error(MobileAuth::verify($ticket,$code,'192.0.2.1')),'Replay rejected');
 $wpdb->suppress_errors(true);
@@ -75,3 +78,12 @@ $process = proc_open(array(PHP_BINARY,'-d','display_errors=0'),array(array('pipe
 fwrite($pipes[0],$worker);fclose($pipes[0]);$result=stream_get_contents($pipes[1]);fclose($pipes[1]);
 expect_identity(proc_close($process)===0 && 'closed'===$result,'Production environment rejects local transport');
 update_option('qb_otp_provider','');
+
+for ( $i = 0; $i < 20; ++$i ) {
+	MobileAuth::allow( 'send_ip', '192.0.2.90', 20, 900 );
+}
+update_option( 'qb_otp_provider', 'local-harness' );
+expect_identity( MobileAuth::request( '09120000008', '192.0.2.90' )->get_error_code() === 'limited', 'IP delivery budget' );
+update_option( 'qb_otp_provider', '' );
+do_action( 'qb_security_cleanup' );
+expect_identity( ! $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE expires < %d', $wpdb->prefix . 'qb_challenge', time() ) ), 'Expired challenges purged' );

@@ -10,7 +10,10 @@ final class Access {
 
 	public static function customer( $user ): bool {
 		if ( ! $user instanceof \WP_User || ! user_can( $user, 'qb_self' ) || ( is_multisite() && is_super_admin( $user->ID ) ) ) { return false; }
-		// Reject mixed/custom privileged accounts, even if they also have the customer capability.
+		// Check privileged effective grants as well as persistent mixed-role grants.
+		foreach ( array( 'manage_options', 'edit_users', 'promote_users', 'edit_posts', 'qb_staff', 'qb_customers', 'qb_staff_status' ) as $cap ) {
+			if ( user_can( $user, $cap ) ) { return false; }
+		}
 		$allowed = array( 'read', 'level_0', 'qb_self', 'qb_customer' );
 		return ! array_diff( array_keys( array_filter( $user->allcaps ) ), $allowed );
 	}

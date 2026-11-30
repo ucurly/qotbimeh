@@ -49,31 +49,37 @@ final class Operations {
 			if ( 'qb-operations' === $page && current_user_can( 'qb_staff' ) ) { echo '<div class="wrap"><h1>میز کارشناس</h1><p>هنوز پرونده‌ای به شما ارجاع نشده است.</p></div>'; return; }
 			wp_die( '', '', array( 'response'=>403 ) );
 		}
-		$term = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
-		$status = sanitize_key( $_GET['status'] ?? '' );
-		$number = max( 1, absint( $_GET['paged'] ?? 1 ) );
-		$args = array( 'role__in' => $staff ? array( 'qb_expert','qb_manager' ) : array('qb_customer'), 'number'=>25, 'paged'=>$number, 'orderby'=>'ID','order'=>'DESC' );
-		if ( $term ) {
-			$mobile = MobileAuth::normalize( $term );
-			if ( $mobile && ! $staff ) {
-				global $wpdb;
-				$id = $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM %i WHERE mobile=%s', $wpdb->prefix . 'qb_identity', $mobile ) );
-				$args['include'] = array( $id ?: -1 );
-			} else {
-				// Search native login/display name/email and application profile names.
-				global $wpdb;
-				$like = '%' . $wpdb->esc_like( $term ) . '%';
-				$ids = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT u.ID FROM %i u LEFT JOIN %i m ON m.user_id=u.ID AND m.meta_key IN ('first_name','last_name') WHERE u.user_login LIKE %s OR u.display_name LIKE %s OR u.user_email LIKE %s OR m.meta_value LIKE %s", $wpdb->users,$wpdb->usermeta,$like,$like,$like,$like ) );
-				$args['include'] = $ids ?: array(-1);
-			}
-		}
+		// Keep personal search terms out of URLs, access logs and referrers.
+		$term = sanitize_text_field( Portal::input( 's' ) );
+		$status = sanitize_key( Portal::input( 'status' ) );
+		$number = max( 1, absint( Portal::input( 'paged' ) ) );
+		$args = array(
+			'role__in' => $staff ? array( 'qb_expert', 'qb_manager' ) : array( 'qb_customer' ),
+			'number' => 25, 'paged' => $number, 'orderby' => 'ID', 'order' => 'DESC',
+		);
+		$search = static function ( $query ) use ( $term ) {
+			global $wpdb;
+			$like = '%' . $wpdb->esc_like( $term ) . '%';
+			$query->query_where .= $wpdb->prepare(
+				" AND (user_login LIKE %s OR display_name LIKE %s OR user_email LIKE %s
+				OR EXISTS (SELECT 1 FROM %i n WHERE n.user_id=%i.ID AND n.meta_key IN ('first_name','last_name') AND n.meta_value LIKE %s)
+				OR EXISTS (SELECT 1 FROM %i i WHERE i.user_id=%i.ID AND i.mobile=%s))",
+				$like, $like, $like, $wpdb->usermeta, $wpdb->users, $like,
+				$wpdb->prefix . 'qb_identity', $wpdb->users, MobileAuth::normalize( $term )
+			);
+		};
 		if ( 'suspended' === $status ) { $args['meta_key'] = '_qb_status'; $args['meta_value'] = 'suspended'; }
 		if ( 'active' === $status ) { $args['meta_query'] = array( 'relation'=>'OR',array('key'=>'_qb_status','compare'=>'NOT EXISTS'),array('key'=>'_qb_status','value'=>'active') ); }
-		$query = new \WP_User_Query( $args );
+		if ( $term !== '' ) { add_action( 'pre_user_query', $search ); }
+		try {
+			$query = new \WP_User_Query( $args );
+		} finally {
+			remove_action( 'pre_user_query', $search );
+		}
 		?>
 		<div class="wrap" dir="rtl"><h1><?php echo $staff ? 'کارکنان بیمه' : 'مشتریان بیمه'; ?></h1>
 		<?php if ( $staff && self::admin() && current_user_can('create_users') ) : ?><a class="button" href="<?php echo esc_url(admin_url('user-new.php')); ?>">افزودن کارمند</a><?php endif; ?>
-		<form method="get"><input type="hidden" name="page" value="<?php echo esc_attr($page); ?>"><label>جستجو <input name="s" value="<?php echo esc_attr($term); ?>"></label>
+		<form method="post" id="qb-filter"><label>جستجو <input name="s" value="<?php echo esc_attr($term); ?>"></label>
 		<label>وضعیت <select name="status"><?php foreach(array(''=>'همه','active'=>'فعال','suspended'=>'معلق') as $value=>$label) { printf('<option value="%s" %s>%s</option>',esc_attr($value),selected($value,$status,false),esc_html($label)); } ?></select></label> <button class="button">نمایش</button></form>
 		<table class="widefat striped"><thead><tr><th>نام</th><th>اطلاعات حساب</th><th>آخرین ورود (UTC)</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
 		<?php foreach ( $query->get_results() as $u ) :
@@ -87,7 +93,8 @@ final class Operations {
 			<?php if ( Access::can_manage($u) ) : ?><form style="display:inline" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 			<?php wp_nonce_field('qb_status_'.$u->ID); ?><input type="hidden" name="action" value="qb_status"><input type="hidden" name="target" value="<?php echo absint($u->ID); ?>"><input type="hidden" name="status" value="<?php echo $paused ? 'active':'suspended'; ?>"><button class="button"><?php echo $paused ? 'فعال‌سازی':'تعلیق'; ?></button></form><?php endif; ?></td></tr>
 		<?php endforeach; ?></tbody></table>
-		<?php echo wp_kses_post(paginate_links(array('base'=>add_query_arg('paged','%#%'),'format'=>'','total'=>ceil($query->get_total()/25),'current'=>$number))); ?></div><?php
+		<?php if ( $number > 1 ) : ?><button class="button" form="qb-filter" name="paged" value="<?php echo $number - 1; ?>">قبلی</button><?php endif; ?>
+		<?php if ( $number * 25 < $query->get_total() ) : ?><button class="button" form="qb-filter" name="paged" value="<?php echo $number + 1; ?>">بعدی</button><?php endif; ?></div><?php
 	}
 
 	public static function settings(): void {

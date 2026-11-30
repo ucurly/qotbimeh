@@ -136,6 +136,9 @@ with sync_playwright() as pw:
     assert manager.request.post(BASE+"/wp-admin/admin-post.php",form={"action":"qb_status","target":"1","status":"suspended"}).status==403
     assert manager.request.get(BASE+"/wp-admin/user-new.php").status==403
     manager.goto(BASE+"/wp-admin/admin.php?page=qb-customers")
+    manager.locator("#qb-filter input[name=s]").fill("۰۹۱۲۰۰۰۰۰۰۴")
+    manager.locator("#qb-filter button").click()
+    assert manager.locator("tbody tr").count()==1
     row=manager.locator("tr").filter(has_text="نام نمونه")
     row.locator("form button").click()
     page.goto(route("settings"));assert page.locator("[name=mobile]").is_visible()
