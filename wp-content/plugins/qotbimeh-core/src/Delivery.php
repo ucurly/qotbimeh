@@ -4,8 +4,10 @@ namespace Qotbimeh\Core;
 final class Delivery {
 	public static function selected(): ?OtpProvider {
 		$id = get_option( 'qb_otp_provider', '' );
+		if ( ! $id ) { return null; }
 		if ( 'local-harness' === $id ) {
 			if ( 'local' !== wp_get_environment_type() || ! defined( 'QB_OTP_TEST_SOCKET' ) || ! QB_OTP_TEST_SOCKET ) { return null; }
+			if ( 'socket' !== @filetype( QB_OTP_TEST_SOCKET ) ) { return null; }
 			return new class implements OtpProvider {
 				public function id(): string { return 'local-harness'; }
 				public function configured(): bool { return 'local' === wp_get_environment_type() && 'socket' === @filetype( QB_OTP_TEST_SOCKET ); }
@@ -28,6 +30,6 @@ final class Delivery {
 	}
 	public static function ready(): bool {
 		$p = self::selected();
-		return $p && $p->configured();
+		return null !== $p;
 	}
 }

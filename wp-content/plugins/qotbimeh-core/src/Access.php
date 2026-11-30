@@ -63,9 +63,25 @@ final class Access {
 		foreach ( array( 'added_user_meta', 'updated_user_meta', 'deleted_user_meta' ) as $hook ) {
 			add_action( $hook, static function ( $mid, $id, $key ) {
 				global $wpdb;
-				if ( $key === $wpdb->prefix . 'capabilities' ) { self::audit( 'permissions_changed', $id ); }
+				if ( $key === $wpdb->prefix . 'capabilities' ) {
+					\WP_Session_Tokens::get_instance( $id )->destroy_all();
+					self::audit( 'permissions_changed', $id );
+				}
 			}, 10, 3 );
 		}
+		add_action( 'wp_login_failed', static function () {
+			if ( MobileAuth::allow( 'native_failure_audit', $_SERVER['REMOTE_ADDR'] ?? '', 1, 300 ) ) {
+				self::audit( 'native_failure_window', 0, 'denied', 0 );
+			}
+		} );
+		add_action( 'deleted_user', static function ( $id ) {
+			global $wpdb;
+			$identity = MobileAuth::identity( $id );
+			if ( $identity ) {
+				$wpdb->delete( $wpdb->prefix . 'qb_challenge', array( 'mobile' => $identity->mobile ) );
+				$wpdb->delete( $wpdb->prefix . 'qb_identity', array( 'user_id' => $id ) );
+			}
+		} );
 		add_filter( 'show_admin_bar', static fn( $show ) => current_user_can( 'qb_self' ) ? false : $show );
 		add_action( 'admin_init', static function () {
 			if ( self::customer( wp_get_current_user() ) ) {

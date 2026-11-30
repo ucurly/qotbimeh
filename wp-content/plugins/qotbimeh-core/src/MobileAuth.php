@@ -30,7 +30,7 @@ final class MobileAuth {
 		$mobile = self::normalize( $input );
 		if ( ! $mobile ) { return new \WP_Error( 'mobile' ); }
 		$provider = Delivery::selected();
-		if ( ! $provider || ! $provider->configured() ) { return new \WP_Error( 'unavailable' ); }
+		if ( ! $provider ) { return new \WP_Error( 'unavailable' ); }
 		if ( ! self::allow( 'send_ip', $ip, 20, 900 ) || ! self::allow( 'send_mobile', $mobile, 5, 900 ) || ! self::allow( 'resend', $mobile, 1, 60 ) ) { return new \WP_Error( 'limited' ); }
 		$token = bin2hex( random_bytes( 32 ) );
 		$ticket = self::digest( 'ticket:' . $token );

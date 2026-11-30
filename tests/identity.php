@@ -70,3 +70,8 @@ expect_identity((int)$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}qb_audi
 unset($code,$ticket);
 update_option('qb_otp_provider','');
 expect_identity(!Delivery::ready(),'Unconfigured transport fails closed');
+$worker = '<?php define("WP_ENVIRONMENT_TYPE","production");define("QB_OTP_TEST_SOCKET",' . var_export(QB_OTP_TEST_SOCKET,true) . ');require "/var/www/html/wp-load.php";update_option("qb_otp_provider","local-harness");echo Qotbimeh\\Core\\Delivery::ready()?"unsafe":"closed";';
+$process = proc_open(array(PHP_BINARY,'-d','display_errors=0'),array(array('pipe','r'),array('pipe','w'),array('file','/dev/null','a')),$pipes);
+fwrite($pipes[0],$worker);fclose($pipes[0]);$result=stream_get_contents($pipes[1]);fclose($pipes[1]);
+expect_identity(proc_close($process)===0 && 'closed'===$result,'Production environment rejects local transport');
+update_option('qb_otp_provider','');
