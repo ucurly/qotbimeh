@@ -65,6 +65,13 @@ final class Portal {
 			wp_safe_redirect( admin_url( 'admin.php?page=qb-operations' ) ); exit;
 		}
 		if ( $user->exists() && ( ! Access::customer( $user ) || Access::suspended( $user->ID ) ) ) { self::fail( 'این بخش ویژه مشتریان است.' ); }
+		if ( $user->exists() ) {
+			$session = \WP_Session_Tokens::get_instance( $user->ID )->get( wp_get_session_token() );
+			if ( empty( $session['qb_mobile'] ) || ! MobileAuth::identity( $user->ID ) ) {
+				wp_clear_auth_cookie();
+				self::go( 'login' );
+			}
+		}
 		if ( ! $public && ! $user->exists() ) { self::go( 'login' ); }
 		if ( $public && $user->exists() ) { self::go( 'account' ); }
 		if ( in_array( $route, array( 'account','settings' ), true ) && ! self::complete() ) { self::go( 'complete' ); }

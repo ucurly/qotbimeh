@@ -32,9 +32,16 @@ final class Schema {
 					throw new \RuntimeException( 'Qotbimeh schema migration incomplete.' );
 				}
 			}
+			// A similarly named role from another installation must never gain privileges.
 			foreach ( Access::ROLES as $key => list( $label, $caps ) ) {
-				$role = get_role( $key ) ?: add_role( $key, $label, array( 'read' => true ) );
-				foreach ( $caps as $cap ) { $role->add_cap( $cap ); }
+				$expected = array_fill_keys( array_merge( array( 'read' ), $caps ), true );
+				$role = get_role( $key );
+				if ( $role && $role->capabilities != $expected ) {
+					throw new \RuntimeException( 'Qotbimeh role name conflicts with an existing role.' );
+				}
+				if ( ! $role && ! add_role( $key, $label, $expected ) ) {
+					throw new \RuntimeException( 'Qotbimeh role migration incomplete.' );
+				}
 			}
 			update_option( self::OPTION, self::VERSION, false );
 		} finally {

@@ -24,7 +24,7 @@ def route(name):
 
 def capture(page, name, mask=None):
     page.evaluate("document.fonts.ready")
-    page.screenshot(path=OUT / (name + ".png"), mask=mask or [])
+    page.screenshot(path=OUT / (name + ".png"), mask=mask or [], mask_color="#798578")
 
 password = secrets.token_urlsafe(34)
 cli("""
@@ -101,8 +101,11 @@ with sync_playwright() as pw:
     capture(page,"account",mask=[page.locator("dd").first])
     page.locator(".theme").click()
     capture(page,"account-dark",mask=[page.locator("dd").first])
+    page.goto(route("account")+"&user_id=1")
+    assert page.locator(".identity-panel h2").inner_text()=="کاربر آزمایشی"
     assert ctx.request.get(route("staff")).status==403
     assert ctx.request.post(route("settings"),form={"first_name":"ممنوع"}).status==403
+    assert ctx.request.post(route("settings"),form={"_wpnonce":"invalid","first_name":"ممنوع"}).status==403
     page.goto(route("settings"))
     nonce=page.locator(".identity-form [name=_wpnonce]").input_value()
     response=ctx.request.post(route("settings"),form={"_wpnonce":nonce,"first_name":"نام","last_name":"نمونه","email":"",
@@ -130,6 +133,8 @@ with sync_playwright() as pw:
         capture(admin,name)
     manager=staff_login(browser,"qb_manager_fixture")
     assert manager.goto(BASE+"/wp-admin/admin.php?page=qb-security").status==403
+    assert manager.request.post(BASE+"/wp-admin/admin-post.php",form={"action":"qb_status","target":"1","status":"suspended"}).status==403
+    assert manager.request.get(BASE+"/wp-admin/user-new.php").status==403
     manager.goto(BASE+"/wp-admin/admin.php?page=qb-customers")
     row=manager.locator("tr").filter(has_text="نام نمونه")
     row.locator("form button").click()

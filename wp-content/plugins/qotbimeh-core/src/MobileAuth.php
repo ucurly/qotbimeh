@@ -75,14 +75,16 @@ final class MobileAuth {
 			$id = $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM %i WHERE mobile=%s', $table, $mobile ) );
 			if ( ! $id ) {
 				if ( $wpdb->last_error || ! get_role( 'qb_customer' ) ) { return $error; }
-				$wpdb->query( 'START TRANSACTION' );
+				if ( false === $wpdb->query( 'START TRANSACTION' ) ) { return $error; }
 				$id = wp_insert_user( array( 'user_login' => 'qb_' . bin2hex( random_bytes(12) ), 'user_pass' => wp_generate_password(64), 'display_name' => 'مشتری', 'role' => 'qb_customer' ) );
 				if ( is_wp_error( $id ) || ! $wpdb->insert( $table, array( 'mobile' => $mobile, 'user_id' => $id, 'verified_at' => gmdate( 'Y-m-d H:i:s' ) ) ) ) {
 					$wpdb->query( 'ROLLBACK' );
 					if ( is_int( $id ) ) { clean_user_cache( $id ); }
 					return $error;
 				}
-				$wpdb->query( 'COMMIT' );
+				if ( false === $wpdb->query( 'COMMIT' ) ) {
+					$wpdb->query( 'ROLLBACK' ); clean_user_cache( $id ); return $error;
+				}
 				Access::audit( 'registration', $id );
 			}
 			$user = get_userdata( $id );

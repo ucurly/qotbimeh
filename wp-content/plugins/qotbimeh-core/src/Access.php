@@ -69,6 +69,14 @@ final class Access {
 				}
 			}, 10, 3 );
 		}
+		add_action( 'profile_update', static function ( $id ) {
+			if ( self::private_identity( $id ) && ! current_user_can( 'qb_self' ) ) {
+				self::audit( 'admin_profile_updated', $id );
+			}
+		} );
+		add_action( 'user_register', static function ( $id ) {
+			if ( user_can( $id, 'qb_staff' ) ) { self::audit( 'staff_created', $id ); }
+		} );
 		add_action( 'wp_login_failed', static function () {
 			if ( MobileAuth::allow( 'native_failure_audit', $_SERVER['REMOTE_ADDR'] ?? '', 1, 300 ) ) {
 				self::audit( 'native_failure_window', 0, 'denied', 0 );

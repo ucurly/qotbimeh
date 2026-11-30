@@ -14,3 +14,5 @@ Brand credibility, corporate identity and service presentation lead the homepage
 | Infrastructure | Central settings, Persian localization, Jalali presentation, consistent internal timestamps, configurable currency, SMTP, private storage, migrations, scheduled work, recovery, error logging, deployment and installable archives. |
 
 All customer flows must be responsive, Persian and RTL. Design requirements live in DESIGN_SYSTEM.md and data controls in SECURITY.md. Provider names and plugins are candidates pending evaluation.
+
+004A implements customer mobile identity, self-service profile/preferences, scoped staff administration and restricted security auditing. Private file exchange, staff assignments and operational case views remain future modules. The role matrix is maintained in SECURITY.md.

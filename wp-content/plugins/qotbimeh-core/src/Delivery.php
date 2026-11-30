@@ -7,7 +7,11 @@ final class Delivery {
 		if ( ! $id ) { return null; }
 		if ( 'local-harness' === $id ) {
 			if ( 'local' !== wp_get_environment_type() || ! defined( 'QB_OTP_TEST_SOCKET' ) || ! QB_OTP_TEST_SOCKET ) { return null; }
-			if ( 'socket' !== @filetype( QB_OTP_TEST_SOCKET ) ) { return null; }
+			$directory = realpath( dirname( QB_OTP_TEST_SOCKET ) );
+			if ( ! $directory || str_starts_with( $directory . '/', trailingslashit( realpath( ABSPATH ) ) )
+				|| ( fileperms( $directory ) & 0077 ) || 'socket' !== @filetype( QB_OTP_TEST_SOCKET ) ) {
+				return null;
+			}
 			return new class implements OtpProvider {
 				public function id(): string { return 'local-harness'; }
 				public function configured(): bool { return 'local' === wp_get_environment_type() && 'socket' === @filetype( QB_OTP_TEST_SOCKET ); }

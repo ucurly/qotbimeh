@@ -21,3 +21,5 @@ The versions below are evaluation snapshots from the official WordPress.org plug
 | Cache | Prefer host cache with route exclusions. Provisional [Cache Enabler 1.8.17](https://wordpress.org/plugins/cache-enabler/) for public page caching on hosting without it. | Validate purge behavior and bypass all authenticated, portal, document, cart and checkout requests. Test for cross-customer leakage. |
 
 Provider choices and commercial terms require official documentation and test accounts in their implementation phase. Free code does not include third-party service fees.
+
+004A retains native WP users, roles, password handling, administration and sessions. Core supplies mobile uniqueness, atomic challenges, browser-bound forms and a provider interface specific to this platform. No runtime plugin or SDK added. Playwright is a CI-only browser test dependency.
