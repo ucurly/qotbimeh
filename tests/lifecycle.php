@@ -19,11 +19,11 @@ update_option( 'home', 'http://127.0.0.1:3000' );
 $plugin = 'qotbimeh-core/qotbimeh-core.php';
 for ( $cycle = 0; $cycle < 2; ++$cycle ) {
 	$result = activate_plugin( $plugin );
-	if ( is_wp_error( $result ) || ! is_plugin_active( $plugin ) || 1 !== (int) get_option( 'qotbimeh_schema_version' ) ) {
+	if ( is_wp_error( $result ) || ! is_plugin_active( $plugin ) || 2 !== (int) get_option( 'qotbimeh_schema_version' ) ) {
 		throw new RuntimeException( 'Plugin activation or migration failed.' );
 	}
 	deactivate_plugins( $plugin );
-	if ( is_plugin_active( $plugin ) || 1 !== (int) get_option( 'qotbimeh_schema_version' ) ) {
+	if ( is_plugin_active( $plugin ) || 2 !== (int) get_option( 'qotbimeh_schema_version' ) ) {
 		throw new RuntimeException( 'Deactivation failed to preserve state.' );
 	}
 }

@@ -12,3 +12,5 @@ Solar Linear supersedes the earlier icon shortlist. Replace the previous illustr
 
 ## QOTBIME-003
 PR #2 and its approved R2 commit were verified in main at f5f85f1. Keep homepage layout in ordered native child pages so publication, revisions and media editing work without a page builder. Use the Customizer for theme-specific presentation. Use posts for editorial categories and blocks for FAQs, teams, logos and long-form content. Compute campaign status at request time so expiration does not wait for a cron tick. Do not add commerce, authentication or SEO dependencies.
+
+004A uses capability-scoped native WP identities, a database-enforced mobile mapping, and independent OTP delivery adapters. Production login stays unavailable until a verified adapter is selected. Protected forms never accept an owner ID or return URL. Existing users are not reassigned application roles.

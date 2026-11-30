@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Qotbimeh Core
  * Description: زیرساخت خدمات قطبیمه
- * Version: 0.3.0
+ * Version: 0.4.0
  * Requires PHP: 8.3
  * Requires at least: 6.9
  * Text Domain: qotbimeh-core
@@ -25,19 +25,33 @@ spl_autoload_register(
 );
 
 register_activation_hook( __FILE__, array( Schema::class, 'upgrade' ) );
-add_action( 'plugins_loaded', array( Schema::class, 'upgrade' ) );
-// Deactivation needs no cleanup until this plugin owns scheduled work.
+add_action( 'plugins_loaded', array( Schema::class, 'ensure' ) );
+add_action( 'admin_notices', static function () {
+	if ( current_user_can( 'manage_options' ) && ! Schema::ready() ) {
+		echo '<div class="notice notice-error"><p>ساختار حساب‌های قطبیمه آماده نیست. دسترسی پایگاه داده و تداخل نقش‌ها را بررسی کنید.</p></div>';
+	}
+} );
+
 
 PublicContent::boot();
 register_activation_hook( __FILE__, static function () {
 	PublicContent::register();
+	Portal::rewrite();
 	flush_rewrite_rules( false );
 } );
 
 // Existing active installations also need the public content permalinks once.
 add_action( 'wp_loaded', static function () {
-	if ( get_option( 'qotbimeh_public_routes' ) !== '1' ) {
+	if ( get_option( 'qotbimeh_public_routes' ) !== '2' ) {
 		flush_rewrite_rules( false );
-		update_option( 'qotbimeh_public_routes', '1' );
+		update_option( 'qotbimeh_public_routes', '2' );
 	}
+} );
+
+Access::boot();
+Portal::boot();
+Operations::boot();
+register_deactivation_hook( __FILE__, static function () {
+	wp_clear_scheduled_hook( 'qb_security_cleanup' );
+	delete_option( 'rewrite_rules' );
 } );

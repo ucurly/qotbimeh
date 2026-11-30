@@ -29,8 +29,12 @@ echo esc_html( get_bloginfo( 'name' ) );
 <div class="utility">
 <button class="island circle" data-modal="qb-search" aria-haspopup="dialog" aria-label="<?php esc_attr_e( 'جستجو', 'qotbimeh' ); ?>"><?php icon( 'search' ); ?></button>
 <button class="island circle theme" aria-label="<?php esc_attr_e( 'حالت تاریک', 'qotbimeh' ); ?>"></button>
-<?php if ( get_theme_mod( 'qb_account' ) ) : ?>
-<a class="island circle" href="<?php echo esc_url( get_theme_mod( 'qb_account' ) ); ?>" aria-label="<?php esc_attr_e( 'حساب مشتری', 'qotbimeh' ); ?>"><?php icon( 'user' ); ?></a>
+<?php $account = get_theme_mod( 'qb_account' );
+if ( ! $account && class_exists( '\Qotbimeh\Core\Portal' ) ) {
+	$account = \Qotbimeh\Core\Portal::url( current_user_can( 'qb_staff' ) || current_user_can( 'manage_options' ) ? 'staff' : 'account' );
+}
+if ( $account ) : ?>
+<a class="island circle" href="<?php echo esc_url( $account ); ?>" aria-label="<?php esc_attr_e( 'حساب مشتری', 'qotbimeh' ); ?>"><?php icon( 'user' ); ?></a>
 <?php endif; ?>
 </div>
 </header>
