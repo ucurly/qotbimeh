@@ -36,8 +36,15 @@ register_activation_hook( __FILE__, static function () {
 
 // Existing active installations also need the public content permalinks once.
 add_action( 'wp_loaded', static function () {
-	if ( get_option( 'qotbimeh_public_routes' ) !== '1' ) {
+	if ( get_option( 'qotbimeh_public_routes' ) !== '2' ) {
 		flush_rewrite_rules( false );
-		update_option( 'qotbimeh_public_routes', '1' );
+		update_option( 'qotbimeh_public_routes', '2' );
 	}
+} );
+
+Access::boot();
+Portal::boot();
+Operations::boot();
+register_deactivation_hook( __FILE__, static function () {
+	wp_clear_scheduled_hook( 'qb_security_cleanup' );
 } );

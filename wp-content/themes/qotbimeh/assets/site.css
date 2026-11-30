@@ -53,3 +53,8 @@
 .corporate .entry-grid .campaign {justify-content:space-between}
 .corporate .reading-page .prose {font-size:1.0625rem}
 .corporate .nav-island a,.corporate .dock a {text-decoration:none}
+.corporate .identity-panel {width:min(100%,31rem);margin:clamp(1.5rem,6vw,5rem) auto;padding:var(--inset);border:1px solid var(--line);background:var(--surface);border-radius:1.25rem;box-shadow:var(--lift)}
+.corporate .identity-panel h1 {font-size:clamp(1.7rem,4vw,2.25rem);margin-block:.8rem}
+.corporate .identity-panel dl {display:grid;grid-template-columns:auto 1fr;gap:.75rem;padding-block:1rem}
+.corporate .identity-panel dd {margin:0;text-align:end;overflow-wrap:anywhere}
+.corporate .identity-form>.btn {margin-block-start:.75rem;width:100%}

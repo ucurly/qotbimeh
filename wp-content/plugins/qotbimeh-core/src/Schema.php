@@ -5,11 +5,40 @@ defined( 'ABSPATH' ) || exit;
 
 final class Schema {
 	public const OPTION = 'qotbimeh_schema_version';
+	public const VERSION = 2;
 
 	public static function upgrade(): void {
-		// Version one has no transactional tables. Atomic insertion preserves newer versions.
-		if ( false === get_option( self::OPTION ) ) {
-			add_option( self::OPTION, 1, '', false );
+		global $wpdb;
+		if ( (int) get_option( self::OPTION ) >= self::VERSION ) {
+			return;
+		}
+		$lock = 'qb_schema_' . md5( DB_NAME . $wpdb->prefix );
+		if ( '1' !== $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) ) {
+			return;
+		}
+		try {
+			if ( (int) get_option( self::OPTION ) >= self::VERSION ) { return; }
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+			$tables = array(
+				'identity' => "mobile varchar(13) NOT NULL,\nuser_id bigint unsigned NOT NULL,\nverified_at datetime NOT NULL,\nPRIMARY KEY  (mobile),\nUNIQUE KEY user_id (user_id)",
+				'challenge' => "mobile varchar(13) NOT NULL,\nticket char(64) NOT NULL,\nproof char(64) NOT NULL,\nexpires bigint unsigned NOT NULL,\nattempts tinyint unsigned NOT NULL,\nPRIMARY KEY  (mobile),\nUNIQUE KEY ticket (ticket),\nKEY expires (expires)",
+				'limit' => "bucket char(64) NOT NULL,\nhits int unsigned NOT NULL,\nexpires bigint unsigned NOT NULL,\nPRIMARY KEY  (bucket),\nKEY expires (expires)",
+				'audit' => "id bigint unsigned NOT NULL AUTO_INCREMENT,\nevent varchar(40) NOT NULL,\nactor bigint unsigned NOT NULL DEFAULT 0,\ntarget bigint unsigned NOT NULL DEFAULT 0,\noutcome varchar(12) NOT NULL,\ncreated datetime NOT NULL,\nPRIMARY KEY  (id),\nKEY created (created),\nKEY target (target)",
+			);
+			foreach ( $tables as $suffix => $columns ) {
+				$table = $wpdb->prefix . 'qb_' . $suffix;
+				dbDelta( "CREATE TABLE $table (\n$columns\n) ENGINE=InnoDB " . $wpdb->get_charset_collate() . ';' );
+				if ( $wpdb->last_error || $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+					throw new \RuntimeException( 'Qotbimeh schema migration incomplete.' );
+				}
+			}
+			foreach ( Access::ROLES as $key => list( $label, $caps ) ) {
+				$role = get_role( $key ) ?: add_role( $key, $label, array( 'read' => true ) );
+				foreach ( $caps as $cap ) { $role->add_cap( $cap ); }
+			}
+			update_option( self::OPTION, self::VERSION, false );
+		} finally {
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 		}
 	}
 }
