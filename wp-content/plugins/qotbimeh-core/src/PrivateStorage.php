@@ -20,7 +20,13 @@ final class PrivateStorage implements PrivateStore {
 		if (!$root || !$web || !$wp || realpath($root) !== $root || !is_dir($root) || !is_writable($root) || (fileperms($root) & 0077)) {
 			throw new \RuntimeException('فضای خصوصی در دسترس نیست.');
 		}
-		foreach ([$web,$wp,realpath(WP_CONTENT_DIR)] as $public) {
+		$public_roots=[$web,$wp,realpath(WP_CONTENT_DIR)];
+		$uploads=wp_get_upload_dir();
+		if (is_dir($uploads['basedir'])) { $public_roots[]=realpath($uploads['basedir']); }
+		if (wp_get_environment_type()==='production' && (!defined('QB_VERIFIED_PRIVATE_DIR') || QB_VERIFIED_PRIVATE_DIR!==$root)) {
+			throw new \RuntimeException('مسیر ذخیره‌سازی خصوصی تأیید نشده است.');
+		}
+		foreach ($public_roots as $public) {
 			if (!$public || str_starts_with($root.'/',rtrim($public,'/').'/') || str_starts_with($public.'/',$root.'/')) {
 				throw new \RuntimeException('مسیر ذخیره‌سازی خصوصی معتبر نیست.');
 			}

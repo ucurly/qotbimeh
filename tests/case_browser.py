@@ -25,9 +25,11 @@ def exercise(page, manager, expert, cli, route, capture, out):
         p.wait_for_load_state()
     fixture={"name":"sample.pdf","mimeType":"application/pdf","buffer":PDF}
     page.goto(route("intake"))
+    if page.locator("body").get_attribute("data-theme")=="dark":
+        page.locator(".theme").click()
     submit(page,"create",{"title":"بررسی مدارک خودرو","body":"درخواست بررسی مدارک نمونه برای مشاوره بیمه."})
     assert page.locator('#history').is_visible(), page.locator("body").inner_text()[:1000]
-    detail=page.url
+    detail=page.url.replace("&saved=1","")
     assert expert.request.get(detail).status==403
     assert page.request.post(detail,form={"intent":"status"}).status==403
     nonce=form(page,"message").locator("[name=_wpnonce]").input_value()
@@ -36,6 +38,7 @@ def exercise(page, manager, expert, cli, route, capture, out):
     manager.goto(detail)
     expert_id=cli("echo get_user_by('login','qb_expert_fixture')->ID;")
     submit(manager,"assign",{"expert":expert_id})
+    manager.locator("#assignments").scroll_into_view_if_needed()
     capture(manager,"cases-manager")
     expert.goto(detail)
     submit(expert,"status",{"status":"review","reason":"بررسی اولیه آغاز شد."})
@@ -83,6 +86,8 @@ def exercise(page, manager, expert, cli, route, capture, out):
     submit(expert,"internal",{"title":"پیوست داخلی نمونه"},fixture)
     submit(expert,"note",{"body":"یادداشت خصوصی نمونه"})
     submit(expert,"message",{"body":"گزارش بررسی آماده دریافت است."})
+    expert.locator("#documents details").first.evaluate("el=>el.open=true")
+    expert.locator("#documents").scroll_into_view_if_needed()
     capture(expert,"cases-expert")
     internal=expert.locator(".case-item").filter(has_text="پیوست داخلی نمونه").locator("a").first.get_attribute("href")
     page.goto(detail)

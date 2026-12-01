@@ -35,3 +35,18 @@ wp_set_current_user($customer);
 update_user_meta($customer,'_qb_status','suspended');
 must_deny(fn()=>Cases::one($ref));
 echo "Storage root, path containment, symlink rejection, duplicate submission, owner isolation and suspension passed.\n";
+// A short source stream advertises a larger size, like a partial storage write.
+class QbShortSource {
+	public $context;
+	private $done=false;
+	public function stream_open($path,$mode,$options,&$opened_path){return true;}
+	public function stream_read($count){$this->done=true;return 'x';}
+	public function stream_eof(){return $this->done;}
+	public function stream_stat(){return ['size'=>20];}
+	public function url_stat($path,$flags){return ['size'=>20];}
+}
+stream_wrapper_register('qbshort',QbShortSource::class);
+$count=count(glob($root.'/*'));
+must_deny(fn()=>$store->put('qbshort://fixture'));
+if (count(glob($root.'/*'))!==$count) {throw new RuntimeException('Partial blob retained');}
+echo "Partial file cleanup passed.\n";
