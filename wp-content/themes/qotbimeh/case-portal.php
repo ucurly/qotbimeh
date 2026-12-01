@@ -47,7 +47,12 @@ if ($route==='intake'):
 	$services=[];
 	foreach (get_posts(['post_type'=>'qb_service','numberposts'=>-1,'post_status'=>'publish','has_password'=>false]) as $service) { $services[$service->ID]=$service->post_title; }
 	$select('خدمت بیمه','service',$services,CasePortal::query('service'));
-	if ($staff) { $field('شناسه مشتری تأییدشده','customer','number'); }
+	if ($staff) {
+		$target=get_userdata(absint(CasePortal::query('customer')));
+		if ($target && \Qotbimeh\Core\Access::customer($target)) {
+			echo '<p>مشتری · '.esc_html(trim($target->first_name.' '.$target->last_name)).'</p><input type="hidden" name="customer" value="'.absint($target->ID).'">';
+		} else { $field('شناسه مشتری تأییدشده','customer','number'); }
+	}
 	$field('موضوع','title'); $field('شرح درخواست','body','textarea'); $submit('ثبت درخواست');
 elseif ($route==='cases'):
 	$filter=CasePortal::query('filter'); ?>
@@ -59,7 +64,7 @@ elseif ($route==='alerts'):
 	foreach (array_slice($rows,0,20) as $row): ?><article class="case-row"><div><small><?php echo esc_html($row->created); ?> UTC</small><h2><?php echo esc_html(Cases::EVENTS[$row->event]); ?></h2></div><?php button(CasePortal::url('case',['ref'=>$row->ref]),'مشاهده','secondary'); if ($row->unread) { $form('read',['notification'=>$row->id]); $submit('خواندم'); } ?></article><?php endforeach; $pager($rows);
 elseif ($c): ?>
 <div class="case-columns"><section class="case-panel"><small><?php echo esc_html(get_the_title($c->service)); ?></small><h2><?php echo esc_html(Cases::STATES[$c->status]); ?></h2><p><?php echo nl2br(esc_html($c->description)); ?></p>
-<?php if ($staff): ?><p>مشتری · <?php echo esc_html(get_userdata($c->customer)->display_name??'—'); ?></p><?php endif;
+<?php if ($staff): $owner=get_userdata($c->customer); ?><p>مشتری · <?php echo esc_html($owner?trim($owner->first_name.' '.$owner->last_name):'—'); ?></p><?php elseif ($c->expert): $assigned=get_userdata($c->expert); ?><p>کارشناس پرونده · <?php echo esc_html($assigned?(trim($assigned->first_name.' '.$assigned->last_name) ?: 'کارشناس بیمه'):'—'); ?></p><?php endif;
 if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعیت</summary><?php $form('status',['previous'=>$c->status]); $select('وضعیت بعدی','status',array_intersect_key(Cases::STATES,array_flip(Cases::NEXT[$c->status]))); $field('توضیح برای مشتری','reason'); $submit('ثبت وضعیت'); ?></details><?php endif; ?></section>
 <section class="case-panel" id="history"><h2>روند پرونده</h2><ol class="case-timeline">
 <?php $rows=Cases::children($ref,'history',$section==='history'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><li><strong><?php echo esc_html(Cases::STATES[$row->status]); ?></strong> <small><?php echo esc_html($row->created); ?> UTC</small><p><?php echo esc_html($row->reason); ?></p></li><?php endforeach; ?></ol><?php $pager($rows,'history'); ?></section></div>

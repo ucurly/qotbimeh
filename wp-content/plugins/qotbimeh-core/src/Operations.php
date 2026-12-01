@@ -91,6 +91,7 @@ final class Operations {
 			<td><details><summary>مشخصات حساب</summary><?php echo esc_html(implode(' · ',array_filter(array($identity ? $identity->mobile : '',$u->user_email,$u->user_registered)))); ?></details></td>
 			<td><?php echo esc_html(get_user_meta($u->ID,'_qb_last_login',true) ?: '—'); ?></td><td><?php echo $paused ? 'معلق' : 'فعال'; ?></td>
 			<td><?php if ( current_user_can('edit_user',$u->ID) && self::admin() ) : ?><a class="button" href="<?php echo esc_url(get_edit_user_link($u->ID)); ?>">ویرایش</a><?php endif; ?>
+			<?php if (!$staff && !$paused && $identity && Cases::manager()) : ?><a class="button" href="<?php echo esc_url(CasePortal::url('intake',['customer'=>$u->ID])); ?>">ثبت پرونده</a><?php endif; ?>
 			<?php if ( Access::can_manage($u) ) : ?><form style="display:inline" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 			<?php wp_nonce_field('qb_status_'.$u->ID); ?><input type="hidden" name="action" value="qb_status"><input type="hidden" name="target" value="<?php echo absint($u->ID); ?>"><input type="hidden" name="status" value="<?php echo $paused ? 'active':'suspended'; ?>"><button class="button"><?php echo $paused ? 'فعال‌سازی':'تعلیق'; ?></button></form><?php endif; ?></td></tr>
 		<?php endforeach; ?></tbody></table>
