@@ -84,7 +84,7 @@ final class CaseDocuments {
 		$v=Cases::rows('SELECT * FROM %i WHERE document=%d AND revision=%d',Cases::table('versions'),$doc->id,$revision)[0]??null;
 		Cases::allowed($v && ($doc->visibility!=='shared' || $v->state==='accepted'));
 		$stream=PrivateStorage::backend()->open($v->storage_key);
-		Access::audit('document_download',$case->customer);
+		Cases::write(Access::audit('document_download',$case->customer));
 		nocache_headers();
 		header('X-Content-Type-Options: nosniff');
 		header("Content-Security-Policy: sandbox");

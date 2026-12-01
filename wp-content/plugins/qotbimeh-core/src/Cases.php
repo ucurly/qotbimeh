@@ -109,7 +109,7 @@ final class Cases {
 			self::update('cases',['updated'=>self::now()],['id'=>$case->id]);
 			self::update('receipts',['case_id'=>$case->id],['token'=>$key]);
 			if ($event) { $notification=self::notify($case,$event); }
-			Access::audit('case_'.$op,$case->customer);
+			self::write(Access::audit('case_'.$op,$case->customer));
 			self::write($wpdb->query('COMMIT'));
 		} catch (\Throwable $e) {
 			$wpdb->query('ROLLBACK');

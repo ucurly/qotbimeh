@@ -2,6 +2,24 @@
 namespace Qotbimeh\Core;
 
 final class CaseSchema {
+	public static function verify(): void {
+		global $wpdb;
+		$required=['cases'=>['ref'=>['ref']],'versions'=>['document'=>['document','revision'],'storage_key'=>['storage_key']],'receipts'=>['PRIMARY'=>['token']]];
+		foreach (array_keys(self::tables()) as $suffix) {
+			$table=Cases::table($suffix);
+			$engine=$wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',$table));
+			if ($engine!=='InnoDB') { throw new \RuntimeException('Case operations require transactional storage.'); }
+			if (!isset($required[$suffix])) { continue; }
+			$actual=[];
+			foreach ($wpdb->get_results($wpdb->prepare('SHOW INDEX FROM %i',$table)) as $row) {
+				if (!(int)$row->Non_unique) { $actual[$row->Key_name][(int)$row->Seq_in_index]=$row->Column_name; }
+			}
+			foreach ($required[$suffix] as $name=>$columns) {
+				if (array_values($actual[$name]??[])!==$columns) { throw new \RuntimeException('Required case integrity index missing.'); }
+			}
+		}
+	}
+
 	public static function tables(): array {
 		$id = 'id bigint unsigned NOT NULL AUTO_INCREMENT';
 		$case = 'case_id bigint unsigned NOT NULL';

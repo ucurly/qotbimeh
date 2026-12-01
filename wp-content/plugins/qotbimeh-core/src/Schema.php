@@ -47,6 +47,7 @@ final class Schema {
 					throw new \RuntimeException( 'Qotbimeh schema migration incomplete.' );
 				}
 			}
+			CaseSchema::verify();
 			$indexes = $wpdb->get_results( $wpdb->prepare( 'SHOW INDEX FROM %i', $wpdb->prefix . 'qb_identity' ) );
 			$unique = array();
 			foreach ( $indexes as $index ) {
