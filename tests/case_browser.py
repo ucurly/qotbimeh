@@ -79,7 +79,7 @@ def exercise(page, manager, expert, cli, route, capture, out):
     page.goto(detail)
     assert page.request.get(internal).status==403
     assert "پیوست داخلی نمونه" not in page.content() and "یادداشت خصوصی نمونه" not in page.content()
-    row=page.locator(".case-item").filter(has_text="گزارش بررسی")
+    row=page.locator("#documents .case-item").filter(has_text="گزارش بررسی")
     assert page.request.get(row.locator("a").get_attribute("href")).body()==PDF
     row.scroll_into_view_if_needed()
     capture(page,"cases-download")

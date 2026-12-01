@@ -11,8 +11,9 @@
 		}
 		update();
 	}
-	document.querySelectorAll('.identity-panel form').forEach(form => form.addEventListener('submit', () => {
+	document.querySelectorAll('.identity-panel form, .case-form').forEach(form => form.addEventListener('submit', () => {
 		const button = form.querySelector('button');
+		if (form.enctype === 'multipart/form-data') button.textContent = 'در حال ارسال فایل…';
 		button.disabled = true;
 		button.setAttribute('aria-busy', 'true');
 	}));

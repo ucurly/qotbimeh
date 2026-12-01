@@ -32,6 +32,7 @@ $pager=static function($rows,$group='') use($route,$ref,$page,$section) {
 };
 $staff=Cases::staff();
 $title=['cases'=>'پرونده‌ها','case'=>$c->title??'پرونده','intake'=>'ثبت درخواست مشاوره','alerts'=>'اعلان‌های من'][$route];
+wp_enqueue_script('qb-account',get_template_directory_uri().'/assets/account.js',[],'0.4.1',['strategy'=>'defer']);
 get_header(); ?>
 <div class="case-workspace"><header class="case-heading"><div><h1><?php echo esc_html($title); ?></h1>
 <?php if ($c): ?><small>شناسه پیگیری <bdi><?php echo esc_html($ref); ?></bdi></small><?php endif; ?></div><div class="controls">
