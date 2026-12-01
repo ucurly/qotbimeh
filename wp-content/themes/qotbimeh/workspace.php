@@ -35,6 +35,7 @@ $period=in_array($view,['overview','queue','review','assign','reports','activity
 $workspace_assets=get_template_directory_uri().'/assets/';
 wp_enqueue_style('qb-workspace',$workspace_assets.'workspace.css',['qotbimeh-site'],'0.4.2');
 wp_enqueue_script('qb-workspace',$workspace_assets.'workspace.js',[],'0.4.2',['strategy'=>'defer']);
+show_admin_bar(false);
 get_header(); ?>
 <div class="work-shell">
 <nav class="work-nav" aria-label="ناوبری عملیات"><strong><?php echo esc_html($role); ?></strong>
@@ -99,15 +100,18 @@ if($view==='assign' && $rows){
 	$select('target_expert','کارشناس مقصد',[''=>'انتخاب کنید']+$options,'');
 	echo '<button class="btn primary">ارجاع انتخاب‌ها</button>';
 }
-foreach(array_slice($rows,0,$view==='overview'?5:20) as $row):
+if ($rows): ?><div class="work-table" role="table" aria-label="فهرست پرونده‌ها"><div class="work-case work-labels" role="row">
+<?php if($view==='assign'): ?><span role="columnheader">انتخاب</span><?php endif; ?>
+<span role="columnheader">خدمت و پرونده</span><span role="columnheader">مشتری / کارشناس</span><span role="columnheader">اقدام و وضعیت</span><span role="columnheader">جزئیات</span></div>
+<?php endif; foreach(array_slice($rows,0,$view==='overview'?5:20) as $row):
 $owner=get_userdata($row->customer);
 $action=match(true){in_array($row->status,['completed','closed','cancelled'],true)=>Cases::STATES[$row->status],!(int)$row->expert=>'نیازمند ارجاع',(bool)$row->needs_review=>'بررسی مدرک',in_array($row->status,['documents','response'],true)=>'منتظر مشتری',default=>'منتظر کارشناس'}; ?>
-<article class="work-case"><?php if ($view==='assign' && !$row->expert): ?><label><input type="checkbox" name="refs[]" value="<?php echo esc_attr($row->ref); ?>"> انتخاب</label><?php endif; ?><div><small><?php echo esc_html($row->service_name); ?></small><h3><?php echo esc_html($row->title); ?></h3><bdi><?php echo esc_html($row->ref); ?></bdi></div>
-<div><span><?php echo esc_html(trim(($owner->first_name??'').' '.($owner->last_name??'')) ?: '—'); ?></span><small><?php echo esc_html($row->expert_name?:'بدون کارشناس'); ?></small></div>
-<div><strong><?php echo esc_html($action); ?></strong><small><?php echo esc_html(Cases::STATES[$row->status].' · '.Workspace::PRIORITIES[$row->priority]); ?></small>
+<div class="work-case" role="row"><?php if ($view==='assign'): ?><span role="cell"><?php if (!$row->expert): ?><label><input type="checkbox" name="refs[]" value="<?php echo esc_attr($row->ref); ?>"> انتخاب</label><?php endif; ?></span><?php endif; ?><div role="cell"><small><?php echo esc_html($row->service_name); ?></small><h3><?php echo esc_html($row->title); ?></h3><bdi><?php echo esc_html($row->ref); ?></bdi></div>
+<div role="cell"><span><?php echo esc_html(trim(($owner->first_name??'').' '.($owner->last_name??'')) ?: '—'); ?></span><small><?php echo esc_html($row->expert_name?:'بدون کارشناس'); ?></small></div>
+<div role="cell"><strong><?php echo esc_html($action); ?></strong><small><?php echo esc_html(Cases::STATES[$row->status].' · '.Workspace::PRIORITIES[$row->priority]); ?></small>
 <?php if($row->deadline): ?><small>موعد · <?php echo esc_html($time($row->deadline)); ?></small><?php endif; ?><small>فعالیت · <?php echo esc_html($time($row->updated)); ?></small></div>
-<?php button($caseUrl($row->ref).($view==='review'?'#documents':''),'مشاهده','secondary'); ?></article>
-<?php endforeach;if($view==='assign' && $rows){echo '</form>';} if($view!=='overview'){$pageControls($rows);}
+<div role="cell"><?php button($caseUrl($row->ref).($view==='review'?'#documents':''),'مشاهده','secondary'); ?></div></div>
+<?php endforeach;if($rows){echo '</div>';} if($view==='assign' && $rows){echo '</form>';} if($view!=='overview'){$pageControls($rows);}
 endif; if($view==='people'):
 [$users,$loads]=ControlCenter::directory($page,$filters['query'],$filters['role'],$filters['account_status']);
 button(admin_url('admin.php?page=qb-staff'),'مدیریت وضعیت کارکنان','secondary');

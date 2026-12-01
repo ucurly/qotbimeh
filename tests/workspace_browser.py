@@ -9,6 +9,9 @@ def exercise(customer, admin, manager, expert, cli, route, capture):
         assert p.locator(".work-heading h1").is_visible()
     def nonce(p,intent):
         return p.locator(f'form:has(input[value="{intent}"]) [name="_wpnonce"]').first.input_value()
+    cli("""foreach (['qb_expert_fixture'=>'کارشناس نمونه','qb_manager_fixture'=>'مدیر نمونه'] as $login=>$name) {
+        $u=get_user_by('login',$login); wp_update_user(['ID'=>$u->ID,'display_name'=>$name]);
+    }""")
     expert_id=cli("echo get_user_by('login','qb_expert_fixture')->ID;")
     ref=cli('global $wpdb;echo $wpdb->get_var("SELECT ref FROM {$wpdb->prefix}qb_cases ORDER BY id DESC LIMIT 1");')
     other=cli('global $wpdb;echo $wpdb->get_var("SELECT ref FROM {$wpdb->prefix}qb_cases WHERE ref<>\''+ref+'\' LIMIT 1");')
@@ -90,11 +93,11 @@ def exercise(customer, admin, manager, expert, cli, route, capture):
     assert admin.locator('a[href*="site-health"]').count()==1
     assert manager.request.get(route("staff")+"&view=system").status==403
     manager.goto(route("staff").split("/?")[0]+"/wp-admin/admin.php?page=qb-staff")
-    person=manager.locator("tbody tr").filter(has_text="qb_expert_fixture")
+    person=manager.locator("tbody tr").filter(has_text="کارشناس نمونه")
     person.locator("form button").click()
     revoked=expert.request.get(url("queue"))
     assert not (revoked.status==200 and "work-shell" in revoked.text())
-    manager.locator("tbody tr").filter(has_text="qb_expert_fixture").locator("form button").click()
+    manager.locator("tbody tr").filter(has_text="کارشناس نمونه").locator("form button").click()
     public=manager.context.browser.new_context()
     response=public.request.get(route("staff").split("/?")[0]+"/?rest_route=/wp/v2/search")
     assert ref not in response.text()
