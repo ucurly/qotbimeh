@@ -9,7 +9,7 @@ final class CaseDocuments {
 		Cases::allowed($doc && (Cases::staff() || in_array($doc->visibility,['request','shared'],true) && $doc->state!=='archived'));
 		return $doc;
 	}
-	private static function validate(array $file,string $formats): array {
+	public static function validate(array $file,string $formats): array {
 		$tmp=$file['tmp_name']??'';
 		$name=$file['name']??'';
 		if (($file['error']??-1)!==UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp) || !is_string($name) || !preg_match('/^[\pL\pN _()-]+\.(pdf|jpg|jpeg|png)$/iuD',$name,$matches) || strlen($name)>210) {

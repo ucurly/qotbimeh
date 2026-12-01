@@ -105,4 +105,4 @@ if ($staff && $doc->state!=='archived'): ?><details><summary>بایگانی</sum
 <section class="case-panel" id="messages"><h2>پیام‌های پرونده</h2><?php $form('message'); $field('پیام برای '.($staff?'مشتری':'کارشناس'),'body','textarea'); $submit('ارسال پیام');
 if ($staff): ?><details><summary>یادداشت داخلی کارکنان</summary><?php $form('note'); $field('یادداشت خصوصی','body','textarea'); $submit('ثبت یادداشت داخلی'); ?></details><?php endif;
 $rows=Cases::children($ref,'messages',$section==='messages'?$page:1); foreach (array_slice($rows,0,20) as $msg): ?><article class="case-item"><small><?php echo esc_html(($msg->internal?'داخلی':((int)$msg->actor===(int)$c->customer?'مشتری':'کارشناس')).' · '.$time($msg->created)); ?></small><p><?php echo nl2br(esc_html($msg->body)); ?></p></article><?php endforeach; $pager($rows,'messages'); ?></section>
-<?php endif; ?></div><?php get_footer(); ?>
+<?php include __DIR__.'/parts/submitted-answers.php'; endif; ?></div><?php get_footer(); ?>

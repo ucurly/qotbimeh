@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 final class Cases {
 	public const STATES = ['submitted'=>'ثبت شده','unassigned'=>'در انتظار ارجاع','review'=>'در حال بررسی','documents'=>'در انتظار مدارک','received'=>'مدارک دریافت شد','response'=>'در انتظار پاسخ مشتری','completed'=>'تکمیل شده','closed'=>'بسته شده','cancelled'=>'لغو شده'];
 	public const NEXT = ['submitted'=>['unassigned','review','cancelled'],'unassigned'=>['review','cancelled'],'review'=>['documents','response','completed','cancelled'],'documents'=>['received','review','cancelled'],'received'=>['review','documents'],'response'=>['review','cancelled'],'completed'=>['closed','review'],'closed'=>[],'cancelled'=>[]];
-	public const EVENTS = ['created'=>'پرونده ثبت شد','status'=>'وضعیت پرونده تغییر کرد','requested'=>'مدرک جدید درخواست شد','accepted'=>'مدرک پذیرفته شد','rejected'=>'اصلاح مدرک لازم است','message'=>'پیام تازه دارید','shared'=>'فایل جدید آماده دریافت است'];
+	public const EVENTS = ['correction'=>'به‌روزرسانی اصلاح پاسخ','created'=>'پرونده ثبت شد','status'=>'وضعیت پرونده تغییر کرد','requested'=>'مدرک جدید درخواست شد','accepted'=>'مدرک پذیرفته شد','rejected'=>'اصلاح مدرک لازم است','message'=>'پیام تازه دارید','shared'=>'فایل جدید آماده دریافت است'];
 	public static function table($name): string { global $wpdb; return $wpdb->prefix.'qb_'.$name; }
 	public static function rows($sql,...$args): array {
 		global $wpdb;
@@ -61,7 +61,7 @@ final class Cases {
 	private static function notify($case,$event): int {
 		return self::insert('notifications',['case_id'=>$case->id,'recipient'=>$case->customer,'event'=>$event,'created'=>self::now()]);
 	}
-	public static function mutate(string $ref,string $op,array $data,array $file=[]): string {
+	public static function mutate(string $ref,string $op,array $data,array $file=[],?callable $onCreate=null): string {
 		global $wpdb;
 		$id=self::actor();
 		$token=$data['token']??'';
@@ -89,6 +89,7 @@ final class Cases {
 				self::insert('cases',['ref'=>$ref,'customer'=>$customer,'service'=>$service->ID,'title'=>self::text($data['title']??'',160),'description'=>self::text($data['body']??'',3000),'status'=>'submitted','created'=>self::now(),'updated'=>self::now()]);
 				$case=self::one($ref,true);
 				self::history($case,'submitted','');
+				if ($onCreate) { $onCreate($case); }
 				$event='created';
 			} elseif ($op==='assign') {
 				self::allowed(self::manager() && (string)$case->expert===($data['previous']??null));
