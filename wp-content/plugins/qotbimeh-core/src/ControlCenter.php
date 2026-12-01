@@ -45,7 +45,7 @@ final class ControlCenter {
 			Cases::allowed(isset($nav[$view]));
 			$raw=$_SERVER['REQUEST_METHOD']==='POST'?$_POST:$_GET;
 			$filters=[];
-			foreach (['from','to','status','service','expert','customer','query','queue','sort','active_since','ref','event','actor','outcome','role','account_status'] as $name) {
+			foreach (['from','to','status','service','expert','customer','query','queue','sort','active_since','ref','event','actor','outcome','role','account_status','expert_search'] as $name) {
 				$filters[$name]=is_string($raw[$name]??null)?sanitize_text_field(wp_unslash($raw[$name])):'';
 			}
 			$page=max(1,min(10001,(int)($raw['pg']??1)));
@@ -77,7 +77,7 @@ final class ControlCenter {
 					$count=0;
 					foreach (array_unique($refs,SORT_REGULAR) as $ref) {
 						Cases::allowed(is_string($ref) && preg_match('/^[a-f0-9]{24}$/D',$ref));
-						try {Cases::mutate($ref,'assign',['expert'=>$expert,'previous'=>'0','token'=>$token]); ++$count;}
+						try {Cases::mutate($ref,'assign',['expert'=>$expert,'previous'=>'0','bulk'=>true,'token'=>$token]); ++$count;}
 						catch (\DomainException $changed) {continue;}
 					}
 					$notice=sprintf('%d از %d پرونده ارجاع شد. پرونده‌های تغییرکرده را بررسی کنید.',$count,count($refs));

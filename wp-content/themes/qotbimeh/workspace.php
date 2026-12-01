@@ -67,6 +67,7 @@ if ($view==='activity' || $view==='system'){
 	if($view==='activity') {$select('event','رویداد',[''=>'همه']+Workspace::OPS,$filters['event']);}
 	else {$field('event','نوع رویداد','text',$filters['event']);$select('outcome','نتیجه',[''=>'همه','ok'=>'موفق','denied'=>'رد شده'],$filters['outcome']);}
 }
+if ($view==='assign') {$field('expert_search','جستجوی کارشناس مقصد','search',$filters['expert_search']);}
 if ($view==='queue' && $filters['customer']) {$hidden('customer',$filters['customer']);}
 if ($view==='people'){
 	$field('query','نام کارمند','search',$filters['query']);$select('role','نقش',[''=>'همه','qb_expert'=>'کارشناس','qb_manager'=>'مدیر'],$filters['role']);
@@ -92,7 +93,7 @@ if(in_array($view,['overview','queue','review','assign'],true)):
 $rows=$ws->queue($page);if(!$rows){$empty();}
 if($view==='assign' && $rows){
 	$form('assign','work-bulk');$hidden('token',wp_generate_uuid4());
-	[$experts,$loads]=ControlCenter::directory(1,'','qb_expert','active');$options=[]; $suggested=null;
+	[$experts,$loads]=ControlCenter::directory(1,$filters['expert_search'],'qb_expert','active');$options=[]; $suggested=null;
 	foreach(array_slice($experts,0,20) as $e){$load=$loads[$e->ID]??0;
 		$options[$e->ID]=$e->display_name.' · '.$number($load).' فعال · '.(get_user_meta($e->ID,'_qb_specialty',true)?:'تخصص ثبت نشده');
 		if (!$suggested || $load<($loads[$suggested->ID]??0)) {$suggested=$e;}}

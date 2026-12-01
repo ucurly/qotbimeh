@@ -77,7 +77,11 @@ if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعی�
 <section class="case-panel" id="history"><h2>روند پرونده</h2><ol class="case-timeline">
 <?php $rows=Cases::children($ref,'history',$section==='history'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><li><strong><?php echo esc_html(Cases::STATES[$row->status]); ?></strong> <small><?php echo esc_html($time($row->created)); ?></small><p><?php echo esc_html($row->reason); ?></p></li><?php endforeach; ?></ol><?php $pager($rows,'history'); ?></section></div>
 <?php if (Cases::manager()): ?><section class="case-panel" id="assignments"><h2>ارجاع پرونده</h2><?php
-	$form('assign',['previous'=>$c->expert]); $options=[0=>'بدون کارشناس']; foreach (get_users(['capability'=>'qb_staff']) as $expert) { if (!user_can($expert,'qb_customers') && !user_can($expert,'manage_options') && !\Qotbimeh\Core\Access::suspended($expert->ID)) { $options[$expert->ID]=$expert->display_name; } }
+	?><form method="get" class="controls"><input type="hidden" name="qb_app" value="case"><input type="hidden" name="ref" value="<?php echo esc_attr($ref); ?>"><label>جستجوی کارشناس <input type="search" name="staff_search" value="<?php echo esc_attr(CasePortal::query('staff_search')); ?>"></label><button class="btn secondary">جستجو</button></form><?php
+	$form('assign',['previous'=>$c->expert]); $options=[0=>'بدون کارشناس'];
+	[$available]=\Qotbimeh\Core\ControlCenter::directory(1,CasePortal::query('staff_search'),'qb_expert','active');
+	if ($c->expert && ($current=get_userdata($c->expert))) {$options[$current->ID]=$current->display_name;}
+	foreach (array_slice($available,0,20) as $expert) {$options[$expert->ID]=$expert->display_name;}
 	$select('کارشناس','expert',$options,$c->expert); $submit('ثبت ارجاع');
 	$rows=Cases::children($ref,'assignments',$section==='assignments'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><p><?php echo esc_html(($options[$row->expert]??'کارشناس پیشین').' · '.$time($row->created)); ?></p><?php endforeach; $pager($rows,'assignments'); ?></section><?php endif; ?>
 <section class="case-panel" id="documents"><h2>مدارک پرونده</h2>

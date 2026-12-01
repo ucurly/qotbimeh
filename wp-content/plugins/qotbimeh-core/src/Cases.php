@@ -89,6 +89,7 @@ final class Cases {
 				$event='created';
 			} elseif ($op==='assign') {
 				self::allowed(self::manager() && (string)$case->expert===($data['previous']??null));
+				if (!empty($data['bulk'])) {self::allowed(!(int)$case->expert && !in_array($case->status,['completed','closed','cancelled'],true));}
 				$expert=filter_var($data['expert']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
 				self::allowed($expert!==false && (!$expert || user_can($expert,'qb_staff') && !user_can($expert,'qb_customers') && !user_can($expert,'manage_options') && !Access::suspended($expert)));
 				self::update('cases',['expert'=>$expert],['id'=>$case->id]);
