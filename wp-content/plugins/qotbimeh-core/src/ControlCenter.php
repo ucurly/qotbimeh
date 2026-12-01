@@ -51,13 +51,20 @@ final class ControlCenter {
 			$page=max(1,min(10001,(int)($raw['pg']??1)));
 			if ($view==='review') {$filters['queue']='review';}
 			if ($view==='assign' && !$filters['queue']) {$filters['queue']='unassigned';}
-			$ws=new Workspace($filters);
+			if ($view==='queue' && CasePortal::query('preset')==='mine' && $_SERVER['REQUEST_METHOD']==='GET') {
+				$stored=get_user_meta(get_current_user_id(),'_qb_queue_preset',true);
+				if (is_array($stored)) { $filters=array_merge($filters,array_intersect_key($stored,array_flip(['status','service','queue','sort']))); }
+			}
+			$ws=new Workspace($filters,in_array($view,['queue','review','assign'],true));
 			$filters=array_merge($filters,$ws->filters);
 			$notice='';
 			if ($_SERVER['REQUEST_METHOD']==='POST') {
 				Cases::allowed(wp_verify_nonce(Portal::input('_wpnonce'),Portal::nonce_action().$view));
 				$op=Portal::input('intent');
-				if ($op==='export' && $view==='reports') {self::export($ws);}
+				if ($op==='save' && $view==='queue') {
+					update_user_meta($ws->actor,'_qb_queue_preset',array_intersect_key($filters,array_flip(['status','service','queue','sort'])));
+					$notice='فیلتر شخصی ذخیره شد.';
+				} elseif ($op==='export' && $view==='reports') {self::export($ws);}
 				elseif ($op==='read' && $view==='notices') {$ws->readNotice(absint(Portal::input('id')),absint(Portal::input('read')));$notice='وضعیت اعلان ثبت شد.';}
 				elseif ($op==='specialty' && $view==='people') {
 					$id=absint(Portal::input('id')); Cases::allowed(Access::can_manage(get_userdata($id)) && user_can($id,'qb_staff'));

@@ -44,7 +44,7 @@ foreach ($nav as $key=>$label): ?><a href="<?php echo esc_url($key==='customers'
 <?php if ($view==='overview' || $view==='queue') {button($manager?Portal::url('intake'):ControlCenter::url('review'),$manager?'ثبت پرونده':'بررسی مدارک','primary');} ?></header>
 <?php if ($notice): ?><p role="status" class="notice"><?php echo esc_html($notice); ?></p><?php endif;
 if ($period || $view==='people'): ?>
-<details class="work-filters"><summary>جستجو و فیلتر <?php if ($period): ?><small><?php echo esc_html($number($filters['from']).' — '.$number($filters['to'])); ?></small><?php endif; ?></summary>
+<details class="work-filters"><summary>جستجو و فیلتر <?php if ($period): ?><small><?php echo esc_html($filters['from']?$number($filters['from']).' — '.$number($filters['to']):'همه تاریخ‌ها'); ?></small><?php endif; ?></summary>
 <?php $form('filter','work-fields');
 if ($period) {
 	$field('from',$view==='system'?'از تاریخ رویداد':'ثبت پرونده از','date',$filters['from']);$field('to','تا تاریخ','date',$filters['to']);
@@ -66,10 +66,11 @@ if ($view==='activity' || $view==='system'){
 	if($view==='activity') {$select('event','رویداد',[''=>'همه']+Workspace::OPS,$filters['event']);}
 	else {$field('event','نوع رویداد','text',$filters['event']);$select('outcome','نتیجه',[''=>'همه','ok'=>'موفق','denied'=>'رد شده'],$filters['outcome']);}
 }
+if ($view==='queue' && $filters['customer']) {$hidden('customer',$filters['customer']);}
 if ($view==='people'){
 	$field('query','نام کارمند','search',$filters['query']);$select('role','نقش',[''=>'همه','qb_expert'=>'کارشناس','qb_manager'=>'مدیر'],$filters['role']);
 	$select('account_status','وضعیت',[''=>'همه','active'=>'فعال','suspended'=>'معلق'],$filters['account_status']);
-} ?><button class="btn secondary">اعمال فیلتر</button></form></details>
+} ?><button class="btn secondary">اعمال فیلتر</button><?php if ($view==='queue'): ?><button class="btn tonal" name="intent" value="save">ذخیره وضعیت، خدمت و ترتیب</button><a class="btn ghost" href="<?php echo esc_url(ControlCenter::url('queue',['preset'=>'mine'])); ?>">فیلتر من</a><?php endif; ?></form></details>
 <?php endif;
 if ($view==='overview'):
 $metrics=$ws->overview();
@@ -78,15 +79,24 @@ if (!$manager) {$cards['unread']=['اعلان خوانده‌نشده','all'];$m
 <p class="work-caption">وضعیت فعلی پرونده‌های ثبت‌شده در بازه انتخابی</p>
 <div class="work-metrics"><?php foreach($cards as $key=>[$label,$queue]): ?><a href="<?php echo esc_url(ControlCenter::url($key==='unread'?'notices':'queue',array_merge(array_intersect_key($filters,array_flip(['from','to','status','service'])),['queue'=>$key==='active'?'active':$queue]))); ?>"><small><?php echo esc_html($label); ?></small><strong><?php echo esc_html($number((int)$metrics->$key)); ?></strong></a><?php endforeach; ?></div>
 <div class="work-distribution"><h2>وضعیت پرونده‌ها</h2><?php foreach(['fresh'=>'تازه ثبت‌شده','waiting'=>'منتظر مشتری','completed'=>'تکمیل یا بسته','cancelled'=>'لغو شده'] as $key=>$label): ?><div><span><?php echo esc_html($label); ?></span><meter min="0" max="<?php echo max(1,(int)$metrics->total); ?>" value="<?php echo (int)$metrics->$key; ?>" aria-label="<?php echo esc_attr($label); ?>"></meter><b><?php echo esc_html($number((int)$metrics->$key)); ?></b></div><?php endforeach; ?></div>
-<h2>پرونده‌های اخیر</h2>
+<div class="controls work-shortcuts"><?php if (current_user_can('manage_options')) {
+	button(ControlCenter::url('system'),'سلامت و امنیت سامانه','tonal');button(admin_url('users.php'),'مدیریت کاربران','secondary');
+} elseif ($manager) {
+	button(ControlCenter::url('people'),'بار کاری کارکنان','secondary');button(ControlCenter::url('assign'),'ارجاع پرونده‌ها','tonal');
+} else {
+	foreach (['action'=>'نوبت اقدام من','recent'=>'ارجاع‌های تازه','upcoming'=>'موعدهای نزدیک','customer'=>'در انتظار مشتری'] as $q=>$name) {button(ControlCenter::url('queue',['queue'=>$q]),$name,'secondary');}
+} ?></div><h2>پرونده‌های اخیر</h2>
 <?php endif;
 if(in_array($view,['overview','queue','review','assign'],true)):
 $rows=$ws->queue($page);if(!$rows){$empty();}
 if($view==='assign' && $rows){
 	$form('assign','work-bulk');$hidden('token',wp_generate_uuid4());
-	[$experts,$loads]=ControlCenter::directory(1,'','qb_expert','active');$options=[];
-	foreach(array_slice($experts,0,20) as $e){$options[$e->ID]=$e->display_name.' · '.$number($loads[$e->ID]??0).' فعال';}
-	$select('target_expert','کارشناس مقصد',$options,'');
+	[$experts,$loads]=ControlCenter::directory(1,'','qb_expert','active');$options=[]; $suggested=null;
+	foreach(array_slice($experts,0,20) as $e){$load=$loads[$e->ID]??0;
+		$options[$e->ID]=$e->display_name.' · '.$number($load).' فعال · '.(get_user_meta($e->ID,'_qb_specialty',true)?:'تخصص ثبت نشده');
+		if (!$suggested || $load<($loads[$suggested->ID]??0)) {$suggested=$e;}}
+	if ($suggested) {echo '<p>کمترین بار در فهرست حاضر · '.esc_html($suggested->display_name).' ('.esc_html($number($loads[$suggested->ID]??0)).' پرونده فعال)</p>';}
+	$select('target_expert','کارشناس مقصد',[''=>'انتخاب کنید']+$options,'');
 	echo '<button class="btn primary">ارجاع انتخاب‌ها</button>';
 }
 foreach(array_slice($rows,0,$view==='overview'?5:20) as $row):
@@ -110,10 +120,10 @@ $form('export'); foreach($filters as $key=>$val){$hidden($key,$val);} ?><button 
 <p class="work-caption">مبنای گزارش، تاریخ ثبت پرونده است. زمان‌ها میانگین هستند و خط تیره یعنی داده کافی وجود ندارد.</p><div class="work-reports">
 <?php foreach($ws->reports() as $title=>$rows): ?><section><h2><?php echo esc_html($title); ?></h2><?php if(!$rows){$empty();} foreach($rows as $row): ?><div class="work-stat"><span><?php echo esc_html($row->label); ?></span><b><?php echo esc_html($row->value===null?'—':$number($row->value)); ?></b></div><?php endforeach; ?></section><?php endforeach; ?></div>
 <?php endif; if($view==='activity'):
-$rows=$ws->activity($page,$filters);if(!$rows){$empty();} foreach(array_slice($rows,0,20) as $r): ?><article class="work-event"><div><strong><?php echo esc_html(Workspace::OPS[$r->operation]??'عملیات پرونده'); ?></strong><span><?php echo esc_html($r->title); ?></span><small><?php echo esc_html($time($r->created).' · عامل '.$number($r->actor)); ?></small>
+$rows=$ws->activity($page,$filters);if(!$rows){$empty();} foreach(array_slice($rows,0,20) as $r): ?><article class="work-event"><div><strong><?php echo esc_html(match($r->operation){'message'=>(int)$r->actor===(int)$r->customer?'پیام مشتری':'پاسخ کارشناس','decide'=>['accepted'=>'تأیید مدرک','rejected'=>'رد مدرک','review'=>'آغاز بررسی'][$r->detail]??'بررسی مدرک','note'=>'یادداشت داخلی',default=>Workspace::OPS[$r->operation]??'عملیات پرونده'}); ?></strong><span><?php echo esc_html($r->title); ?></span><small><?php echo esc_html($time($r->created).' · عامل '.$number($r->actor)); ?></small>
 <?php if($r->operation==='priority'): ?><small><?php [$priority,$due]=array_pad(explode('|',$r->detail,2),2,'');echo esc_html((Workspace::PRIORITIES[$priority]??'').' · '.$time($due)); ?></small><?php endif; ?></div><?php button($caseUrl($r->ref),'پرونده','secondary'); ?></article><?php endforeach;$pageControls($rows);
 endif; if($view==='notices'):
-$rows=$ws->notices();if(!$rows){$empty();}foreach(array_slice($rows,0,20) as $r): ?><article class="work-event"><div><strong><?php echo esc_html(Workspace::STAFF_EVENTS[$r->event]); ?></strong><span><?php echo esc_html($r->title.' · '.Workspace::PRIORITIES[$r->priority]); ?></span><small><?php echo esc_html($time($r->created)); ?></small></div>
+$rows=$ws->notices(false,$page);if(!$rows){$empty();}foreach(array_slice($rows,0,20) as $r): ?><article class="work-event"><div><strong><?php echo esc_html(Workspace::STAFF_EVENTS[$r->event]); ?></strong><span><?php echo esc_html($r->title.' · '.Workspace::PRIORITIES[$r->priority]); ?></span><small><?php echo esc_html($time($r->created)); ?></small></div>
 <?php button($caseUrl($r->ref),'پرونده','secondary');$form('read');$hidden('id',$r->id);$hidden('read',$r->unread); ?><button class="btn tonal"><?php echo $r->unread?'خواندم':'علامت به‌عنوان خوانده‌نشده'; ?></button></form></article><?php endforeach;$pageControls($rows);
 endif; if($view==='workflow'): ?><h2>گذارهای مجاز</h2><p>وضعیت بعدی را مدیر یا کارشناس همان پرونده ثبت می‌کند.</p>
 <?php foreach(Cases::NEXT as $state=>$targets): ?><div class="work-stat"><strong><?php echo esc_html(Cases::STATES[$state]); ?></strong><span><?php echo esc_html(implode('، ',array_map(fn($s)=>Cases::STATES[$s],$targets))?:'پایان روند'); ?></span></div><?php endforeach;

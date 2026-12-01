@@ -19,13 +19,14 @@ final class Workspace {
 		return $date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 	}
 	public static function planVersion($case): string {return hash('sha256',$case->priority.'|'.$case->deadline);}
-	public function __construct(array $input=[]) {
+	public function __construct(array $input=[],bool $allDates=false) {
 		$this->actor=Cases::actor(); Cases::allowed(Cases::staff());
 		$f=[];
 		foreach (['from','to','status','service','expert','customer','query','queue','sort','active_since'] as $name) {
 			$f[$name]=is_string($input[$name]??null)?mb_substr(sanitize_text_field($input[$name]),0,100):'';
 		}
 		$today=new \DateTimeImmutable('today',wp_timezone());
+		$undated=$allDates && !$f['from'] && !$f['to'];
 		$f['from']=$f['from'] ?: $today->modify('-29 days')->format('Y-m-d');
 		$f['to']=$f['to'] ?: $today->format('Y-m-d');
 		$this->where='c.created >= %s AND c.created < %s';
@@ -36,6 +37,7 @@ final class Workspace {
 		}
 		$span=strtotime($this->args[1].' UTC')-strtotime($this->args[0].' UTC');
 		if ($span<=0 || $span>367*DAY_IN_SECONDS) {throw new \InvalidArgumentException('بازه زمانی باید حداکثر یک سال باشد.');}
+		if ($undated) { $this->where='1=1';$this->args=[];$f['from']='';$f['to']=''; }
 		if (!Cases::manager()) {
 			Cases::allowed(!$f['customer'] && !$f['expert']);
 			$this->condition('c.expert=%d',$this->actor);
@@ -113,11 +115,11 @@ final class Workspace {
 			if (!empty($filters[$k])) {$where.=" AND $col=%s";$args[]=$filters[$k];}
 		}
 		$offset=min(10000,max(0,$page-1))*20;
-		return Cases::rows("SELECT r.operation,r.detail,r.actor,r.created,c.ref,c.title FROM ".Cases::table('receipts').' r JOIN '.Cases::table('cases')." c ON c.id=r.case_id WHERE $where AND r.operation<>'' ORDER BY r.created DESC,r.token LIMIT 21 OFFSET $offset",...$args);
+		return Cases::rows("SELECT r.operation,r.detail,r.actor,r.created,c.ref,c.title,c.customer FROM ".Cases::table('receipts').' r JOIN '.Cases::table('cases')." c ON c.id=r.case_id WHERE $where AND r.operation<>'' ORDER BY r.created DESC,r.token LIMIT 21 OFFSET $offset",...$args);
 	}
-	public function notices(bool $count=false): array {
+	public function notices(bool $count=false,int $page=1): array {
 		$cols=$count?'COUNT(*) total':'n.id,n.event,n.created,n.unread,c.ref,c.priority,c.title';
-		return Cases::rows("SELECT $cols FROM %i n JOIN %i c ON c.id=n.case_id AND c.expert=n.recipient WHERE n.recipient=%d AND n.event IN ('assigned','planned','reply','submission')".($count?' AND unread=1':' ORDER BY n.id DESC LIMIT 21 OFFSET '.(20*min(10000,max(0,(int)CasePortal::query('pg')-1)))),Cases::table('notifications'),Cases::table('cases'),$this->actor);
+		return Cases::rows("SELECT $cols FROM %i n JOIN %i c ON c.id=n.case_id AND c.expert=n.recipient WHERE n.recipient=%d AND n.event IN ('assigned','planned','reply','submission')".($count?' AND unread=1':' ORDER BY n.id DESC LIMIT 21 OFFSET '.(20*min(10000,max(0,$page-1)))),Cases::table('notifications'),Cases::table('cases'),$this->actor);
 	}
 	public function readNotice(int $id,int $read): void {
 		global $wpdb;
