@@ -112,7 +112,8 @@ def exercise(page, manager, expert, cli, route, capture, out, receiver):
                     page.locator(".theme").click()
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).direction==="rtl"'),(dst,width)
                 if dst==route("account") and (width==390 or width==1440 and not dark):
-                    capture(page,"cases-dashboard-"+str(width)+("-dark" if dark else ""),mask=[page.locator("dd").first])
+                    assert not page.locator(".case-profile dd").first.is_visible()
+                    capture(page,"cases-dashboard-"+str(width)+("-dark" if dark else ""))
                 if width==1440 and not dark and dst!=route("account"):
                     capture(page,"cases-list" if dst==route("cases") else "cases-detail")
                     if dst==detail:
