@@ -131,6 +131,14 @@ final class Cases {
 		}
 		return self::rows("SELECT * FROM %i WHERE case_id=%d$filter ORDER BY id DESC LIMIT 21 OFFSET %d",self::table($table),$case->id,max(0,$page-1)*20);
 	}
+	public static function dashboard(): array {
+		$id=self::actor();
+		$actions=self::rows("SELECT ref,title FROM %i WHERE customer=%d AND status IN ('documents','response') ORDER BY updated DESC LIMIT 4",self::table('cases'),$id);
+		$summary=self::rows("SELECT COUNT(*) AS total FROM %i WHERE customer=%d AND status NOT IN ('closed','completed','cancelled')",self::table('cases'),$id)[0];
+		$pending=self::rows("SELECT c.ref,d.title FROM %i d JOIN %i c ON c.id=d.case_id WHERE c.customer=%d AND d.visibility='request' AND d.state IN ('requested','rejected') ORDER BY d.id DESC LIMIT 4",self::table('documents'),self::table('cases'),$id);
+		$unread=self::rows('SELECT COUNT(*) AS total FROM %i WHERE recipient=%d AND unread=1',self::table('notifications'),$id)[0];
+		return [$summary,$actions,$pending,$unread];
+	}
 	public static function notices($page=1): array {
 		return self::rows('SELECT n.*,c.ref FROM %i n JOIN %i c ON c.id=n.case_id AND c.customer=n.recipient WHERE recipient=%d ORDER BY n.id DESC LIMIT 21 OFFSET %d',self::table('notifications'),self::table('cases'),self::actor(),max(0,$page-1)*20);
 	}

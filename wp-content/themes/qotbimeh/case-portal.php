@@ -26,8 +26,9 @@ $select=static function($label,$name,$options,$current='') {
 };
 $pager=static function($rows,$group='') use($route,$ref,$page,$section) {
 	$current=$section===$group?$page:1;
+	$docpage=$section==='documents'?$page:max(1,(int)CasePortal::query('docpage'));
 	foreach ([$current-1=>'قبلی',$current+1=>'بعدی'] as $n=>$label) {
-		if ($n>0 && ($n<$current || count($rows)>20)) { button(CasePortal::url($route,['ref'=>$ref,'pg'=>$n,'section'=>$group,'filter'=>CasePortal::query('filter')]).($group?'#'.$group:''),$label,'outline'); }
+		if ($n>0 && ($n<$current || count($rows)>20)) { button(CasePortal::url($route,['ref'=>$ref,'pg'=>$n,'section'=>$group,'docpage'=>$docpage,'filter'=>CasePortal::query('filter')]).($group?'#'.$group:''),$label,'outline'); }
 	}
 };
 $staff=Cases::staff();
@@ -70,7 +71,7 @@ if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعی�
 <?php if ($staff): foreach (['request'=>'درخواست مدرک','share'=>'ارسال فایل برای مشتری','internal'=>'افزودن فایل داخلی'] as $intent=>$label): ?><details><summary><?php echo esc_html($label); ?></summary><?php $form($intent); $field('عنوان مدرک','title');
 	if ($intent==='request') { $field('راهنما','instructions','textarea',false); $select('فرمت مجاز','format',['all'=>'PDF، JPEG، PNG','pdf'=>'PDF','jpg'=>'JPEG','png'=>'PNG']); echo '<label><input type="checkbox" name="required" value="1"> الزامی</label>'; }
 	else { $field('فایل','file','file'); } $submit($label); ?></details><?php endforeach; endif;
-$rows=Cases::children($ref,'documents',$section==='documents'?$page:1); if (!$rows): ?><p>هنوز مدرکی ثبت نشده است.</p><?php endif;
+$rows=Cases::children($ref,'documents',$section==='documents'?$page:max(1,(int)CasePortal::query('docpage'))); if (!$rows): ?><p>هنوز مدرکی ثبت نشده است.</p><?php endif;
 foreach (array_slice($rows,0,20) as $doc): ?><article class="case-item"><h3><?php echo esc_html($doc->title); ?></h3><small><?php echo esc_html(['internal'=>'ویژه کارکنان','shared'=>'ارسالی کارشناس','request'=>$doc->required?'مدرک الزامی':'مدرک اختیاری'][$doc->visibility].' · '.CaseDocuments::STATES[$doc->state]); ?></small>
 <p><?php echo esc_html($doc->instructions); ?></p><?php if ($doc->reason): ?><p class="notice"><?php echo esc_html($doc->reason); ?></p><?php endif;
 $extra=['document'=>$doc->id,'revision'=>$doc->revision];
@@ -79,7 +80,7 @@ if (!$staff && $doc->visibility==='request' && in_array($doc->state,['requested'
 }
 if ($doc->revision && $doc->state!=='archived') {
 	$group='v'.$doc->id; $versions=CaseDocuments::versions($ref,$doc->id,$section===$group?$page:1);
-	foreach (array_slice($versions,0,20) as $v) { button(CasePortal::url('file',['ref'=>$ref,'document'=>$doc->id,'revision'=>$v->revision]),'دریافت نسخه '.number_format_i18n($v->revision).' · '.$v->filename,'secondary'); }
+	foreach (array_slice($versions,0,20) as $v) { echo '<div class="case-version"><small>'.esc_html(CaseDocuments::STATES[$v->state].($v->reason?' · '.$v->reason:'')).'</small>'; button(CasePortal::url('file',['ref'=>$ref,'document'=>$doc->id,'revision'=>$v->revision]),'دریافت نسخه '.number_format_i18n($v->revision).' · '.$v->filename,'secondary'); echo '</div>'; }
 	$pager($versions,$group);
 }
 if ($staff && in_array($doc->state,['submitted','review'],true)): ?><details><summary>بررسی مدرک</summary><?php $form('decide',$extra); $select('نتیجه','decision',['review'=>'در حال بررسی','accepted'=>'پذیرش','rejected'=>'درخواست جایگزین']); $field('توضیح تصمیم','reason','text',false); $submit('ثبت نتیجه'); ?></details><?php endif;

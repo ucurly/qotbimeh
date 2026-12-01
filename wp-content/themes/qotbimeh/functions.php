@@ -15,7 +15,7 @@ add_action( 'wp_enqueue_scripts', static function () {
 	$assets = get_template_directory_uri() . '/assets/';
 	wp_enqueue_style( 'qotbimeh', get_stylesheet_uri(), array(), '0.3.0' );
 	wp_enqueue_style( 'qotbimeh-system', $assets . 'system.css', array( 'qotbimeh' ), '0.3.0' );
-	wp_enqueue_style( 'qotbimeh-site', $assets . 'site.css', array( 'qotbimeh-system' ), '0.3.0' );
+	wp_enqueue_style( 'qotbimeh-site', $assets . 'site.css', array( 'qotbimeh-system' ), '0.4.1' );
 	wp_enqueue_script( 'qotbimeh-system', $assets . 'system.js', array(), '0.3.0', array( 'strategy' => 'defer' ) );
 	brand_colors();
 } );

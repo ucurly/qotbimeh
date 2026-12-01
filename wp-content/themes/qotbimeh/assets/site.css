@@ -69,3 +69,6 @@
 .case-workspace details{padding-block:.65rem}.case-workspace summary{cursor:pointer;min-height:44px}.case-workspace small{color:var(--muted)}
 .case-timeline{padding-inline-start:1.5rem}.case-item .btn{white-space:normal;overflow-wrap:anywhere}.case-workspace .controls{flex-wrap:wrap}
 @media(min-width:48rem){.case-columns{grid-template-columns:1.2fr 1fr}.identity-panel:has(.case-summary){width:min(100%,48rem)}}
+.case-overview{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:var(--surface-2,var(--surface));border-radius:1rem;padding:1rem}
+.case-metric svg{width:24px;height:24px;color:var(--accent)}.case-metric p{margin:0}.case-profile{margin-block-start:1.5rem}.case-profile summary{cursor:pointer;min-height:44px}
+.case-version{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-block:.5rem}

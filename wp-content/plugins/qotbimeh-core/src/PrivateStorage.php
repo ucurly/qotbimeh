@@ -35,7 +35,7 @@ final class PrivateStorage implements PrivateStore {
 		$out = @fopen($path,'xb');
 		if (!$out) { fclose($input); throw new \RuntimeException('ذخیره فایل انجام نشد.'); }
 		try {
-			if (!chmod($path,0600) || stream_copy_to_stream($input,$out) !== filesize($upload) || !fflush($out) || !fsync($out)) { throw new \RuntimeException('ذخیره کامل نشد.'); }
+			if (disk_free_space($this->root)<filesize($upload) || !chmod($path,0600) || stream_copy_to_stream($input,$out) !== filesize($upload) || !fflush($out) || !fsync($out)) { throw new \RuntimeException('ذخیره کامل نشد.'); }
 		} catch (\Throwable $e) { unlink($path); throw $e; }
 		finally { fclose($out); fclose($input); }
 		return $key;

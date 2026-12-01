@@ -54,6 +54,7 @@ final class CaseDocuments {
 			$reason=Cases::text($data['reason']??'',800,$state==='rejected');
 			Cases::update('documents',['state'=>$state,'reason'=>$reason],['id'=>$id]);
 			Cases::update('versions',['state'=>$state,'reason'=>$reason],['document'=>$id,'revision'=>$doc->revision]);
+			Access::audit('document_'.$state,$case->customer);
 			return $state==='review'?'':$state;
 		}
 		Cases::allowed(in_array($op,['share','internal'],true) && $staff || $op==='upload' && !$staff && $doc->visibility==='request' && in_array($doc->state,['requested','rejected'],true));
