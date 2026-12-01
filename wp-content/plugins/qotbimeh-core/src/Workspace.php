@@ -4,12 +4,13 @@ namespace Qotbimeh\Core;
 /** Staff-only reads. Each instance derives its authority from the active WordPress user. */
 final class Workspace {
 	public const PRIORITIES=['normal'=>'عادی','important'=>'مهم','urgent'=>'فوری'];
-	public const QUEUES=['active'=>'فعال','all'=>'همه پرونده‌ها','unassigned'=>'بدون کارشناس','action'=>'نیازمند بررسی','review'=>'مدارک آماده بررسی','customer'=>'در انتظار مشتری','recent'=>'ارجاع هفت روز اخیر','overdue'=>'گذشته از موعد داخلی','upcoming'=>'موعد هفت روز آینده'];
+	public const QUEUES=['active'=>'فعال','all'=>'همه پرونده‌ها','unassigned'=>'بدون کارشناس','action'=>'نیازمند بررسی','review'=>'مدارک آماده بررسی','customer'=>'در انتظار مشتری','recent'=>'ارجاع هفت روز اخیر','finished'=>'تکمیل هفت روز اخیر','overdue'=>'گذشته از موعد داخلی','upcoming'=>'موعد هفت روز آینده'];
 	public const STAFF_EVENTS=['assigned'=>'ارجاع پرونده','planned'=>'تغییر اولویت یا موعد','reply'=>'پاسخ مشتری','submission'=>'دریافت مدرک'];
 	public const OPS=['create'=>'ثبت پرونده','assign'=>'تغییر ارجاع','priority'=>'برنامه‌ریزی','status'=>'تغییر وضعیت','message'=>'پیام پرونده','note'=>'یادداشت داخلی','request'=>'درخواست مدرک','upload'=>'بارگذاری مشتری','decide'=>'بررسی مدرک','share'=>'اشتراک با مشتری','internal'=>'فایل داخلی','archive'=>'بایگانی'];
 	private const ACTIVE="c.status NOT IN ('completed','closed','cancelled')";
 	private string $where;
 	private array $args=[];
+	private array $period;
 	public array $filters;
 	public int $actor;
 	public static function deadline($raw): ?string {
@@ -37,6 +38,7 @@ final class Workspace {
 		}
 		$span=strtotime($this->args[1].' UTC')-strtotime($this->args[0].' UTC');
 		if ($span<=0 || $span>367*DAY_IN_SECONDS) {throw new \InvalidArgumentException('بازه زمانی باید حداکثر یک سال باشد.');}
+		$this->period=$this->args;
 		if ($undated) { $this->where='1=1';$this->args=[];$f['from']='';$f['to']=''; }
 		if (!Cases::manager()) {
 			Cases::allowed(!$f['customer'] && !$f['expert']);
@@ -67,6 +69,7 @@ final class Workspace {
 			'review'=>"EXISTS (SELECT 1 FROM $documents d WHERE d.case_id=c.id AND d.state IN ('submitted','review'))",
 			'overdue'=>'c.deadline<UTC_TIMESTAMP() AND '.self::ACTIVE,
 			'upcoming'=>'c.deadline BETWEEN UTC_TIMESTAMP() AND UTC_TIMESTAMP()+INTERVAL 7 DAY AND '.self::ACTIVE,
+			'finished'=>"c.status IN ('completed','closed') AND EXISTS (SELECT 1 FROM ".Cases::table('history')." h WHERE h.case_id=c.id AND h.status='completed' AND h.created>=UTC_TIMESTAMP()-INTERVAL 7 DAY)",
 			'recent'=>"c.expert<>0 AND EXISTS (SELECT 1 FROM $assign a WHERE a.case_id=c.id AND a.expert=c.expert AND a.created>=UTC_TIMESTAMP()-INTERVAL 7 DAY)",
 			default=>'1=1',
 		};
@@ -110,12 +113,19 @@ final class Workspace {
 		return $res;
 	}
 	public function activity(int $page,array $filters): array {
-		$args=$this->args; $where=$this->where;
-		foreach (['event'=>'r.operation','actor'=>'r.actor','ref'=>'c.ref'] as $k=>$col) {
+		// History and assignment rows also cover cases that predate typed receipts.
+		[$start,$end]=$this->period;
+		$source="SELECT id AS seq,case_id,actor,created,IF(status='submitted','create','status') operation,status detail FROM %i WHERE created>=%s AND created<%s
+			UNION ALL SELECT id,case_id,actor,created,'assign',CAST(expert AS CHAR) FROM %i WHERE created>=%s AND created<%s
+			UNION ALL SELECT 0,case_id,actor,created,operation,detail FROM %i WHERE created>=%s AND created<%s AND operation NOT IN ('','assign','create','status')";
+		$args=[Cases::table('history'),$start,$end,Cases::table('assignments'),$start,$end,Cases::table('receipts'),$start,$end,Cases::table('cases')];
+		$where='1=1';
+		if (!Cases::manager()) {$where.=' AND c.expert=%d';$args[]=$this->actor;}
+		foreach (['event'=>'r.operation','actor'=>'r.actor','ref'=>'c.ref','customer'=>'c.customer'] as $k=>$col) {
 			if (!empty($filters[$k])) {$where.=" AND $col=%s";$args[]=$filters[$k];}
 		}
-		$offset=min(10000,max(0,$page-1))*20;
-		return Cases::rows("SELECT r.operation,r.detail,r.actor,r.created,c.ref,c.title,c.customer FROM ".Cases::table('receipts').' r JOIN '.Cases::table('cases')." c ON c.id=r.case_id WHERE $where AND r.operation<>'' ORDER BY r.created DESC,r.token LIMIT 21 OFFSET $offset",...$args);
+		$args[]=20*min(10000,max(0,$page-1));
+		return Cases::rows("SELECT r.operation,r.detail,r.actor,r.created,c.ref,c.title,c.customer FROM ($source) r JOIN %i c ON c.id=r.case_id WHERE $where ORDER BY r.created DESC,r.case_id DESC,r.operation,r.seq DESC,r.detail LIMIT 21 OFFSET %d",...$args);
 	}
 	public function notices(bool $count=false,int $page=1): array {
 		$cols=$count?'COUNT(*) total':'n.id,n.event,n.created,n.unread,c.ref,c.priority,c.title';

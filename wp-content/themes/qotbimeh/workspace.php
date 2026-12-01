@@ -47,7 +47,7 @@ if ($period || $view==='people'): ?>
 <details class="work-filters"><summary>جستجو و فیلتر <?php if ($period): ?><small><?php echo esc_html($filters['from']?$number($filters['from']).' — '.$number($filters['to']):'همه تاریخ‌ها'); ?></small><?php endif; ?></summary>
 <?php $form('filter','work-fields');
 if ($period) {
-	$field('from',$view==='system'?'از تاریخ رویداد':'ثبت پرونده از','date',$filters['from']);$field('to','تا تاریخ','date',$filters['to']);
+	$field('from',in_array($view,['activity','system'],true)?'از تاریخ رویداد':'ثبت پرونده از','date',$filters['from']);$field('to','تا تاریخ','date',$filters['to']);
 }
 if (in_array($view,['overview','queue','review','assign','reports'],true)) {
 	$select('status','وضعیت',[''=>'همه']+Cases::STATES,$filters['status']);
@@ -82,7 +82,7 @@ if (!$manager) {$cards['unread']=['اعلان خوانده‌نشده','all'];$m
 <div class="controls work-shortcuts"><?php if (current_user_can('manage_options')) {
 	button(ControlCenter::url('system'),'سلامت و امنیت سامانه','tonal');button(admin_url('users.php'),'مدیریت کاربران','secondary');
 } elseif ($manager) {
-	button(ControlCenter::url('people'),'بار کاری کارکنان','secondary');button(ControlCenter::url('assign'),'ارجاع پرونده‌ها','tonal');
+	button(ControlCenter::url('people'),'بار کاری کارکنان','secondary');button(ControlCenter::url('assign'),'ارجاع پرونده‌ها','tonal');button(ControlCenter::url('queue',['queue'=>'finished']),'تازه تکمیل‌شده','secondary');
 } else {
 	foreach (['action'=>'نوبت اقدام من','recent'=>'ارجاع‌های تازه','upcoming'=>'موعدهای نزدیک','customer'=>'در انتظار مشتری'] as $q=>$name) {button(ControlCenter::url('queue',['queue'=>$q]),$name,'secondary');}
 } ?></div><h2>پرونده‌های اخیر</h2>
@@ -125,7 +125,7 @@ $rows=$ws->activity($page,$filters);if(!$rows){$empty();} foreach(array_slice($r
 endif; if($view==='notices'):
 $rows=$ws->notices(false,$page);if(!$rows){$empty();}foreach(array_slice($rows,0,20) as $r): ?><article class="work-event"><div><strong><?php echo esc_html(Workspace::STAFF_EVENTS[$r->event]); ?></strong><span><?php echo esc_html($r->title.' · '.Workspace::PRIORITIES[$r->priority]); ?></span><small><?php echo esc_html($time($r->created)); ?></small></div>
 <?php button($caseUrl($r->ref),'پرونده','secondary');$form('read');$hidden('id',$r->id);$hidden('read',$r->unread); ?><button class="btn tonal"><?php echo $r->unread?'خواندم':'علامت به‌عنوان خوانده‌نشده'; ?></button></form></article><?php endforeach;$pageControls($rows);
-endif; if($view==='workflow'): ?><h2>گذارهای مجاز</h2><p>وضعیت بعدی را مدیر یا کارشناس همان پرونده ثبت می‌کند.</p>
+endif; if($view==='workflow'): ?><p>اولویت‌های داخلی · <?php echo esc_html(implode('، ',Workspace::PRIORITIES)); ?></p><p>ارجاع با انتخاب مدیر انجام می‌شود. موعد اختیاری را مدیر به وقت محلی ثبت می‌کند.</p><h2>گذارهای مجاز</h2><p>وضعیت بعدی را مدیر یا کارشناس همان پرونده ثبت می‌کند.</p>
 <?php foreach(Cases::NEXT as $state=>$targets): ?><div class="work-stat"><strong><?php echo esc_html(Cases::STATES[$state]); ?></strong><span><?php echo esc_html(implode('، ',array_map(fn($s)=>Cases::STATES[$s],$targets))?:'پایان روند'); ?></span></div><?php endforeach;
 endif; if($view==='system'): ?><div class="controls"><?php button(admin_url('users.php'),'کاربران و نقش‌ها','secondary');button(admin_url('admin.php?page=qb-security'),'تنظیمات ورود','secondary');button(admin_url('site-health.php'),'سلامت وردپرس','secondary'); ?></div><p><?php echo esc_html('نسخه پایگاه داده '.$number(Schema::VERSION).' · '.(Delivery::ready()?'ارسال کد آماده است':'ارسال کد در دسترس نیست')); ?></p><h2>رویدادهای امنیتی</h2>
 <?php $rows=ControlCenter::audit($filters+['case_ref'=>$filters['ref']],$page); if(!$rows){$empty();}foreach(array_slice($rows,0,20) as $r): ?><div class="work-stat"><bdi><?php echo esc_html($r->event); ?></bdi><span><?php echo esc_html($r->outcome.' · '.$number($r->actor).' · '.$time($r->created)); ?></span></div><?php endforeach;$pageControls($rows);
