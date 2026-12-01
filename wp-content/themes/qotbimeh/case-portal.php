@@ -41,7 +41,8 @@ wp_enqueue_script('qb-account',get_template_directory_uri().'/assets/account.js'
 get_header(); ?>
 <div class="case-workspace"><header class="case-heading"><div><h1><?php echo esc_html($title); ?></h1>
 <?php if ($c): ?><small>شناسه پیگیری <bdi><?php echo esc_html($ref); ?></bdi></small><?php endif; ?></div><div class="controls">
-<?php if ($route!=='cases') { button(CasePortal::url('cases'),'فهرست پرونده‌ها','secondary'); }
+<?php if ($staff) { button(Portal::url('staff'),'میز کار','glass'); }
+if ($route!=='cases') { button(CasePortal::url('cases'),'فهرست پرونده‌ها','secondary'); }
 if ($route==='cases' && (!$staff || Cases::manager())) { button(CasePortal::url('intake'),'ثبت پرونده'); }
 if (!$staff) { button(Portal::url('account'),'حساب من','glass'); } ?></div></header>
 <?php if (Portal::$notice): ?><p class="notice error" role="alert"><?php echo esc_html(Portal::$notice); ?></p>
@@ -69,11 +70,18 @@ elseif ($route==='alerts'):
 elseif ($c): ?>
 <div class="case-columns"><section class="case-panel"><small><?php echo esc_html(get_the_title($c->service)); ?></small><h2><?php echo esc_html(Cases::STATES[$c->status]); ?></h2><p><?php echo nl2br(esc_html($c->description)); ?></p>
 <?php if ($staff): $owner=get_userdata($c->customer); ?><p>مشتری · <?php echo esc_html($owner?trim($owner->first_name.' '.$owner->last_name):'—'); ?></p><?php elseif ($c->expert): $assigned=get_userdata($c->expert); ?><p>کارشناس پرونده · <?php echo esc_html($assigned?(trim($assigned->first_name.' '.$assigned->last_name) ?: 'کارشناس بیمه'):'—'); ?></p><?php endif;
+if (Cases::manager()): ?><details><summary>اولویت و موعد داخلی</summary><?php
+$form('priority',['previous'=>\Qotbimeh\Core\Workspace::planVersion($c)]); $select('اولویت','priority',\Qotbimeh\Core\Workspace::PRIORITIES,$c->priority);
+?><label>موعد داخلی (<?php echo esc_html(wp_timezone_string()); ?>)<input type="datetime-local" name="deadline" value="<?php echo esc_attr($c->deadline?wp_date('Y-m-d\TH:i',strtotime($c->deadline.' UTC')):''); ?>"></label><?php $submit('ذخیره برنامه'); ?></details><?php endif;
 if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعیت</summary><?php $form('status',['previous'=>$c->status]); $select('وضعیت بعدی','status',array_intersect_key(Cases::STATES,array_flip(Cases::NEXT[$c->status]))); $field('توضیح برای مشتری','reason'); $submit('ثبت وضعیت'); ?></details><?php endif; ?></section>
 <section class="case-panel" id="history"><h2>روند پرونده</h2><ol class="case-timeline">
 <?php $rows=Cases::children($ref,'history',$section==='history'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><li><strong><?php echo esc_html(Cases::STATES[$row->status]); ?></strong> <small><?php echo esc_html($time($row->created)); ?></small><p><?php echo esc_html($row->reason); ?></p></li><?php endforeach; ?></ol><?php $pager($rows,'history'); ?></section></div>
 <?php if (Cases::manager()): ?><section class="case-panel" id="assignments"><h2>ارجاع پرونده</h2><?php
-	$form('assign',['previous'=>$c->expert]); $options=[0=>'بدون کارشناس']; foreach (get_users(['capability'=>'qb_staff']) as $expert) { if (!user_can($expert,'qb_customers') && !user_can($expert,'manage_options') && !\Qotbimeh\Core\Access::suspended($expert->ID)) { $options[$expert->ID]=$expert->display_name; } }
+	?><form method="get" class="controls"><input type="hidden" name="qb_app" value="case"><input type="hidden" name="ref" value="<?php echo esc_attr($ref); ?>"><label>جستجوی کارشناس <input type="search" name="staff_search" value="<?php echo esc_attr(CasePortal::query('staff_search')); ?>"></label><button class="btn secondary">جستجو</button></form><?php
+	$form('assign',['previous'=>$c->expert]); $options=[0=>'بدون کارشناس'];
+	[$available]=\Qotbimeh\Core\ControlCenter::directory(1,CasePortal::query('staff_search'),'qb_expert','active');
+	if ($c->expert && ($current=get_userdata($c->expert))) {$options[$current->ID]=$current->display_name;}
+	foreach (array_slice($available,0,20) as $expert) {$options[$expert->ID]=$expert->display_name;}
 	$select('کارشناس','expert',$options,$c->expert); $submit('ثبت ارجاع');
 	$rows=Cases::children($ref,'assignments',$section==='assignments'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><p><?php echo esc_html(($options[$row->expert]??'کارشناس پیشین').' · '.$time($row->created)); ?></p><?php endforeach; $pager($rows,'assignments'); ?></section><?php endif; ?>
 <section class="case-panel" id="documents"><h2>مدارک پرونده</h2>

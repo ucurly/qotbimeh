@@ -22,7 +22,7 @@ final class CasePortal {
 				} else {
 					Cases::allowed($route==='intake' && $op==='create' || $route==='case' && $op!=='create');
 					$data=[];
-					foreach (['token','title','body','service','customer','expert','status','reason','format','instructions','required','revision','document','decision','previous'] as $name) {
+					foreach (['token','title','body','service','customer','expert','status','reason','format','instructions','required','revision','document','decision','previous','priority','deadline'] as $name) {
 						$data[$name]=Portal::input($name);
 					}
 					if (in_array($op,['share','internal','upload'],true) && !MobileAuth::allow('private_upload',(string)get_current_user_id(),30,3600)) { throw new \RuntimeException('تعداد ارسال‌ها زیاد است. بعداً تلاش کنید.'); }

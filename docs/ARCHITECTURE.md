@@ -27,3 +27,9 @@ All table names use the site prefix and `qb_`. The cases table links a native cu
 The migration adds InnoDB tables using the existing schema lock. Writes lock the case row and commit the assignment, review, version, history, receipt and notification changes together as applicable. Read authorization uses the current assignment. Deactivation retains tables and files. Cases::NEXT defines allowed transitions. Staff move submitted cases through review, customer response or document collection to completion and closure, or cancellation where permitted. Every transition records a public reason. Case completion has no issuance side effect.
 
 Creation, status changes, document requests, acceptance, rejection, staff replies and shared files produce recipient notifications. The post-commit qb_case_notification hook carries notification ID, event and recipient for future delivery adapters. The plugin registers no public operational content types or REST collections.
+
+## Staff control center · schema 4
+
+The protected staff route dispatches by capability. Workspace builds the case scope first, then applies report or queue filters. ControlCenter handles allowed views, POSTs and CSV. Case links use the existing object-authorized detail and download controllers. All writes concerning a case still pass through Cases::mutate.
+
+Schema 4 extends cases with normal-by-default priority and nullable UTC deadline, receipts with operation and short operational detail, and audit records with an optional case reference. Indexes support time, service, workflow state, deadline and case activity lookups. Archived 004B records retain their original meaning. History and assignments provide older transitions and allocations. Receipt-based activity starts with the upgrade. Existing notifications now support expert assignment, plan change, customer reply and submitted file events.

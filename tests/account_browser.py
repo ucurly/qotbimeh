@@ -155,6 +155,8 @@ with sync_playwright() as pw:
     page.locator(".identity-form button").click()
     from case_browser import exercise
     exercise(page,manager,expert,cli,route,capture,OUT,receiver)
+    from workspace_browser import exercise as workspace_checks
+    workspace_checks(page,admin,manager,expert,cli,route,capture)
     assert not errors,errors
     browser.close()
 receiver.terminate()

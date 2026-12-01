@@ -69,7 +69,7 @@ final class Portal {
 		if ( 'staff' === $route ) {
 			if ( ! $user->exists() ) { wp_safe_redirect( wp_login_url( self::url( 'staff' ) ) ); exit; }
 			if ( ! current_user_can( 'qb_staff' ) && ! current_user_can( 'manage_options' ) ) { Access::audit( 'staff_denied', 0, 'denied' ); self::fail( 'دسترسی مجاز نیست.' ); }
-			wp_safe_redirect( self::url('cases') ); exit;
+			ControlCenter::dispatch();
 		}
 		$case_route = in_array($route,['cases','case','intake','alerts','file'],true);
 		if ($case_route && $user->exists() && Cases::staff() && !Access::suspended($user->ID)) {

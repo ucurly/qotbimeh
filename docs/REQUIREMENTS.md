@@ -18,3 +18,5 @@ All customer flows must be responsive, Persian and RTL. Design requirements live
 004A implements customer mobile identity, self-service profile/preferences, scoped staff administration and restricted security auditing. Private file exchange, staff assignments and operational case views remain future modules. The role matrix is maintained in SECURITY.md.
 
 004B delivers published-service intake, owned customer cases, explicit assignments, reviewed and versioned private files in both directions, separate staff correspondence and recipient notifications. Managers and assigned experts handle the minimal operational workflow. Advanced CRM remains a later phase.
+
+004C delivers administrator, manager and expert workspaces over production records. Managers direct work, experts act on current assignments and administrators retain infrastructure and audit authority. Workflow rules are read-only in this release. Priority and deadlines are internal planning data. Sales, issuance and external messaging remain outside this phase.
