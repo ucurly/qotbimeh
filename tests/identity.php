@@ -24,7 +24,7 @@ function challenge( $mobile ) {
 }
 global $wpdb;
 Schema::upgrade(); Schema::upgrade();
-expect_identity( (int)get_option(Schema::OPTION)===2 && get_role('qb_customer')->has_cap('qb_self') && !get_role('qb_manager')->has_cap('promote_users') && !get_role('qb_expert')->has_cap('qb_customers'), 'Schema and capability migration' );
+expect_identity( (int)get_option(Schema::OPTION)===Schema::VERSION && get_role('qb_customer')->has_cap('qb_self') && !get_role('qb_manager')->has_cap('promote_users') && !get_role('qb_expert')->has_cap('qb_customers'), 'Schema and capability migration' );
 foreach(array('۰۹۱۲۳۴۵۶۷۸۹','٠٩١٢٣٤٥٦٧٨٩','0098 912 345 6789','+989123456789') as $raw) {
 	expect_identity(MobileAuth::normalize($raw)==='+989123456789','Mobile normalization');
 }
@@ -45,7 +45,7 @@ expect_identity(ctype_digit($ids[0]) && 'denied'===$ids[1],'Concurrent verificat
 $id=(int)$ids[0];$identity=MobileAuth::identity($id);
 update_option(Schema::OPTION,1,false);
 Schema::upgrade();
-expect_identity(MobileAuth::identity($id)->mobile===$identity->mobile && (int)get_option(Schema::OPTION)===2,'Retry migration preserves identity');
+expect_identity(MobileAuth::identity($id)->mobile===$identity->mobile && (int)get_option(Schema::OPTION)===Schema::VERSION,'Retry migration preserves identity');
 expect_identity($identity->mobile==='+989120000001' && Access::customer(get_userdata($id)),'Verified identity');
 expect_identity(is_wp_error(MobileAuth::verify($ticket,$code,'192.0.2.1')),'Replay rejected');
 $wpdb->suppress_errors(true);

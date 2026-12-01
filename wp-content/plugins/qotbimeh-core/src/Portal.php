@@ -2,7 +2,7 @@
 namespace Qotbimeh\Core;
 
 final class Portal {
-	public const ROUTES = array( 'login','verify','complete','account','settings','logout','staff' );
+	public const ROUTES = array( 'login','verify','complete','account','settings','logout','staff','cases','case','intake','alerts','file' );
 	public static string $route = '';
 	public static string $notice = '';
 	private const BROWSER = 'qb_browser';
@@ -20,7 +20,13 @@ final class Portal {
 		return get_option( 'permalink_structure' ) ? home_url( '/account/' . $route . '/' ) : add_query_arg( 'qb_app', $route, home_url( '/' ) );
 	}
 	private static function go( $route ): void {
-		wp_safe_redirect( self::url( $route ), 303 ); exit;
+		$url=self::url($route);
+		if ($route==='account' && !empty($_COOKIE['qb_intake_service'])) {
+			$service=absint(is_string($_COOKIE['qb_intake_service'])?$_COOKIE['qb_intake_service']:0);
+			self::cookie('qb_intake_service','',time()-3600);
+			if (get_post_type($service)==='qb_service' && get_post_status($service)==='publish') { $url=add_query_arg('service',$service,self::url('intake')); }
+		}
+		wp_safe_redirect( $url, 303 ); exit;
 	}
 	private static function cookie( $name, $value, $expiry ): void {
 		setcookie( $name, $value, array( 'expires' => $expiry, 'path' => COOKIEPATH ?: '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
@@ -63,7 +69,11 @@ final class Portal {
 		if ( 'staff' === $route ) {
 			if ( ! $user->exists() ) { wp_safe_redirect( wp_login_url( self::url( 'staff' ) ) ); exit; }
 			if ( ! current_user_can( 'qb_staff' ) && ! current_user_can( 'manage_options' ) ) { Access::audit( 'staff_denied', 0, 'denied' ); self::fail( 'دسترسی مجاز نیست.' ); }
-			wp_safe_redirect( admin_url( 'admin.php?page=qb-operations' ) ); exit;
+			wp_safe_redirect( self::url('cases') ); exit;
+		}
+		$case_route = in_array($route,['cases','case','intake','alerts','file'],true);
+		if ($case_route && $user->exists() && Cases::staff() && !Access::suspended($user->ID)) {
+			CasePortal::dispatch();
 		}
 		if ( $user->exists() && ( ! Access::customer( $user ) || Access::suspended( $user->ID ) ) ) { self::fail( 'این بخش ویژه مشتریان است.' ); }
 		if ( $user->exists() ) {
@@ -73,10 +83,14 @@ final class Portal {
 				self::go( 'login' );
 			}
 		}
-		if ( ! $public && ! $user->exists() ) { self::go( 'login' ); }
+		if ( ! $public && ! $user->exists() ) {
+			if ($route==='intake' && ($service=absint(CasePortal::query('service')))) { self::cookie('qb_intake_service',(string)$service,time()+900); }
+			self::go( 'login' );
+		}
 		if ( $public && $user->exists() ) { self::go( 'account' ); }
-		if ( in_array( $route, array( 'account','settings' ), true ) && ! self::complete() ) { self::go( 'complete' ); }
+		if ( ( $case_route || in_array( $route, array( 'account','settings' ), true ) ) && ! self::complete() ) { self::go( 'complete' ); }
 
+		if ($case_route) { CasePortal::dispatch(); }
 		if ( 'POST' === $_SERVER['REQUEST_METHOD'] ) {
 			if ( ! wp_verify_nonce( self::input( '_wpnonce' ), self::nonce_action() ) ) { self::fail( 'اعتبار فرم پایان یافته است.' ); }
 			self::submit();
@@ -127,6 +141,7 @@ final class Portal {
 			if ( is_wp_error( $result ) ) { self::$notice = 'ذخیره اطلاعات امکان‌پذیر نیست.'; return; }
 			update_user_meta( $id, '_qb_reminders', '1' === self::input( 'reminders' ) ? '1' : '0' );
 			Access::audit( 'profile_updated', $id );
+			if (!empty($_COOKIE['qb_intake_service'])) { self::go('account'); }
 			wp_safe_redirect( add_query_arg( 'saved', '1', self::url( 'account' ) ), 303 ); exit;
 		}
 	}

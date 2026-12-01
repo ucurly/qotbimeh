@@ -40,6 +40,8 @@ update_option('qb_otp_provider','local-harness');
 subprocess.run(DC + ["wordpress", "sh", "-ec",
     'mkdir -p wp-content/mu-plugins; install -d -o www-data -g www-data -m 700 /tmp/qb-browser; '
     'printf "%s" \'<?php if (wp_get_environment_type()==="local") define("QB_OTP_TEST_SOCKET","/tmp/qb-browser/otp");\' > wp-content/mu-plugins/qb-disposable.php'], check=True)
+subprocess.run(DC + ["wordpress","sh","-c","cat > wp-content/mu-plugins/qb-disposable-file-tests.php"],
+    input=Path(__file__).with_name("case_faults.php").read_bytes(),check=True)
 receiver = subprocess.Popen(DC + ["--user","www-data","wordpress","php","-r",
     '$s=stream_socket_server("udg:///tmp/qb-browser/otp",$n,$e,STREAM_SERVER_BIND);if(!$s)exit(1);'
     'echo "ready\n";flush();while($p=stream_socket_recvfrom($s,100)){echo substr($p,strpos($p," ")+1)."\n";flush();}'],
@@ -145,6 +147,14 @@ with sync_playwright() as pw:
     manager.locator("tr").filter(has_text="نام نمونه").locator("form button").click()
     expert=staff_login(browser,"qb_expert_fixture")
     assert expert.goto(BASE+"/wp-admin/admin.php?page=qb-customers").status==403
+    cli('global $wpdb;$wpdb->query("DELETE FROM {$wpdb->prefix}qb_limit");')
+    page.goto(route("login"))
+    page.locator("[name=mobile]").fill("09120000004")
+    page.locator(".identity-form button").click()
+    page.locator("[name=code]").fill(receiver.stdout.readline().strip())
+    page.locator(".identity-form button").click()
+    from case_browser import exercise
+    exercise(page,manager,expert,cli,route,capture,OUT,receiver)
     assert not errors,errors
     browser.close()
 receiver.terminate()

@@ -20,6 +20,7 @@ services:
         condition: service_healthy
     environment:
       WORDPRESS_DB_HOST: db
+      QB_PRIVATE_DIR: /var/lib/qotbimeh/documents
       WORDPRESS_CONFIG_EXTRA: "define( 'WP_ENVIRONMENT_TYPE', 'local' );"
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DB_USER: wordpress
@@ -28,8 +29,10 @@ services:
       - "127.0.0.1:3000:80"
     volumes:
       - wordpress:/var/www/html
+      - private_documents:/var/lib/qotbimeh/documents
       - ./wp-content/themes/qotbimeh:/var/www/html/wp-content/themes/qotbimeh:ro
       - ./wp-content/plugins/qotbimeh-core:/var/www/html/wp-content/plugins/qotbimeh-core:ro
 volumes:
   wordpress:
   database:
+  private_documents:
