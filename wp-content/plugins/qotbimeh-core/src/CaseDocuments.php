@@ -27,7 +27,8 @@ final class CaseDocuments {
 			if (!$size || ($size['mime']??'')!==$mime || $size[0]*$size[1]>40000000) { throw new \InvalidArgumentException('تصویر معتبر نیست.'); }
 		}
 		// PHP's private request temporary file is quarantine. Scanner must return literal true.
-		$scan=apply_filters('qb_scan_private_upload',null,$tmp,$mime);
+		try { $scan=apply_filters('qb_scan_private_upload',null,$tmp,$mime); }
+		catch (\Throwable $error) { $scan=false; }
 		if ($scan!==true && !($scan===null && wp_get_environment_type()==='local')) { throw new \RuntimeException('تأیید ایمنی فایل امکان‌پذیر نیست.'); }
 		return [$name,$mime,$bytes,$tmp];
 	}
@@ -59,8 +60,10 @@ final class CaseDocuments {
 		[$name,$mime,$bytes,$tmp]=self::validate($file,$doc->formats);
 		$total=Cases::rows('SELECT COALESCE(SUM(v.bytes),0) AS bytes FROM %i v JOIN %i d ON d.id=v.document WHERE d.case_id=%d',Cases::table('versions'),Cases::table('documents'),$case->id)[0];
 		if ($bytes+$total->bytes>(int)apply_filters('qb_private_case_limit',64*MB_IN_BYTES)) { throw new \RuntimeException('سهمیه فایل‌های پرونده تکمیل شده است.'); }
-		$store=PrivateStorage::backend();
-		$key=$store->put($tmp);
+		try {
+			$store=PrivateStorage::backend();
+			$key=$store->put($tmp);
+		} catch (\Throwable $error) { throw new \RuntimeException('ذخیره خصوصی فایل انجام نشد.'); }
 		$blob=[$store,$key];
 		$revision=1+(int)$doc->revision;
 		$state=$staff?'accepted':'submitted';

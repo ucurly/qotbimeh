@@ -79,7 +79,8 @@ final class Cases {
 			if ($op==='create') {
 				$customer=self::staff()?(int)($data['customer']??0):$id;
 				self::allowed((!self::staff() || self::manager()) && Access::customer(get_userdata($customer)) && !Access::suspended($customer) && MobileAuth::identity($customer));
-				$service=get_post((int)($data['service']??0));
+				$service_id=absint($data['service']??0);
+				$service=$service_id?get_post($service_id):null;
 				self::allowed($service && $service->post_type==='qb_service' && $service->post_status==='publish' && !$service->post_password);
 				$ref=bin2hex(random_bytes(12));
 				self::insert('cases',['ref'=>$ref,'customer'=>$customer,'service'=>$service->ID,'title'=>self::text($data['title']??'',160),'description'=>self::text($data['body']??'',3000),'status'=>'submitted','created'=>self::now(),'updated'=>self::now()]);
@@ -87,14 +88,14 @@ final class Cases {
 				self::history($case,'submitted','');
 				$event='created';
 			} elseif ($op==='assign') {
-				self::allowed(self::manager());
+				self::allowed(self::manager() && (string)$case->expert===($data['previous']??null));
 				$expert=filter_var($data['expert']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
 				self::allowed($expert!==false && (!$expert || user_can($expert,'qb_staff') && !user_can($expert,'qb_customers') && !user_can($expert,'manage_options') && !Access::suspended($expert)));
 				self::update('cases',['expert'=>$expert],['id'=>$case->id]);
 				self::insert('assignments',['case_id'=>$case->id,'actor'=>$id,'expert'=>$expert,'created'=>self::now()]);
 			} elseif ($op==='status') {
 				$next=$data['status']??'';
-				self::allowed(self::staff() && in_array($next,self::NEXT[$case->status],true));
+				self::allowed(self::staff() && $case->status===($data['previous']??null) && in_array($next,self::NEXT[$case->status],true));
 				self::history($case,$next,self::text($data['reason']??'',500));
 				self::update('cases',['status'=>$next,'closed'=>in_array($next,['closed','cancelled'],true)?self::now():null],['id'=>$case->id]);
 				$event='status';

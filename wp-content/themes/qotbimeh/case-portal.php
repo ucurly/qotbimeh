@@ -59,11 +59,11 @@ elseif ($route==='alerts'):
 elseif ($c): ?>
 <div class="case-columns"><section class="case-panel"><small><?php echo esc_html(get_the_title($c->service)); ?></small><h2><?php echo esc_html(Cases::STATES[$c->status]); ?></h2><p><?php echo nl2br(esc_html($c->description)); ?></p>
 <?php if ($staff): ?><p>مشتری · <?php echo esc_html(get_userdata($c->customer)->display_name??'—'); ?></p><?php endif;
-if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعیت</summary><?php $form('status'); $select('وضعیت بعدی','status',array_intersect_key(Cases::STATES,array_flip(Cases::NEXT[$c->status]))); $field('توضیح برای مشتری','reason'); $submit('ثبت وضعیت'); ?></details><?php endif; ?></section>
+if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعیت</summary><?php $form('status',['previous'=>$c->status]); $select('وضعیت بعدی','status',array_intersect_key(Cases::STATES,array_flip(Cases::NEXT[$c->status]))); $field('توضیح برای مشتری','reason'); $submit('ثبت وضعیت'); ?></details><?php endif; ?></section>
 <section class="case-panel" id="history"><h2>روند پرونده</h2><ol class="case-timeline">
 <?php $rows=Cases::children($ref,'history',$section==='history'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><li><strong><?php echo esc_html(Cases::STATES[$row->status]); ?></strong> <small><?php echo esc_html($row->created); ?> UTC</small><p><?php echo esc_html($row->reason); ?></p></li><?php endforeach; ?></ol><?php $pager($rows,'history'); ?></section></div>
 <?php if (Cases::manager()): ?><section class="case-panel" id="assignments"><h2>ارجاع پرونده</h2><?php
-	$form('assign'); $options=[0=>'بدون کارشناس']; foreach (get_users(['capability'=>'qb_staff']) as $expert) { if (!user_can($expert,'qb_customers') && !user_can($expert,'manage_options') && !\Qotbimeh\Core\Access::suspended($expert->ID)) { $options[$expert->ID]=$expert->display_name; } }
+	$form('assign',['previous'=>$c->expert]); $options=[0=>'بدون کارشناس']; foreach (get_users(['capability'=>'qb_staff']) as $expert) { if (!user_can($expert,'qb_customers') && !user_can($expert,'manage_options') && !\Qotbimeh\Core\Access::suspended($expert->ID)) { $options[$expert->ID]=$expert->display_name; } }
 	$select('کارشناس','expert',$options,$c->expert); $submit('ثبت ارجاع');
 	$rows=Cases::children($ref,'assignments',$section==='assignments'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><p><?php echo esc_html(($options[$row->expert]??'کارشناس پیشین').' · '.$row->created); ?></p><?php endforeach; $pager($rows,'assignments'); ?></section><?php endif; ?>
 <section class="case-panel" id="documents"><h2>مدارک پرونده</h2>

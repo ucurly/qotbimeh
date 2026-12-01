@@ -20,3 +20,5 @@ Viewport and full-page captures for each concept are in preview/screenshots. Des
 
 ## Production theme · 003
 The theme enqueues the approved shared system and local Solar sprite. assets/site.css adapts the existing components to native menu markup, block content, excerpts and responsive WordPress media. Native Details blocks and service disclosures get Solar indicators. Use full-width panoramic hero artwork, square service images and descriptive Media Library alt text. Both themes use validated accent pairs. Review the actual WordPress captures in docs/screenshots.
+
+The live case portal uses the shared RTL shell, local typography, navigation and solid reading surfaces. Keep each file picker, review outcome, replacement action and version download together. Place the public timeline beside case status on wide screens and stack both on mobile. Staff-only forms use explicit Persian labels.

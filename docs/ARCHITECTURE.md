@@ -19,3 +19,11 @@ WordPress user IDs remain the identity keys. Core stores names, optional email a
 | qb_audit | Event, actor/target user IDs, outcome, UTC timestamp. IDs and timestamps support restricted review. |
 
 Future case records will reference a customer user ID and a consultation submission. Assignment records will associate staff, cases and access periods. Append status history independently of private staff notes. Documents will reference opaque private storage keys, uploader, customer/case, scan state and grants. Orders and verified payment transactions will reference cases; notification records will reference recipients. Policy records will reference a manual staff issuance decision and a private delivered file. These future records have no tables or public routes in 004A.
+
+## Case operations · schema 3
+
+All table names use the site prefix and `qb_`. The cases table links a native customer and published service to a random 96-bit reference. Its expert column is the current assignment. Assignments and history append the actor and UTC time for each change. Documents represent both requirements and unsolicited files. Versions link each (document, revision) to a unique immutable storage key. Messages have an explicit internal flag. Notifications link recipients to cases and contain event types. Receipts make retries idempotent by actor, operation and form token.
+
+The migration adds InnoDB tables using the existing schema lock. Writes lock the case row and commit the assignment, review, version, history, receipt and notification changes together as applicable. Read authorization uses the current assignment. Deactivation retains tables and files. Cases::NEXT defines allowed transitions. Staff move submitted cases through review, customer response or document collection to completion and closure, or cancellation where permitted. Every transition records a public reason. Case completion has no issuance side effect.
+
+Creation, status changes, document requests, acceptance, rejection, staff replies and shared files produce recipient notifications. The post-commit qb_case_notification hook carries notification ID, event and recipient for future delivery adapters. The plugin registers no public operational content types or REST collections.

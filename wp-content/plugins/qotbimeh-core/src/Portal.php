@@ -20,7 +20,13 @@ final class Portal {
 		return get_option( 'permalink_structure' ) ? home_url( '/account/' . $route . '/' ) : add_query_arg( 'qb_app', $route, home_url( '/' ) );
 	}
 	private static function go( $route ): void {
-		wp_safe_redirect( self::url( $route ), 303 ); exit;
+		$url=self::url($route);
+		if ($route==='account' && !empty($_COOKIE['qb_intake_service'])) {
+			$service=absint(is_string($_COOKIE['qb_intake_service'])?$_COOKIE['qb_intake_service']:0);
+			self::cookie('qb_intake_service','',time()-3600);
+			if (get_post_type($service)==='qb_service' && get_post_status($service)==='publish') { $url=add_query_arg('service',$service,self::url('intake')); }
+		}
+		wp_safe_redirect( $url, 303 ); exit;
 	}
 	private static function cookie( $name, $value, $expiry ): void {
 		setcookie( $name, $value, array( 'expires' => $expiry, 'path' => COOKIEPATH ?: '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) );
@@ -77,7 +83,10 @@ final class Portal {
 				self::go( 'login' );
 			}
 		}
-		if ( ! $public && ! $user->exists() ) { self::go( 'login' ); }
+		if ( ! $public && ! $user->exists() ) {
+			if ($route==='intake' && ($service=absint(CasePortal::query('service')))) { self::cookie('qb_intake_service',(string)$service,time()+900); }
+			self::go( 'login' );
+		}
 		if ( $public && $user->exists() ) { self::go( 'account' ); }
 		if ( ( $case_route || in_array( $route, array( 'account','settings' ), true ) ) && ! self::complete() ) { self::go( 'complete' ); }
 
@@ -132,6 +141,7 @@ final class Portal {
 			if ( is_wp_error( $result ) ) { self::$notice = 'ذخیره اطلاعات امکان‌پذیر نیست.'; return; }
 			update_user_meta( $id, '_qb_reminders', '1' === self::input( 'reminders' ) ? '1' : '0' );
 			Access::audit( 'profile_updated', $id );
+			if (!empty($_COOKIE['qb_intake_service'])) { self::go('account'); }
 			wp_safe_redirect( add_query_arg( 'saved', '1', self::url( 'account' ) ), 303 ); exit;
 		}
 	}

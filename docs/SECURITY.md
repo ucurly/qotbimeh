@@ -17,3 +17,15 @@ Portal POSTs bind nonces to route, WP session and a random HttpOnly browser cook
 Passwords, native application passwords and password reset are unavailable for customer OTP access. The positive customer capability and restricted permission set exclude mixed privileged accounts. Suspension destroys sessions, removes pending challenges and denies authentication; capability changes invalidate sessions. Phone changes have no self-service endpoint. Public author archives, user sitemaps and REST user discovery exclude operational identities. Use separate editorial users for named public bylines.
 
 Daily WP-Cron removes expired challenges and throttle buckets and audit events older than 90 days. Failed authentications are sampled per keyed IP window. The log contains no message payload, mobile, code, session token or credential. Database administrators retain underlying write access. Set backup retention separately. Before 004B, validate file signatures and sizes, quarantine for malware scanning, reject executable uploads, and require server-side ownership or live staff assignment before short-lived delivery from verified private storage. Audit every grant and download.
+
+## Case and document authority
+
+| Principal | Case and file scope |
+|---|---|
+| Customer with OTP session | Create and read own cases, reply, submit to a requested slot, replace a rejected revision, download own submissions and explicitly shared versions. |
+| Active assigned expert | Read and update assigned cases, request and review files, send customer files/replies, post private files/notes and archive documents. |
+| Active manager or administrator | Same operational actions across cases, create cases for verified customers, assign, remove or reassign ordinary experts. |
+
+Unassigned cases remain available to their customer and authorized managers. Each new request checks current account and assignment. Staff-only documents and messages are filtered before pagination. Visibility is immutable. Archival disables downloads and removes customer access to every version. Earlier reviews remain associated with their respective versions. Permanent erasure and retention periods require business approval. Archival retains bytes and counts toward quota.
+
+The web controller validates a route- and case-bound nonce for every mutation. Uploads use PHP request quarantine, an extension allowlist, server-detected MIME, signature and size checks, 30 attempts per user per hour, case quotas and production malware scan approval. Downloads stream authenticated attachments with no-store, nosniff and sandbox headers. Audit events identify the operation, actor and target customer. File bytes, filenames and correspondence stay out of audit records.
