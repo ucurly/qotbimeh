@@ -110,7 +110,7 @@ $action=match(true){in_array($row->status,['completed','closed','cancelled'],tru
 <div class="work-case" role="row"><?php if ($view==='assign'): ?><span role="cell"><?php if (!$row->expert): ?><label><input type="checkbox" name="refs[]" value="<?php echo esc_attr($row->ref); ?>"> انتخاب</label><?php endif; ?></span><?php endif; ?><div role="cell"><small><?php echo esc_html($row->service_name); ?></small><h3><?php echo esc_html($row->title); ?></h3><bdi><?php echo esc_html($row->ref); ?></bdi></div>
 <div role="cell"><span><?php echo esc_html(trim(($owner->first_name??'').' '.($owner->last_name??'')) ?: '—'); ?></span><small><?php echo esc_html($row->expert_name?:'بدون کارشناس'); ?></small></div>
 <div role="cell"><strong><?php echo esc_html($action); ?></strong><small><?php echo esc_html(Cases::STATES[$row->status].' · '.Workspace::PRIORITIES[$row->priority]); ?></small>
-<?php if($row->deadline): ?><small>موعد · <?php echo esc_html($time($row->deadline)); ?></small><?php endif; ?><small>فعالیت · <?php echo esc_html($time($row->updated)); ?></small></div>
+<?php if($row->deadline): $overdue=$row->deadline<Cases::now() && !in_array($row->status,['completed','closed','cancelled'],true); ?><small><?php echo $overdue?'گذشته از موعد':'موعد داخلی'; ?> · <?php echo esc_html($time($row->deadline)); ?></small><?php endif; ?><small>فعالیت · <?php echo esc_html($time($row->updated)); ?></small></div>
 <div role="cell"><?php button($caseUrl($row->ref).($view==='review'?'#documents':''),'مشاهده','secondary'); ?></div></div>
 <?php endforeach;if($rows){echo '</div>';} if($view==='assign' && $rows){echo '</form>';} if($view!=='overview'){$pageControls($rows);}
 endif; if($view==='people'):

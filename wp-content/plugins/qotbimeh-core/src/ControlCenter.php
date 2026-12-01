@@ -75,8 +75,9 @@ final class ControlCenter {
 					Cases::allowed(is_array($refs) && count($refs)>0 && count($refs)<=20 && wp_is_uuid($token,4));
 					$expert=Portal::input('target_expert'); Cases::allowed(ctype_digit($expert) && (int)$expert>0);
 					$count=0;
-					foreach (array_unique($refs,SORT_REGULAR) as $ref) {
-						Cases::allowed(is_string($ref) && preg_match('/^[a-f0-9]{24}$/D',$ref));
+					foreach ($refs as $ref) {Cases::allowed(is_string($ref) && preg_match('/^[a-f0-9]{24}$/D',$ref));}
+					$refs=array_unique($refs);
+					foreach ($refs as $ref) {
 						try {Cases::mutate($ref,'assign',['expert'=>$expert,'previous'=>'0','bulk'=>true,'token'=>$token]); ++$count;}
 						catch (\DomainException $changed) {continue;}
 					}
