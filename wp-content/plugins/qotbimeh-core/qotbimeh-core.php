@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Qotbimeh Core
  * Description: زیرساخت خدمات قطبیمه
- * Version: 0.4.0
+ * Version: 0.4.1
  * Requires PHP: 8.3
  * Requires at least: 6.9
  * Text Domain: qotbimeh-core
@@ -42,9 +42,9 @@ register_activation_hook( __FILE__, static function () {
 
 // Existing active installations also need the public content permalinks once.
 add_action( 'wp_loaded', static function () {
-	if ( get_option( 'qotbimeh_public_routes' ) !== '2' ) {
+	if ( get_option( 'qotbimeh_public_routes' ) !== '3' ) {
 		flush_rewrite_rules( false );
-		update_option( 'qotbimeh_public_routes', '2' );
+		update_option( 'qotbimeh_public_routes', '3' );
 	}
 } );
 

@@ -58,3 +58,14 @@
 .corporate .identity-panel dl {display:grid;grid-template-columns:auto 1fr;gap:.75rem;padding-block:1rem}
 .corporate .identity-panel dd {margin:0;text-align:end;overflow-wrap:anywhere}
 .corporate .identity-form>.btn {margin-block-start:.75rem;width:100%}
+
+.corporate .case-workspace{max-inline-size:64rem;margin:clamp(1rem,4vw,3rem) auto 5rem;padding-inline:var(--inset);overflow-wrap:anywhere}
+.case-heading,.case-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.case-heading{margin-block-end:2rem}.case-heading h1{font-size:clamp(1.6rem,3vw,2.1rem);margin-block:.5rem}
+.case-columns{display:grid;gap:1rem}.case-panel,.case-row{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,3vw,2rem);margin-block-end:1rem;min-inline-size:0}
+.case-summary,.case-item{border-block-start:1px solid var(--line);margin-block-start:1.25rem;padding-block-start:1rem}
+.case-workspace h2,.case-summary h3{font-size:1.2rem;margin-block:.5rem}.case-item h3{font-size:1.05rem}
+.case-form{display:grid;gap:.75rem;max-inline-size:35rem;margin-block:1rem}.case-form input,.case-form select,.case-form textarea{max-inline-size:100%;min-inline-size:0}.case-form .btn{justify-self:start}
+.case-workspace details{padding-block:.65rem}.case-workspace summary{cursor:pointer;min-height:44px}.case-workspace small{color:var(--muted)}
+.case-timeline{padding-inline-start:1.5rem}.case-item .btn{white-space:normal;overflow-wrap:anywhere}.case-workspace .controls{flex-wrap:wrap}
+@media(min-width:48rem){.case-columns{grid-template-columns:1.2fr 1fr}.identity-panel:has(.case-summary){width:min(100%,48rem)}}

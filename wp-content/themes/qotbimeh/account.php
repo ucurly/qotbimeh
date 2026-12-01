@@ -20,6 +20,7 @@ get_header();
 <dl><dt>موبایل تأییدشده</dt><dd dir="ltr"><?php echo esc_html($identity->mobile ?? '—'); ?></dd>
 <dt>ایمیل</dt><dd><?php echo esc_html($user->user_email ?: 'ثبت نشده'); ?></dd></dl>
 <div class="controls"><?php button(Portal::url('settings'),'ویرایش حساب'); button(Portal::url('logout'),'خروج','secondary'); ?></div>
+<?php get_template_part('template-parts/case-dashboard'); ?>
 <?php elseif ( in_array($route,array('login','verify'),true) && ! Delivery::ready() ) : ?>
 <p class="notice">ارسال کد در حال حاضر در دسترس نیست. لطفاً بعداً تلاش کنید.</p>
 <?php else : ?>

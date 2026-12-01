@@ -2,7 +2,7 @@
 namespace Qotbimeh\Core;
 
 final class Portal {
-	public const ROUTES = array( 'login','verify','complete','account','settings','logout','staff' );
+	public const ROUTES = array( 'login','verify','complete','account','settings','logout','staff','cases','case','intake','alerts','file' );
 	public static string $route = '';
 	public static string $notice = '';
 	private const BROWSER = 'qb_browser';
@@ -63,7 +63,11 @@ final class Portal {
 		if ( 'staff' === $route ) {
 			if ( ! $user->exists() ) { wp_safe_redirect( wp_login_url( self::url( 'staff' ) ) ); exit; }
 			if ( ! current_user_can( 'qb_staff' ) && ! current_user_can( 'manage_options' ) ) { Access::audit( 'staff_denied', 0, 'denied' ); self::fail( 'دسترسی مجاز نیست.' ); }
-			wp_safe_redirect( admin_url( 'admin.php?page=qb-operations' ) ); exit;
+			wp_safe_redirect( self::url('cases') ); exit;
+		}
+		$case_route = in_array($route,['cases','case','intake','alerts','file'],true);
+		if ($case_route && $user->exists() && Cases::staff() && !Access::suspended($user->ID)) {
+			CasePortal::dispatch();
 		}
 		if ( $user->exists() && ( ! Access::customer( $user ) || Access::suspended( $user->ID ) ) ) { self::fail( 'این بخش ویژه مشتریان است.' ); }
 		if ( $user->exists() ) {
@@ -75,8 +79,9 @@ final class Portal {
 		}
 		if ( ! $public && ! $user->exists() ) { self::go( 'login' ); }
 		if ( $public && $user->exists() ) { self::go( 'account' ); }
-		if ( in_array( $route, array( 'account','settings' ), true ) && ! self::complete() ) { self::go( 'complete' ); }
+		if ( ( $case_route || in_array( $route, array( 'account','settings' ), true ) ) && ! self::complete() ) { self::go( 'complete' ); }
 
+		if ($case_route) { CasePortal::dispatch(); }
 		if ( 'POST' === $_SERVER['REQUEST_METHOD'] ) {
 			if ( ! wp_verify_nonce( self::input( '_wpnonce' ), self::nonce_action() ) ) { self::fail( 'اعتبار فرم پایان یافته است.' ); }
 			self::submit();

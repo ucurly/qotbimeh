@@ -47,7 +47,7 @@ final class Operations {
 		$page = sanitize_key( $_GET['page'] ?? '' );
 		$staff = 'qb-staff' === $page;
 		if ( ! self::admin() && ! current_user_can( $staff ? 'qb_staff_status' : 'qb_customers' ) ) {
-			if ( 'qb-operations' === $page && current_user_can( 'qb_staff' ) ) { echo '<div class="wrap"><h1>میز کارشناس</h1><p>هنوز پرونده‌ای به شما ارجاع نشده است.</p></div>'; return; }
+			if ( 'qb-operations' === $page && current_user_can( 'qb_staff' ) ) { echo '<div class="wrap"><h1>میز کارشناس</h1><p><a href="' . esc_url(Portal::url('cases')) . '">مشاهده پرونده‌های من</a></p></div>'; return; }
 			wp_die( '', '', array( 'response'=>403 ) );
 		}
 		// Keep personal search terms out of URLs, access logs and referrers.
