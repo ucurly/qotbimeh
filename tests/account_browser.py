@@ -154,7 +154,7 @@ with sync_playwright() as pw:
     page.locator("[name=code]").fill(receiver.stdout.readline().strip())
     page.locator(".identity-form button").click()
     from case_browser import exercise
-    exercise(page,manager,expert,cli,route,capture,OUT)
+    exercise(page,manager,expert,cli,route,capture,OUT,receiver)
     assert not errors,errors
     browser.close()
 receiver.terminate()

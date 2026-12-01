@@ -5,7 +5,7 @@ from uuid import uuid4
 
 PDF=b"%PDF-1.4\n1 0 obj <<>> endobj\n%%EOF\n"
 
-def exercise(page, manager, expert, cli, route, capture, out):
+def exercise(page, manager, expert, cli, route, capture, out, receiver):
     def form(p, op):
         return p.locator("form").filter(has=p.locator(f'input[name=intent][value="{op}"]')).first
     def submit(p, op, fields=None, upload=None):
@@ -117,6 +117,19 @@ def exercise(page, manager, expert, cli, route, capture, out):
                     capture(page,"cases-list" if dst==route("cases") else "cases-detail")
                     if dst==detail:
                         page.locator("#history").screenshot(path=out/"cases-timeline.png")
+    outsider=page.context.browser.new_context()
+    other=outsider.new_page()
+    other.goto(route("login"))
+    other.locator("[name=mobile]").fill("09120000005")
+    other.locator(".identity-form button").click()
+    other.locator("[name=code]").fill(receiver.stdout.readline().strip())
+    other.locator(".identity-form button").click()
+    other.locator("[name=first_name]").fill("مشتری")
+    other.locator("[name=last_name]").fill("دیگر")
+    other.locator(".identity-form button").click()
+    assert other.request.get(detail).status==403 and other.request.get(download).status==403
+    assert "بررسی مدارک خودرو" not in other.request.get(route("cases")).text()
+    outsider.close()
     manager.goto(detail)
     submit(manager,"assign",{"expert":0})
     assert expert.request.get(detail).status==403 and expert.request.get(download).status==403
@@ -126,5 +139,6 @@ def exercise(page, manager, expert, cli, route, capture, out):
         public=page.request.get(base+path)
         assert public.status in (200,403,404) and PDF not in public.body() and "application/pdf" not in public.headers.get("content-type","")
     for path in ["/?rest_route=/wp/v2/media","/?s="+parse.quote("پیوست داخلی نمونه"),"/?feed=rss2","/?sitemap=index"]:
-        assert key not in page.request.get(base+path).text()
+        public_body=page.request.get(base+path).text()
+        assert key not in public_body and "یادداشت خصوصی نمونه" not in public_body and "qb_app=file" not in public_body
     print("Case intake, assignments, timeline, private exchange, replacement, concurrent review, messages, notices and responsive layouts passed.")

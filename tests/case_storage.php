@@ -40,7 +40,7 @@ class QbShortSource {
 	public $context;
 	private $done=false;
 	public function stream_open($path,$mode,$options,&$opened_path){return true;}
-	public function stream_read($count){$this->done=true;return 'x';}
+	public function stream_read($count){if ($this->done) {return '';} $this->done=true;return 'x';}
 	public function stream_eof(){return $this->done;}
 	public function stream_stat(){return ['size'=>20];}
 	public function url_stat($path,$flags){return ['size'=>20];}
