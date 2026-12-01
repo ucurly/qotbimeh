@@ -7,4 +7,3 @@ interface PrivateStore {
 	public function open( string $key );
 	public function discard( string $key ): void;
 }
-

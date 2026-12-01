@@ -32,7 +32,7 @@ $pager=static function($rows,$group='') use($route,$ref,$page,$section) {
 	}
 };
 $time=static function(string $utc): string {
-		$date=wp_date(get_option('date_format').' · H:i',strtotime($utc.' UTC'));
+		$date=wp_date('Y/m/d · H:i',strtotime($utc.' UTC'));
 		return strtr($date,array_combine(str_split('0123456789'),preg_split('//u','۰۱۲۳۴۵۶۷۸۹',-1,PREG_SPLIT_NO_EMPTY)));
 	};
 $staff=Cases::staff();
