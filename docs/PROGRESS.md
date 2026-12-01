@@ -38,3 +38,11 @@ Verified 004A commit acf70b7 on main at merge 84a8563. Schema 3, protected custo
 GitHub-hosted WordPress tests passed for customer and manager intake, assignment and removal, case transitions, version replacement, private sharing in both directions, archival and read notifications. Two simultaneous reviews produced one accepted change. Separate verified customers, unassigned experts, revoked experts and suspended accounts were denied. Upload tests checked unsupported types, size, MIME mismatch, scanner failure, partial writes and database rollback. Identity and corporate regressions ran in the same suite. Chromium exercised dashboard, list and detail screens at 320, 390, 768, 1024 and 1440 pixels in light and dark. See docs/screenshots/cases for the review captures. Local Docker image extraction exhausted the VFS store.
 
 Review the phase PR, verify production storage isolation and scanner operation, and approve retention before live documents. Physical iOS and production restoration remain unverified. 004C awaits separate authorization.
+
+## QOTBIME-004C
+
+Verified that main at 034dd531 includes the 004B merge and the 004A and 003 foundations. Implemented the three staff workspaces, case filters and presets, explicit assignment, priorities and deadlines, staff specialization, customer history, scoped activity, notifications and bounded aggregate exports. Schema 4 extends existing records. No runtime dependency was added.
+
+GitHub-hosted WordPress ran the corporate, identity and private-document regressions plus operational checks. A fixed cohort verified three hours to first assignment and 24 hours to first completion. Tests exercised native and operational permission boundaries, revoked and suspended access, CSRF, audit restrictions, formula-safe CSV, notification read state and report isolation. Chromium exercised operational screens at 320, 390, 768, 1024 and 1440 pixels in light and dark modes. Visual review led to labelled case columns, more room for mobile references and streamlined staff navigation. Review captures are in docs/screenshots/operations.
+
+The workflow reference remains read-only. Report definitions and time bases are in DEPLOYMENT.md. Physical device and production-scale load testing remain pending. Next step is staff acceptance testing on staging after PR review.
