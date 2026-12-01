@@ -131,8 +131,21 @@ def exercise(page, manager, expert, cli, route, capture, out, receiver):
     assert "بررسی مدارک خودرو" not in other.request.get(route("cases")).text()
     outsider.close()
     manager.goto(detail)
-    submit(manager,"assign",{"expert":0})
+    replacement=cli("echo wp_insert_user(['user_login'=>'replacement-expert-fixture','user_pass'=>wp_generate_password(40),'role'=>'qb_expert']);")
+    manager.reload()
+    submit(manager,"assign",{"expert":replacement})
     assert expert.request.get(detail).status==403 and expert.request.get(download).status==403
+    submit(manager,"assign",{"expert":0})
+    assert manager.locator("#assignments select").input_value()=="0"
+    manager.goto(detail)
+    private_file=manager.locator("#documents .case-item").filter(has_text="پیوست داخلی نمونه")
+    private_file.locator("details").last.evaluate("el=>el.open=true")
+    private_file.locator("form").filter(has=manager.locator('input[value="archive"]')).locator("button").click()
+    assert manager.request.get(internal).status==403
+    customer=cli('global $wpdb;echo $wpdb->get_var("SELECT customer FROM {$wpdb->prefix}qb_cases ORDER BY id DESC LIMIT 1");')
+    manager.goto(route("intake")+"&customer="+customer)
+    submit(manager,"create",{"title":"درخواست ثبت شده توسط مدیر","body":"مشاوره نمونه"})
+    assert manager.locator("#assignments").is_visible()
     base=route("cases").split("/?")[0]
     key=cli('global $wpdb;echo $wpdb->get_var("SELECT storage_key FROM {$wpdb->prefix}qb_versions LIMIT 1");')
     for path in ["/wp-content/uploads/"+key,"/documents/"+key]:
