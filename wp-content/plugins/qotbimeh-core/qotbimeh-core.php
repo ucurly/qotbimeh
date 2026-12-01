@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Qotbimeh Core
  * Description: زیرساخت خدمات قطبیمه
- * Version: 0.4.1
+ * Version: 0.4.2
  * Requires PHP: 8.3
  * Requires at least: 6.9
  * Text Domain: qotbimeh-core

@@ -77,6 +77,14 @@ final class Operations {
 		} finally {
 			remove_action( 'pre_user_query', $search );
 		}
+		$mobiles=[];
+		$ids=array_map('intval',wp_list_pluck($query->get_results(),'ID'));
+		if ($ids) {
+			update_meta_cache('user',$ids);
+			foreach (Cases::rows('SELECT user_id,mobile FROM %i WHERE user_id IN ('.implode(',',$ids).')',Cases::table('identity')) as $record) {
+				$mobiles[$record->user_id]=$record;
+			}
+		}
 		?>
 		<div class="wrap" dir="rtl"><h1><?php echo $staff ? 'کارکنان بیمه' : 'مشتریان بیمه'; ?></h1>
 		<?php if ( $staff && self::admin() && current_user_can('create_users') ) : ?><a class="button" href="<?php echo esc_url(admin_url('user-new.php')); ?>">افزودن کارمند</a><?php endif; ?>
@@ -85,7 +93,7 @@ final class Operations {
 		<table class="widefat striped"><thead><tr><th>نام</th><th>اطلاعات حساب</th><th>آخرین ورود (UTC)</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
 		<?php foreach ( $query->get_results() as $u ) :
 			if ( ! $staff && ! Access::customer($u) ) { continue; }
-			$identity = MobileAuth::identity($u->ID); $paused = Access::suspended($u->ID);
+			$identity = $mobiles[$u->ID]??null; $paused = Access::suspended($u->ID);
 			?>
 			<tr><td><?php echo esc_html(trim($u->first_name.' '.$u->last_name) ?: $u->display_name); ?></td>
 			<td><details><summary>مشخصات حساب</summary><?php echo esc_html(implode(' · ',array_filter(array($identity ? $identity->mobile : '',$u->user_email,$u->user_registered,$staff?'':($u->first_name && $u->last_name?'پروفایل کامل':'پروفایل ناقص'))))); ?></details></td>

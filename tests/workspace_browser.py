@@ -64,6 +64,18 @@ def exercise(customer, admin, manager, expert, cli, route, capture):
     res=manager.request.post(url("reports"),form={"intent":"export","_wpnonce":nonce(manager,"export")})
     assert res.status==200 and res.body().startswith(bytes.fromhex("efbbbf"))
     assert ref not in res.text() and "+989" not in res.text()
+    cli("""$p=get_posts(['post_type'=>'qb_service','numberposts'=>1])[0];
+        update_option('qb_disposable_export_title',[$p->ID,$p->post_title]);
+        wp_update_post(['ID'=>$p->ID,'post_title'=>'=sample']);""")
+    try:
+        # Seed a case for that service, independent of the service chosen above.
+        cli("""wp_set_current_user(get_user_by('login','foundation-test')->ID);
+            global $wpdb;$owner=$wpdb->get_var("SELECT customer FROM {$wpdb->prefix}qb_cases ORDER BY id DESC LIMIT 1");
+            \Qotbimeh\Core\Cases::mutate('','create',['token'=>wp_generate_uuid4(),'service'=>get_option('qb_disposable_export_title')[0],'customer'=>$owner,'title'=>'آزمایش خروجی','body'=>'آزمایش']);""")
+        safe=manager.request.post(url("reports"),form={"intent":"export","_wpnonce":nonce(manager,"export")})
+        assert "'=sample" in safe.text()
+    finally:
+        cli("""[$id,$title]=get_option('qb_disposable_export_title');wp_update_post(['ID'=>$id,'post_title'=>$title]);delete_option('qb_disposable_export_title');""")
     assert expert.request.post(url("reports"),form={"intent":"export"}).status==403
     # Prepare a real pending document version using the existing request and upload flows.
     request=expert.goto(detail)
