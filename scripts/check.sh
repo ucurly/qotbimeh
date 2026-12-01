@@ -18,6 +18,7 @@ page=$(curl -fsS http://127.0.0.1:3000/)
 [[ "$page" == *'class="cover-copy"'* && "$page" == *'بیمه خودرو'* ]]
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/identity.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/case_storage.php
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/workspace.php
 if [[ -n "${QB_SCREENSHOT_DIR:-}" ]]; then
     python3 tests/account_browser.py
 fi

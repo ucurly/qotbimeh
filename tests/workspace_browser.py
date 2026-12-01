@@ -1,5 +1,5 @@
 """Role-scoped staff workspaces on the disposable WordPress site."""
-from urllib.parse import urlparse, parse_qs
+
 
 def exercise(customer, admin, manager, expert, cli, route, capture):
     def url(view, extra=""):
@@ -89,4 +89,14 @@ def exercise(customer, admin, manager, expert, cli, route, capture):
     open_view(admin,"system")
     assert admin.locator('a[href*="site-health"]').count()==1
     assert manager.request.get(route("staff")+"&view=system").status==403
+    manager.goto(route("staff").split("/?")[0]+"/wp-admin/admin.php?page=qb-staff")
+    person=manager.locator("tbody tr").filter(has_text="qb_expert_fixture")
+    person.locator("form button").click()
+    revoked=expert.request.get(url("queue"))
+    assert not (revoked.status==200 and "work-shell" in revoked.text())
+    manager.locator("tbody tr").filter(has_text="qb_expert_fixture").locator("form button").click()
+    public=manager.context.browser.new_context()
+    response=public.request.get(route("staff").split("/?")[0]+"/?rest_route=/wp/v2/search")
+    assert ref not in response.text()
+    public.close()
     print("Administrator, manager and expert workspaces, role navigation, filters, assignment, priorities, review queue, activity, read state, CSV and five RTL viewport sizes passed.")
