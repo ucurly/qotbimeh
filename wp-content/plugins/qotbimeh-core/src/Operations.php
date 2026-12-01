@@ -90,14 +90,14 @@ final class Operations {
 		<?php if ( $staff && self::admin() && current_user_can('create_users') ) : ?><a class="button" href="<?php echo esc_url(admin_url('user-new.php')); ?>">افزودن کارمند</a><?php endif; ?>
 		<form method="post" id="qb-filter"><label>جستجو <input name="s" value="<?php echo esc_attr($term); ?>"></label>
 		<label>وضعیت <select name="status"><?php foreach(array(''=>'همه','active'=>'فعال','suspended'=>'معلق') as $value=>$label) { printf('<option value="%s" %s>%s</option>',esc_attr($value),selected($value,$status,false),esc_html($label)); } ?></select></label> <button class="button">نمایش</button></form>
-		<table class="widefat striped"><thead><tr><th>نام</th><th>اطلاعات حساب</th><th>آخرین ورود (UTC)</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
+		<table class="widefat striped"><thead><tr><th>نام</th><th>اطلاعات حساب</th><th>آخرین ورود</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>
 		<?php foreach ( $query->get_results() as $u ) :
 			if ( ! $staff && ! Access::customer($u) ) { continue; }
 			$identity = $mobiles[$u->ID]??null; $paused = Access::suspended($u->ID);
 			?>
 			<tr><td><?php echo esc_html(trim($u->first_name.' '.$u->last_name) ?: $u->display_name); ?></td>
-			<td><details><summary>مشخصات حساب</summary><?php echo esc_html(implode(' · ',array_filter(array($identity ? $identity->mobile : '',$u->user_email,$u->user_registered,$staff?'':($u->first_name && $u->last_name?'پروفایل کامل':'پروفایل ناقص'))))); ?></details></td>
-			<td><?php echo esc_html(get_user_meta($u->ID,'_qb_last_login',true) ?: '—'); ?></td><td><?php echo $paused ? 'معلق' : 'فعال'; ?></td>
+			<td><details><summary>مشخصات حساب</summary><?php echo esc_html(implode(' · ',array_filter(array($identity ? $identity->mobile : '',$u->user_email,PersianDate::stamp($u->user_registered),$staff?'':($u->first_name && $u->last_name?'پروفایل کامل':'پروفایل ناقص'))))); ?></details></td>
+			<td><?php echo esc_html(PersianDate::stamp((string)get_user_meta($u->ID,'_qb_last_login',true))); ?></td><td><?php echo $paused ? 'معلق' : 'فعال'; ?></td>
 			<td><?php if ( current_user_can('edit_user',$u->ID) && self::admin() ) : ?><a class="button" href="<?php echo esc_url(get_edit_user_link($u->ID)); ?>">ویرایش</a><?php endif; ?>
 			<?php if (!$staff && Cases::manager()) : ?><a class="button" href="<?php echo esc_url(ControlCenter::url('queue',['customer'=>$u->ID])); ?>">سوابق پرونده</a> <a class="button" href="<?php echo esc_url(ControlCenter::url('activity',['customer'=>$u->ID])); ?>">فعالیت اخیر</a><?php endif; ?>
 			<?php if (!$staff && !$paused && $identity && Cases::manager()) : ?><a class="button" href="<?php echo esc_url(CasePortal::url('intake',['customer'=>$u->ID])); ?>">ثبت پرونده</a><?php endif; ?>

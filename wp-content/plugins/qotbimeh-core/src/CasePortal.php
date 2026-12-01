@@ -34,6 +34,7 @@ final class CasePortal {
 					foreach (['token','title','body','service','customer','expert','status','reason','format','instructions','required','revision','document','decision','previous','priority','deadline'] as $name) {
 						$data[$name]=Portal::input($name);
 					}
+					if ($op==='priority' && isset($_POST['fa_deadline'])) {$day=Portal::input('fa_deadline');$data['deadline']=$day?PersianDate::iso($day).'T'.Portal::input('fa_clock'):'';}
 					if (in_array($op,['share','internal','upload'],true) && !MobileAuth::allow('private_upload',(string)get_current_user_id(),30,3600)) { throw new \RuntimeException('تعداد ارسال‌ها زیاد است. بعداً تلاش کنید.'); }
 					$ref=Cases::mutate($ref,$op,$data,$_FILES['file']??[]);
 					$next=self::url('case',['ref'=>$ref,'saved'=>1]);

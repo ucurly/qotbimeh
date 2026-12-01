@@ -1,6 +1,6 @@
 <?php namespace Qotbimeh\Theme; ?>
 <!doctype html>
-<html lang="fa-IR" dir="rtl">
+<html lang="fa-IR" dir="rtl" data-today="<?php echo esc_attr(current_datetime()->format('Y-m-d')); ?>">
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

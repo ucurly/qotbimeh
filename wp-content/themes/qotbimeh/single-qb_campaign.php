@@ -8,7 +8,7 @@ if ( post_password_required() ) { continue; }
 <?php foreach ( array( 'start' => 'آغاز', 'end' => 'پایان' ) as $key => $label ) {
 	$date = meta( $key );
 	if ( $date ) {
-		printf( '<p>%s <time datetime="%s">%s</time></p>', esc_html( translate( $label, 'qotbimeh' ) ), esc_attr( $date ), esc_html( wp_date( get_option( 'date_format' ), ( new \DateTimeImmutable( $date, wp_timezone() ) )->getTimestamp() ) ) );
+		printf( '<p>%s <time datetime="%s">%s</time></p>', esc_html( translate( $label, 'qotbimeh' ) ), esc_attr( $date ), esc_html( class_exists('Qotbimeh\Core\PersianDate') ? \Qotbimeh\Core\PersianDate::date($date) : $date ) );
 	}
 } ?></div>
 <?php if ( 'active' === \Qotbimeh\Core\PublicContent::campaign_status( get_the_ID() ) ) {

@@ -49,7 +49,7 @@ def exercise(customer, admin, manager, expert, cli, route, capture):
     plan=manager.locator('form:has(input[value="priority"])')
     plan.locator("xpath=ancestor::details").evaluate("e=>e.open=true")
     plan.locator("select").select_option("urgent")
-    plan.locator("input[type=datetime-local]").fill("2025-01-02T09:00")
+    plan.locator("[name=fa_deadline]").fill("۱۴۰۳/۱۰/۱۳")
     plan.locator("button").click()
     assert manager.locator('form:has(input[value="priority"]) select').input_value()=="urgent"
     manager.goto(url("activity","&event=priority&ref="+ref))

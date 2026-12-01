@@ -15,7 +15,8 @@ add_action( 'wp_enqueue_scripts', static function () {
 	$assets = get_template_directory_uri() . '/assets/';
 	wp_enqueue_style( 'qotbimeh', get_stylesheet_uri(), array(), '0.3.0' );
 	wp_enqueue_style( 'qotbimeh-system', $assets . 'system.css', array( 'qotbimeh' ), '0.3.0' );
-	wp_enqueue_style( 'qotbimeh-site', $assets . 'site.css', array( 'qotbimeh-system' ), '0.4.1' );
+	wp_enqueue_style( 'qotbimeh-site', $assets . 'site.css', array( 'qotbimeh-system' ), '0.5.0' );
+	if(get_query_var('qb_app')) {wp_enqueue_script('qb-request',$assets.'request.js',[],'0.5.0',['strategy'=>'defer']);}
 	wp_enqueue_script( 'qotbimeh-system', $assets . 'system.js', array(), '0.3.0', array( 'strategy' => 'defer' ) );
 	brand_colors();
 } );
@@ -121,3 +122,8 @@ add_filter( 'wp_sitemaps_posts_query_args', static function ( $args, $type ) {
 	}
 	return $args;
 }, 10, 2 );
+
+function public_date($post=null): string {
+	$date=get_the_date('Y-m-d',$post);
+	return class_exists('Qotbimeh\Core\PersianDate')?\Qotbimeh\Core\PersianDate::date($date):get_the_date('',$post);
+}

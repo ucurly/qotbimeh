@@ -72,3 +72,16 @@
 .case-overview{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;background:var(--surface-2,var(--surface));border-radius:1rem;padding:1rem}
 .case-metric svg{width:24px;height:24px;color:var(--accent)}.case-metric p{margin:0}.case-profile{margin-block-start:1.5rem}.case-profile summary{cursor:pointer;min-height:44px}
 .case-version{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-block:.5rem}
+
+body.corporate{min-block-size:100vh;min-block-size:100dvh;display:flex;flex-direction:column;padding-inline:max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-right))}
+body.corporate>main.canvas{flex:1 0 auto}.corporate .canvas:has(.identity-panel):not(:has(.case-summary)){display:grid;align-content:center}
+.corporate .identity-panel{margin-block:clamp(1rem,4vh,3rem)}.corporate .endnote{margin-block-start:var(--space-3)}
+.corporate :is(input,textarea,select,button,a,summary){scroll-margin-block:1rem calc(6rem + env(safe-area-inset-bottom))}
+.corporate .request-shell{max-width:48rem;margin:clamp(1rem,4vw,3rem) auto;padding:var(--inset);background:var(--surface);border:1px solid var(--line);border-radius:1rem}
+.request-section{border:0;padding:0;min-width:0;margin-block:1.5rem}.request-section legend{font-weight:650;font-size:1.15rem}
+.request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.request-field{grid-column:1/-1;min-width:0}.request-field.half{grid-column:auto}
+.request-field :is(input,textarea,select){max-width:100%}.request-field .choice{display:flex;align-items:center;gap:.5rem}.request-form .controls{flex-wrap:wrap;margin-block:1rem}
+.field-error{display:block;color:var(--danger)}.answer-row{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.8rem 0;border-block-end:1px solid var(--line);overflow-wrap:anywhere}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;margin-block:.6rem}.calendar-grid .btn{min-width:0;padding:.3rem;min-height:44px}
+.qb dialog.qb-calendar{width:min(100%,25rem);max-height:85dvh;overflow:auto}.calendar-key{margin-block:.3rem}
+@media(max-width:40rem){.request-grid{grid-template-columns:minmax(0,1fr)}.corporate:has(:is(input:not([type=checkbox],[type=radio]),textarea,select):focus) .dock,.corporate:has(dialog[open]) .dock{visibility:hidden}}

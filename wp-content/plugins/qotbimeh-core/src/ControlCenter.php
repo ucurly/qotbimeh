@@ -49,6 +49,7 @@ final class ControlCenter {
 				$filters[$name]=is_string($raw[$name]??null)?sanitize_text_field(wp_unslash($raw[$name])):'';
 			}
 			$page=max(1,min(10001,(int)($raw['pg']??1)));
+			foreach (['from','to','active_since'] as $dateKey) {if (isset($raw['fa_'.$dateKey])) {$v=sanitize_text_field(wp_unslash($raw['fa_'.$dateKey]));$filters[$dateKey]=$v!==''?PersianDate::iso($v):'';}}
 			if ($view==='review') {$filters['queue']='review';}
 			if ($view==='assign' && !$filters['queue']) {$filters['queue']='unassigned';}
 			if ($view==='queue' && CasePortal::query('preset')==='mine' && $_SERVER['REQUEST_METHOD']==='GET') {
