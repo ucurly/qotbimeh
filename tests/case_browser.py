@@ -44,9 +44,18 @@ def exercise(page, manager, expert, cli, route, capture, out):
     page.locator("#documents").scroll_into_view_if_needed()
     capture(page,"cases-upload")
     # Real multipart POST with a harmless unsupported extension and mismatched type.
-    for name,body in [("sample.txt",b"sample"),("sample.png",PDF)]:
+    for name,body in [("sample.txt",b"sample"),("sample.png",PDF),("sample.svg",b"fixture"),("large.pdf",PDF+b"0"*(1024*1024))]:
         submit(page,"upload",upload={"name":name,"mimeType":"application/octet-stream","buffer":body})
         assert page.locator("[role=alert]").is_visible()
+    before=cli('echo count(glob(getenv("QB_PRIVATE_DIR")."/*"));')
+    for fault in ["storage","database","scanner"]:
+        cli("update_option('qb_disposable_fault','"+fault+"');")
+        try:
+            submit(page,"upload",upload=fixture)
+            assert page.locator("[role=alert]").is_visible()
+            assert cli('echo count(glob(getenv("QB_PRIVATE_DIR")."/*"));')==before
+        finally:
+            cli("delete_option('qb_disposable_fault');")
     submit(page,"upload",upload=fixture)
     expert.goto(detail)
     download=expert.locator('#documents a[href*="revision"]').first.get_attribute("href")
@@ -109,7 +118,8 @@ def exercise(page, manager, expert, cli, route, capture, out):
     base=route("cases").split("/?")[0]
     key=cli('global $wpdb;echo $wpdb->get_var("SELECT storage_key FROM {$wpdb->prefix}qb_versions LIMIT 1");')
     for path in ["/wp-content/uploads/"+key,"/documents/"+key]:
-        assert page.request.get(base+path).status==404
+        public=page.request.get(base+path)
+        assert public.status in (200,403,404) and PDF not in public.body() and "application/pdf" not in public.headers.get("content-type","")
     for path in ["/?rest_route=/wp/v2/media","/?s="+parse.quote("پیوست داخلی نمونه"),"/?feed=rss2","/?sitemap=index"]:
         assert key not in page.request.get(base+path).text()
     print("Case intake, assignments, timeline, private exchange, replacement, concurrent review, messages, notices and responsive layouts passed.")
