@@ -51,6 +51,7 @@ add_action( 'wp_loaded', static function () {
 Access::boot();
 Portal::boot();
 Operations::boot();
+ControlCenter::boot();
 register_deactivation_hook( __FILE__, static function () {
 	wp_clear_scheduled_hook( 'qb_security_cleanup' );
 	delete_option( 'rewrite_rules' );

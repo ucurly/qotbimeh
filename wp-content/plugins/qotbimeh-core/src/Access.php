@@ -31,10 +31,10 @@ final class Access {
 		return current_user_can( 'qb_staff_status' ) && ! array_diff( array_keys( array_filter( $user->allcaps ) ), array( 'read', 'level_0', 'qb_staff', 'qb_expert' ) );
 	}
 
-	public static function audit( $event, $target = 0, $outcome = 'ok', $actor = null ): bool {
+	public static function audit( $event, $target = 0, $outcome = 'ok', $actor = null, $ref = '' ): bool {
 		global $wpdb;
 		if ( ! Schema::ready() ) { return false; }
-		return false !== $wpdb->insert( $wpdb->prefix . 'qb_audit', array( 'event' => $event, 'actor' => $actor ?? get_current_user_id(), 'target' => $target, 'outcome' => $outcome, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
+		return false !== $wpdb->insert( $wpdb->prefix . 'qb_audit', array( 'event' => $event, 'case_ref'=>$ref, 'actor' => $actor ?? get_current_user_id(), 'target' => $target, 'outcome' => $outcome, 'created' => gmdate( 'Y-m-d H:i:s' ) ) );
 	}
 
 	private static function private_identity( $id ): bool {
