@@ -145,6 +145,14 @@ with sync_playwright() as pw:
     manager.locator("tr").filter(has_text="نام نمونه").locator("form button").click()
     expert=staff_login(browser,"qb_expert_fixture")
     assert expert.goto(BASE+"/wp-admin/admin.php?page=qb-customers").status==403
+    cli('global $wpdb;$wpdb->query("DELETE FROM {$wpdb->prefix}qb_limit");')
+    page.goto(route("login"))
+    page.locator("[name=mobile]").fill("09120000004")
+    page.locator(".identity-form button").click()
+    page.locator("[name=code]").fill(receiver.stdout.readline().strip())
+    page.locator(".identity-form button").click()
+    from case_browser import exercise
+    exercise(page,manager,expert,cli,route,capture,OUT)
     assert not errors,errors
     browser.close()
 receiver.terminate()

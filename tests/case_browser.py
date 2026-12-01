@@ -1,0 +1,115 @@
+"""Operational integration checks for the disposable WordPress site."""
+from concurrent.futures import ThreadPoolExecutor
+from urllib import request, parse
+from uuid import uuid4
+
+PDF=b"%PDF-1.4\n1 0 obj <<>> endobj\n%%EOF\n"
+
+def exercise(page, manager, expert, cli, route, capture, out):
+    def form(p, op):
+        return p.locator("form").filter(has=p.locator(f'input[name=intent][value="{op}"]')).first
+    def submit(p, op, fields=None, upload=None):
+        f=form(p,op)
+        details=f.locator("xpath=ancestor::details[1]")
+        if details.count():
+            details.evaluate("el=>el.open=true")
+        for key,value in (fields or {}).items():
+            el=f.locator(f'[name="{key}"]')
+            if el.evaluate("e=>e.tagName")=="SELECT":
+                el.select_option(str(value))
+            else:
+                el.fill(str(value))
+        if upload:
+            f.locator('input[type=file]').set_input_files(upload)
+        f.locator('button').click()
+        p.wait_for_load_state()
+    fixture={"name":"sample.pdf","mimeType":"application/pdf","buffer":PDF}
+    page.goto(route("intake"))
+    submit(page,"create",{"title":"بررسی مدارک خودرو","body":"درخواست بررسی مدارک نمونه برای مشاوره بیمه."})
+    assert page.locator('#history').is_visible(), page.locator("body").inner_text()[:1000]
+    detail=page.url
+    assert expert.request.get(detail).status==403
+    assert page.request.post(detail,form={"intent":"status"}).status==403
+    nonce=form(page,"message").locator("[name=_wpnonce]").input_value()
+    for op in ["status","assign","share","internal","note","archive","decide"]:
+        assert page.request.post(detail,form={"intent":op,"token":str(uuid4()),"_wpnonce":nonce}).status==403
+    manager.goto(detail)
+    expert_id=cli("echo get_user_by('login','qb_expert_fixture')->ID;")
+    submit(manager,"assign",{"expert":expert_id})
+    capture(manager,"cases-manager")
+    expert.goto(detail)
+    submit(expert,"status",{"status":"review","reason":"بررسی اولیه آغاز شد."})
+    submit(expert,"request",{"title":"مدرک خودرو","instructions":"یک نسخه خوانا ارسال کنید."})
+    page.goto(detail)
+    page.locator("#documents").scroll_into_view_if_needed()
+    capture(page,"cases-upload")
+    # Real multipart POST with a harmless unsupported extension and mismatched type.
+    for name,body in [("sample.txt",b"sample"),("sample.png",PDF)]:
+        submit(page,"upload",upload={"name":name,"mimeType":"application/octet-stream","buffer":body})
+        assert page.locator("[role=alert]").is_visible()
+    submit(page,"upload",upload=fixture)
+    expert.goto(detail)
+    download=expert.locator('#documents a[href*="revision"]').first.get_attribute("href")
+    res=expert.request.get(download)
+    assert res.body()==PDF and "no-store" in res.headers["cache-control"] and res.headers["x-content-type-options"]=="nosniff"
+    assert expert.request.get(download.replace("revision=1","revision=99")).status==403
+    submit(expert,"decide",{"decision":"rejected","reason":"لطفاً نسخه خواناتر را ارسال کنید."})
+    page.goto(detail)
+    submit(page,"upload",upload=fixture)
+    expert.goto(detail)
+    # Competing reviews of the same version must have one winner.
+    f=form(expert,"decide")
+    fields={e.get_attribute("name"):e.input_value() for e in f.locator("input[type=hidden]").all()}
+    cookies="; ".join(c["name"]+"="+c["value"] for c in expert.context.cookies())
+    def review(_):
+        data=parse.urlencode({**fields,"decision":"accepted","token":str(uuid4())}).encode()
+        try:
+            return request.urlopen(request.Request(detail,data=data,headers={"Cookie":cookies})).status
+        except request.HTTPError as error:
+            return error.code
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(review,[0,1]))==[200,403]
+    expert.goto(detail)
+    submit(expert,"share",{"title":"گزارش بررسی"},fixture)
+    submit(expert,"internal",{"title":"پیوست داخلی نمونه"},fixture)
+    submit(expert,"note",{"body":"یادداشت خصوصی نمونه"})
+    submit(expert,"message",{"body":"گزارش بررسی آماده دریافت است."})
+    capture(expert,"cases-expert")
+    internal=expert.locator(".case-item").filter(has_text="پیوست داخلی نمونه").locator("a").first.get_attribute("href")
+    page.goto(detail)
+    assert page.request.get(internal).status==403
+    assert "پیوست داخلی نمونه" not in page.content() and "یادداشت خصوصی نمونه" not in page.content()
+    row=page.locator(".case-item").filter(has_text="گزارش بررسی")
+    assert page.request.get(row.locator("a").get_attribute("href")).body()==PDF
+    row.scroll_into_view_if_needed()
+    capture(page,"cases-download")
+    submit(page,"message",{"body":"گزارش را دریافت کردم."})
+    page.locator("#messages").scroll_into_view_if_needed()
+    capture(page,"cases-messages")
+    page.goto(route("alerts"))
+    capture(page,"cases-notifications")
+    submit(page,"read")
+    for width in [320,390,768,1024,1440]:
+        page.set_viewport_size({"width":width,"height":844 if width<768 else 960})
+        for dark in [False,True]:
+            for dst in [route("account"),route("cases"),detail]:
+                page.goto(dst)
+                if (page.locator("body").get_attribute("data-theme")=="dark")!=dark:
+                    page.locator(".theme").click()
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth && getComputedStyle(document.body).direction==="rtl"'),(dst,width)
+                if dst==route("account") and (width==390 or width==1440 and not dark):
+                    capture(page,"cases-dashboard-"+str(width)+("-dark" if dark else ""),mask=[page.locator("dd").first])
+                if width==1440 and not dark and dst!=route("account"):
+                    capture(page,"cases-list" if dst==route("cases") else "cases-detail")
+                    if dst==detail:
+                        page.locator("#history").screenshot(path=out/"cases-timeline.png")
+    manager.goto(detail)
+    submit(manager,"assign",{"expert":0})
+    assert expert.request.get(detail).status==403 and expert.request.get(download).status==403
+    base=route("cases").split("/?")[0]
+    key=cli('global $wpdb;echo $wpdb->get_var("SELECT storage_key FROM {$wpdb->prefix}qb_versions LIMIT 1");')
+    for path in ["/wp-content/uploads/"+key,"/documents/"+key]:
+        assert page.request.get(base+path).status==404
+    for path in ["/?rest_route=/wp/v2/media","/?s="+parse.quote("پیوست داخلی نمونه"),"/?feed=rss2","/?sitemap=index"]:
+        assert key not in page.request.get(base+path).text()
+    print("Case intake, assignments, timeline, private exchange, replacement, concurrent review, messages, notices and responsive layouts passed.")
