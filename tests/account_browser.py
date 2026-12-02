@@ -157,6 +157,8 @@ with sync_playwright() as pw:
     exercise(page,manager,expert,cli,route,capture,OUT,receiver)
     from workspace_browser import exercise as workspace_checks
     workspace_checks(page,admin,manager,expert,cli,route,capture)
+    from forms_browser import exercise as form_checks
+    form_checks(page,admin,manager,cli,route,capture,OUT)
     assert not errors,errors
     browser.close()
 receiver.terminate()
