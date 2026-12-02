@@ -19,7 +19,7 @@ final class FormPortal {
 				$uploads=[];foreach($_FILES as $name=>$file){if(!str_starts_with($name,'file_')||!is_array($file['name']??null)){continue;}
 					foreach(array_keys($file['name']) as $n){$uploads[substr($name,5)][]=array_map(fn($part)=>$part[$n]??null,$file);}
 				}
-				$errors=FormRequests::edit($token,$revision,$op,$incoming,$uploads);
+				$errors=FormRequests::edit($token,$revision,$op,$incoming,$uploads,is_array($_POST['remove']??null)?array_filter($_POST['remove'],'is_string'):[]);
 				if($op==='discard'){wp_safe_redirect(Portal::url('account'),303);exit;}
 				$r=FormRequests::owned($token);$notice=$errors?'فیلدهای مشخص‌شده را بررسی کنید.':'پیش‌نویس ذخیره شد.';
 			}catch(\InvalidArgumentException|\RuntimeException $e){$notice=$e->getMessage();}

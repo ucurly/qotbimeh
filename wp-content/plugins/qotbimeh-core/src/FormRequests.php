@@ -26,9 +26,9 @@ final class FormRequests {
 	private static function discard($r): void {
 		Cases::update('form_files',['discarded'=>1],['request_id'=>$r->id]);Cases::update('requests',['state'=>'discarded','answers'=>'{}','updated'=>Cases::now()],['id'=>$r->id]);
 	}
-	public static function edit($token,int $revision,string $op,array $incoming,array $uploads): array {
+	public static function edit($token,int $revision,string $op,array $incoming,array $uploads,array $remove=[]): array {
 		$blobs=[];
-		try{return Forms::tx(static function()use($token,$revision,$op,$incoming,$uploads,&$blobs){
+		try{return Forms::tx(static function()use($token,$revision,$op,$incoming,$uploads,$remove,&$blobs){
 			$r=self::owned($token,true);Cases::allowed(in_array($r->state,['draft','review'],true) && (int)$r->revision===$revision);
 			if($op==='discard'){self::discard($r);return [];}
 			$v=Forms::version($r->version_id);if(!self::current($v)){FormSchema::fail('نسخه فرم تغییر کرده است. یک درخواست تازه آغاز کنید.');}
@@ -44,21 +44,29 @@ final class FormRequests {
 					}elseif(!is_string($input)){$input='';}
 					$raw[$f['id']]=$input;}}
 			}}
-			$files=self::files($r->id);$eval=FormSchema::evaluate($schema,$raw,self::fileNames($files));
+			$files=self::files($r->id);
+			foreach($files as $key=>$rows){
+				if(!isset($displayed[$key]) || $r->state==='review'){continue;}
+				foreach($rows as $item){if(in_array((string)$item->id,$remove,true)){Cases::update('form_files',['discarded'=>1],['id'=>$item->id,'request_id'=>$r->id]);}}
+			}
+			$files=self::files($r->id);$uploadErrors=[];$eval=FormSchema::evaluate($schema,$raw,self::fileNames($files));
 			foreach($uploads as $key=>$list){
 				if(!isset($displayed[$key],$eval['active'][$key])||$eval['active'][$key]['type']!=='file'){continue;}$f=$eval['active'][$key];
 				foreach($list as $upload){
 					if($upload['error']===UPLOAD_ERR_NO_FILE){continue;}
+					try{
 					if(count($files[$key]??[])>=$f['files'] || !MobileAuth::allow('private_upload',(string)$r->owner,30,3600)){FormSchema::fail('تعداد فایل یا دفعات ارسال بیش از حد مجاز است.');}
 					[$name,$mime,$bytes,$tmp]=CaseDocuments::validate($upload,implode(',',$f['formats']));
 					$total=Cases::rows('SELECT COALESCE(SUM(bytes),0) n FROM %i WHERE request_id=%d',Cases::table('form_files'),$r->id)[0]->n;
 					if($bytes>$f['mb']*MB_IN_BYTES || $bytes+$total>(int)apply_filters('qb_private_case_limit',64*MB_IN_BYTES)){FormSchema::fail('حجم فایل بیش از حد مجاز است.');}
 					$store=PrivateStorage::backend();$blob=$store->put($tmp);$blobs[]=[$store,$blob];
 					Cases::insert('form_files',['request_id'=>$r->id,'field_id'=>$key,'storage_key'=>$blob,'filename'=>$name,'mime'=>$mime,'bytes'=>$bytes]);$files=self::files($r->id);
+					}catch(\InvalidArgumentException $invalid){$uploadErrors[$key]=$invalid->getMessage();break;}
 				}
 			}
 			$all=$schema['mode']==='single';$check=$op==='next'?($all?null:[$idx]):[];
 			$eval=FormSchema::evaluate($schema,$raw,self::fileNames($files),$check);
+			$eval['errors']=$uploadErrors+$eval['errors'];
 			foreach($files as $key=>$rows){if(!isset($eval['active'][$key])){Cases::update('form_files',['discarded'=>1],['request_id'=>$r->id,'field_id'=>$key]);}}
 			$allowed=array_intersect_key($raw,$eval['active']);foreach($eval['active'] as $k=>$f){if(in_array($f['type'],['profile','file','info','heading'],true)){unset($allowed[$k]);}}
 			if(strlen(Forms::json($allowed))>128000){FormSchema::fail('حجم پاسخ‌ها بیش از حد مجاز است.');}
