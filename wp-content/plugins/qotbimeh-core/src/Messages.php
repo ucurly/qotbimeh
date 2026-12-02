@@ -89,6 +89,7 @@ final class Messages {
 			if($row->event!=='otp' && $error==='limited' && $row->attempts<=$d['retries']){$state='queued';}
 			elseif($row->event!=='otp' && in_array($error,['auth','unconfigured','limited'],true) && $p===$d['provider'] && $d['fallback']){$state='queued';$next=$d['fallback'];}
 		}
+		if($next!==$p){Access::audit('route_'.$p.'_to_'.$next,0,$error);}
 		Cases::update('dispatch',['provider'=>$next,'connection'=>$conn,'state'=>$state,'error'=>$error,'receipt'=>$receipt,'updated'=>Cases::now(),'due'=>gmdate('Y-m-d H:i:s',time()+60*(2**min(6,(int)$row->attempts-1)))],['id'=>$id]);
 		Access::audit('sms_'.$state,(int)$row->owner,$error?:'ok');return $state==='accepted';
 	}
@@ -97,9 +98,14 @@ final class Messages {
 		$row=Cases::rows('SELECT * FROM %i WHERE id=%d',Cases::table('dispatch'),$id)[0]??null;
 		Cases::allowed($row && $row->receipt && $row->connection && $row->channel==='sms');
 		$code=SmsAdapters::run($row->provider,'status',Channels::config($row->connection),['id'=>$row->receipt]);
-		$change=['status_code'=>(string)$code];
-		if($row->provider==='kavenegar' && (string)$code==='10'){$change['state']='delivered';}
-		Cases::update('dispatch',$change,['id'=>$id,'state'=>'accepted']);
+		$state=$row->state;
+		if($row->provider==='kavenegar'){
+			$state=match((string)$code){'1','4'=>'pending','10'=>'delivered','11'=>'failed',default=>$state};
+		}
+		// Once terminal, a delayed carrier report cannot undo the decision.
+		if(in_array($row->state,['accepted','pending'],true)){
+			Cases::update('dispatch',['status_code'=>(string)$code,'state'=>$state,'error'=>$state==='failed'?'undelivered':''],['id'=>$id,'state'=>$row->state]);
+		}
 		return $code;
 	}
 	public static function work(): void {
@@ -108,8 +114,8 @@ final class Messages {
 		self::collect();update_option('qb_last_worker',time(),false);
 		$wpdb->query($wpdb->prepare("UPDATE %i SET state='unknown',error='interrupted' WHERE state='processing' AND updated<UTC_TIMESTAMP()-INTERVAL 5 MINUTE",$t));
 		foreach(Cases::rows("SELECT id FROM %i WHERE state='queued' AND event<>'otp' AND due<=UTC_TIMESTAMP() ORDER BY id LIMIT 10",$t) as $row){self::deliver($row->id);}
-		foreach(Cases::rows("SELECT id FROM %i WHERE state='accepted' AND channel='sms' AND receipt<>'' AND created>=UTC_TIMESTAMP()-INTERVAL 1 DAY AND due<=UTC_TIMESTAMP() ORDER BY due LIMIT 4",$t) as $job){
-			if(1!==$wpdb->query($wpdb->prepare("UPDATE %i SET due=UTC_TIMESTAMP()+INTERVAL 1 HOUR WHERE id=%d AND due<=UTC_TIMESTAMP() AND state='accepted'",$t,$job->id))){continue;}
+		foreach(Cases::rows("SELECT id FROM %i WHERE state IN ('accepted','pending') AND channel='sms' AND receipt<>'' AND created>=UTC_TIMESTAMP()-INTERVAL 1 DAY AND due<=UTC_TIMESTAMP() ORDER BY due LIMIT 4",$t) as $job){
+			if(1!==$wpdb->query($wpdb->prepare("UPDATE %i SET due=UTC_TIMESTAMP()+INTERVAL 1 HOUR WHERE id=%d AND due<=UTC_TIMESTAMP() AND state IN ('accepted','pending')",$t,$job->id))){continue;}
 			try{self::poll($job->id);}catch(\Throwable $e){Access::audit('notification_poll_failed',0,'failed');}
 		}
 		$days=min(365,max(7,(int)get_option('qb_delivery_days',90)));

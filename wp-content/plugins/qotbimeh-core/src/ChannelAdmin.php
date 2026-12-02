@@ -69,9 +69,12 @@ final class ChannelAdmin {
 					Cases::allowed(MobileAuth::allow('channel_test','global',5,3600));
 					self::testSend($p,Portal::input('recipient'));
 					$notice='درخواست آزمایشی پذیرفته شد. تحویل به گیرنده هنوز تأیید نشده است.';break;
+				case 'cancel':
+					global $wpdb;
+					$changed=$wpdb->query($wpdb->prepare("UPDATE %i SET state='cancelled',updated=UTC_TIMESTAMP() WHERE id=%d AND state='queued' AND event<>'otp'",Cases::table('dispatch'),absint(Portal::input('id'))));Cases::allowed($changed===1);Access::audit('notification_cancel');break;
 				case 'retry':
 					global $wpdb;
-					$ok=$wpdb->query($wpdb->prepare("UPDATE %i SET state='queued',due=UTC_TIMESTAMP() WHERE id=%d AND state IN ('failed','rejected') AND event NOT IN ('otp','test') AND attempts<5",Cases::table('dispatch'),absint(Portal::input('id'))));Cases::allowed($ok===1);Access::audit('notification_retry');break;
+					$ok=$wpdb->query($wpdb->prepare("UPDATE %i SET state='queued',due=UTC_TIMESTAMP() WHERE id=%d AND state IN ('failed','rejected') AND receipt='' AND event NOT IN ('otp','test') AND attempts<5",Cases::table('dispatch'),absint(Portal::input('id'))));Cases::allowed($ok===1);Access::audit('notification_retry');break;
 				case 'export': self::export();
 				default:Cases::allowed(false);
 			}
@@ -171,7 +174,7 @@ final class ChannelAdmin {
 		echo '</section>';
 	}
 	public const STATES=['queued'=>'در صف','processing'=>'در حال ارسال','accepted'=>'پذیرفته‌شده','pending'=>'در انتظار تحویل','delivered'=>'تحویل‌شده','failed'=>'ناموفق','rejected'=>'ردشده','unknown'=>'نتیجه نامشخص','cancelled'=>'لغوشده'];
-	private const ERRORS=['unknown'=>'پاسخ قطعی دریافت نشد؛ پیش از هر اقدام از پنل سرویس استعلام بگیرید.','limited'=>'سقف درخواست سرویس','auth'=>'احراز هویت سرویس ناموفق بود','cancelled'=>'ارسال مجاز نیست','rejected'=>'سرویس درخواست را رد کرد','unconfigured'=>'تنظیمات یا مقصد ناقص است','mapping'=>'نگاشت پارامترها ناقص است','interrupted'=>'پردازش پیش از ثبت نتیجه متوقف شد'];
+	private const ERRORS=['undelivered'=>'اپراتور نرسیدن پیام به گیرنده را گزارش کرد','unknown'=>'پاسخ قطعی دریافت نشد؛ پیش از هر اقدام از پنل سرویس استعلام بگیرید.','limited'=>'سقف درخواست سرویس','auth'=>'احراز هویت سرویس ناموفق بود','cancelled'=>'ارسال مجاز نیست','rejected'=>'سرویس درخواست را رد کرد','unconfigured'=>'تنظیمات یا مقصد ناقص است','mapping'=>'نگاشت پارامترها ناقص است','interrupted'=>'پردازش پیش از ثبت نتیجه متوقف شد'];
 	private static function log(): void {
 		$page=max(1,absint($_GET['pg']??1));
 		$f=self::filters($_GET);$where=['1=1'];$args=[Cases::table('dispatch'),Cases::table('cases')];
@@ -190,7 +193,8 @@ final class ChannelAdmin {
 		foreach(array_slice($rows,0,20) as $r){echo '<section data-delivery-state="'.esc_attr($r->state).'"><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]??'ارسال آزمایشی').'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',self::STATES[$r->state]??'نامشخص',$r->ref,'نسخه '.$r->version,'تلاش '.$r->attempts,'ثبت '.PersianDate::stamp($r->created),$r->receipt,$r->status_code,self::ERRORS[$r->error]??'',PersianDate::stamp($r->updated)])).'</p>';
 			$recipient=$r->channel==='sms'?(MobileAuth::identity($r->owner)->mobile??''):(get_userdata($r->owner)->user_email??'');
 			if($recipient){echo '<small>گیرنده <bdi>'.esc_html($r->channel==='sms'?'••••'.substr($recipient,-3):substr($recipient,0,1).'•••@•••').'</bdi></small>';}
-			if(in_array($r->state,['failed','rejected'],true)&&!in_array($r->event,['otp','test'],true)){self::form('retry','log',['id'=>$r->id]);self::button('تلاش مجدد');}if($r->receipt){self::form('status','log',['id'=>$r->id]);self::button('استعلام وضعیت');}echo '</section>';}self::pager($page,$rows);
+			if($r->state==='queued' && $r->event!=='otp'){self::form('cancel','log',['id'=>$r->id]);self::button('لغو ارسال زمان‌بندی‌شده');}
+			if(!$r->receipt && in_array($r->state,['failed','rejected'],true)&&!in_array($r->event,['otp','test'],true)){self::form('retry','log',['id'=>$r->id]);self::button('تلاش مجدد');}if($r->receipt){self::form('status','log',['id'=>$r->id]);self::button('استعلام وضعیت');}echo '</section>';}self::pager($page,$rows);
 	}
 	private static function pager($page,$rows): void {foreach([$page-1=>'قبلی',$page+1=>'بعدی'] as $n=>$label){if($n>0 && ($n<$page||count($rows)>20)){echo '<a class="button" href="'.esc_url(add_query_arg('pg',$n)).'">'.esc_html($label).'</a>';}}}
 	private static function settings($tab): void {
