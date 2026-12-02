@@ -16,10 +16,13 @@
   }
   function changed(){dirty=true;store.value=JSON.stringify(model);root.querySelector('[role=status]').textContent='تغییرات ذخیره نشده';preview();}
   async function renderPreview(n){
-    const data=new FormData(form);data.set('op','preview');data.set('schema',JSON.stringify(model));
+    const data=new URLSearchParams({action:'qb_forms',op:'preview',schema:JSON.stringify(model),
+      id:form.elements.namedItem('id').value,_wpnonce:form.elements.namedItem('_wpnonce').value});
     try{const response=await fetch(form.getAttribute("action"),{method:'POST',body:data});const html=await response.text();
       if(n!==sequence)return;const box=root.querySelector('.qb-live');
-      if(response.ok){box.innerHTML=html;box.dispatchEvent(new Event('qb-preview',{bubbles:true}));}else box.textContent='تنظیمات ناقص است. فیلدها و شرط‌ها را بررسی کنید.';
+      if(response.ok){box.innerHTML=html;
+        for(const input of box.querySelectorAll('input,textarea,select')) input.setAttribute('form','qb-preview-only');
+        box.dispatchEvent(new Event('qb-preview',{bubbles:true}));}else box.textContent='تنظیمات ناقص است. فیلدها و شرط‌ها را بررسی کنید.';
     }catch{if(n===sequence)root.querySelector('.qb-live').textContent='پیش‌نمایش در دسترس نیست.';}
   }
   function preview(){clearTimeout(timer);const n=++sequence;timer=setTimeout(()=>renderPreview(n),400);}

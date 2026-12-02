@@ -56,7 +56,8 @@ final class FormRequests {
 					if($upload['error']===UPLOAD_ERR_NO_FILE){continue;}
 					try{
 					if(count($files[$key]??[])>=$f['files'] || !MobileAuth::allow('private_upload',(string)$r->owner,30,3600)){FormSchema::fail('تعداد فایل یا دفعات ارسال بیش از حد مجاز است.');}
-					[$name,$mime,$bytes,$tmp]=CaseDocuments::validate($upload,implode(',',$f['formats']));
+					try{[$name,$mime,$bytes,$tmp]=CaseDocuments::validate($upload,implode(',',$f['formats']));}
+					catch(\RuntimeException $scanner){$uploadErrors[$key]=$scanner->getMessage();break;}
 					$total=Cases::rows('SELECT COALESCE(SUM(bytes),0) n FROM %i WHERE request_id=%d',Cases::table('form_files'),$r->id)[0]->n;
 					if($bytes>$f['mb']*MB_IN_BYTES || $bytes+$total>(int)apply_filters('qb_private_case_limit',64*MB_IN_BYTES)){FormSchema::fail('حجم فایل بیش از حد مجاز است.');}
 					$store=PrivateStorage::backend();$blob=$store->put($tmp);$blobs[]=[$store,$blob];
