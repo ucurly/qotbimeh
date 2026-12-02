@@ -73,7 +73,7 @@
 .case-metric svg{width:24px;height:24px;color:var(--accent)}.case-metric p{margin:0}.case-profile{margin-block-start:1.5rem}.case-profile summary{cursor:pointer;min-height:44px}
 .case-version{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-block:.5rem}
 
-body.corporate{min-block-size:100vh;min-block-size:100dvh;display:flex;flex-direction:column;padding-inline:max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-right))}
+body.corporate{min-block-size:100vh;min-block-size:100dvh;display:flex;flex-direction:column;padding-inline:max(0px,env(safe-area-inset-right)) max(0px,env(safe-area-inset-left))}
 body.corporate>main.canvas{flex:1 0 auto}.corporate .canvas:has(.identity-panel):not(:has(.case-summary)){display:grid;align-content:center}
 .corporate .identity-panel{margin-block:clamp(1rem,4vh,3rem)}.corporate .endnote{margin-block-start:var(--space-3)}
 .corporate :is(input,textarea,select,button,a,summary){scroll-margin-block:1rem calc(6rem + env(safe-area-inset-bottom))}

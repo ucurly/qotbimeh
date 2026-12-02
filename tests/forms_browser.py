@@ -79,6 +79,10 @@ def exercise(customer, admin, manager, cli, route, capture, out):
     customer.locator("[value=submit]").click()
     case = customer.url
     assert customer.locator("#answers").is_visible()
+    download_url = customer.locator("#documents .case-version a").first.get_attribute("href")
+    private = customer.request.get(download_url)
+    assert private.status==200 and private.body()==b"%PDF-1.4\n%%EOF\n"
+    assert "no-store" in private.headers["cache-control"]
     replay = customer.request.post(draft,form={**payload,"intent":"submit"})
     assert replay.status == 200 and "ref=" in replay.url
     manager.goto(case)
