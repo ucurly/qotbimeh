@@ -8,6 +8,7 @@ final class PersianDate {
 	}
 	private static function formatter(string $zone,string $pattern): \IntlDateFormatter {
 		if (!class_exists('IntlDateFormatter')) {throw new \RuntimeException('افزونه intl برای تقویم فارسی لازم است.');}
+		if (preg_match('/^[+-]\d{2}:\d{2}$/D', $zone)) { $zone = 'GMT' . $zone; }
 		$f=new \IntlDateFormatter('fa_IR@calendar=persian',-1,-1,$zone,\IntlDateFormatter::TRADITIONAL,$pattern);
 		$f->setLenient(false); return $f;
 	}
