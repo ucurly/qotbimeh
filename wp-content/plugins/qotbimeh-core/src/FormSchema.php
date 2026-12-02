@@ -52,7 +52,10 @@ final class FormSchema {
 				$field['formats']=array_values(array_intersect(array_keys(CaseDocuments::TYPES),(array)($f['formats']??array_keys(CaseDocuments::TYPES))));
 				$field['files']=(int)($f['files']??1);$field['mb']=(int)($f['mb']??4);
 				if($type==='file' && (!$field['formats'] || $field['files']<1 || $field['files']>4 || $field['mb']<1 || $field['mb']>8)){self::fail('محدوده فایل معتبر نیست.');}
-				if($field['default']!==''){self::value($field,$field['default']);}
+				if($field['default']!==''){
+					if(in_array($type,['file','range','profile','info','heading','multi','checks'],true)){self::fail('این نوع فیلد مقدار پیش‌فرض ندارد.');}
+					self::value($field,$field['default']);
+				}
 				$prior[$id]=$field;$step['fields'][]=$field;
 			}$result['steps'][]=$step;
 		}if($publish && !$prior){self::fail('فرم خالی قابل انتشار نیست.');}return $result;

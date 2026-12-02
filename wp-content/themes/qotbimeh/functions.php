@@ -127,3 +127,12 @@ function public_date($post=null): string {
 	$date=get_the_date('Y-m-d',$post);
 	return class_exists('Qotbimeh\Core\PersianDate')?\Qotbimeh\Core\PersianDate::date($date):get_the_date('',$post);
 }
+
+/** Support a rolling theme upgrade on the previous operational core. */
+function display_day($iso): string {
+	return class_exists(\Qotbimeh\Core\PersianDate::class) ? \Qotbimeh\Core\PersianDate::date($iso) : (string)$iso;
+}
+function display_instant($utc): string {
+	if (!$utc) { return '—'; }
+	return class_exists(\Qotbimeh\Core\PersianDate::class) ? \Qotbimeh\Core\PersianDate::stamp($utc) : wp_date('Y-m-d H:i', strtotime($utc.' UTC'));
+}
