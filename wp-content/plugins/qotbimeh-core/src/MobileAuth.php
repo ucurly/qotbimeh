@@ -87,6 +87,7 @@ final class MobileAuth {
 					$wpdb->query( 'ROLLBACK' ); clean_user_cache( $id ); return $error;
 				}
 				Access::audit( 'registration', $id );
+				do_action('qb_registration_complete',$id);
 			}
 			$user = get_userdata( $id );
 			return Access::customer( $user ) && ! Access::suspended( $id ) ? $user : $error;

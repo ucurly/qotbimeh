@@ -1,0 +1,173 @@
+<?php
+namespace Qotbimeh\Core;
+
+final class ChannelAdmin {
+	public const TABS=['sms'=>'سرویس‌های پیامک','templates'=>'الگوهای پیام','log'=>'تاریخچه ارسال','overview'=>'وضعیت سامانه','rules'=>'قواعد اعلان','email'=>'ایمیل'];
+	public static function boot(): void {
+		add_action('admin_menu',static function(){add_submenu_page('qb-operations','مرکز اعلان','مرکز اعلان','manage_options','qb-channels',[self::class,'screen']);});
+		add_action('admin_enqueue_scripts',static function(){if(($_GET['page']??'')==='qb-channels'){
+			$url=plugins_url('assets/',dirname(__DIR__).'/qotbimeh-core.php');
+			wp_enqueue_style('qb-notices',$url.'notices.css',[],'0.6');wp_enqueue_script('qb-notices',$url.'notices.js',[],'0.6',true);
+		}});
+		add_action('admin_post_qb_channels',[self::class,'post']);
+	}
+	private static function url($tab,$extra=[]): string {return add_query_arg(['page'=>'qb-channels','tab'=>$tab]+$extra,admin_url('admin.php'));}
+	private static function form($op,$tab,$extra=[]): void {
+		echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('qb_channels');
+		foreach(['action'=>'qb_channels','op'=>$op,'tab'=>$tab]+$extra as $n=>$v){echo '<input type="hidden" name="'.esc_attr($n).'" value="'.esc_attr($v).'">';}
+	}
+	private static function field($name,$label,$value='',$type='text'): void {
+		echo '<label>'.esc_html($label).' <input name="'.esc_attr($name).'" type="'.esc_attr($type).'" value="'.esc_attr((string)$value).'"'.($type==='password'?' autocomplete="new-password"':'').'></label>';
+	}
+	private static function select($name,$label,$options,$value=''): void {
+		echo '<label>'.esc_html($label).' <select name="'.esc_attr($name).'">';
+		foreach($options as $k=>$v){echo '<option value="'.esc_attr($k).'" '.selected($k,$value,false).'>'.esc_html($v).'</option>';}echo '</select></label>';
+	}
+	private static function button($label,$end=true): void {echo '<button class="button button-primary">'.esc_html($label).'</button>'.($end?'</form>':'');}
+	private static function filters($input): array {
+		$f=[];foreach(['q','from','to','owner','min','max','provider','purpose','state','pg','sandbox'] as $k){$f[$k]=is_string($input[$k]??null)?sanitize_text_field(wp_unslash($input[$k])):'';}return $f;
+	}
+	public static function post(): void {
+		Channels::admin();check_admin_referer('qb_channels');$op=Portal::input('op');$p=Portal::input('provider');$event=Portal::input('event');$tab=Portal::input('tab');
+		Cases::allowed(isset(self::TABS[$tab]));$notice='ذخیره شد.';$extra=[];
+		try{
+			switch($op){
+				case 'config':
+					Channels::save($p,Portal::input('secret'),Portal::input('account'),Portal::input('sender'),Portal::input('enabled')==='1');$extra=['provider'=>$p];break;
+				case 'probe':
+					Channels::provider($p);$c=Channels::config((int)get_option('qb_last_'.$p));$extra=['provider'=>$p];
+					if(isset(SmsAdapters::NAMES[$p])){$balance=SmsAdapters::run($p,'balance',$c);$notice='پاسخ سرویس دریافت شد. اعتبار گزارش‌شده: '.$balance;}
+					
+					else{throw new \InvalidArgumentException('آزمون مستقل بدون تراکنش در مستندات تأیید نشده است.');}
+					update_option('qb_probe_'.$p,['id'=>$c['id'],'at'=>Cases::now()],false);Access::audit('provider_probe');break;
+				case 'default':
+					Cases::allowed(Channels::active($p));update_option('qb_default_sms',$p,false);Access::audit('default_sms');break;
+				case 'template':
+					$maps=[];foreach(SmsAdapters::NAMES as $provider=>$_){
+						$m=wp_unslash($_POST['map'][$provider]??[]);if(empty($m['enabled'])){continue;}
+						$vars=[];foreach((array)($m['names']??[]) as $var=>$name){$name=trim($name);if($name!==''){$vars[$name]=$var;}}
+						if($provider==='melli'){ksort($vars,SORT_NATURAL);}
+						$maps[$provider]=['vars'=>$vars]+$m;
+					}
+					MessageTemplates::save($event,['title'=>Portal::input('title'),'description'=>Portal::input('description'),'body'=>Portal::input('body'),'provider'=>$p,'fallback'=>Portal::input('fallback'),'maps'=>$maps,'email'=>Portal::input('email'),'required'=>$_POST['required']??[],'retries'=>Portal::input('retries')],Portal::input('publish')==='1');
+					$extra=['event'=>$event];break;
+				case 'deactivate':
+					MessageTemplates::base($event);update_option('qb_template_'.$event,0,false);Access::audit('message_deactivated');$extra=['event'=>$event];break;
+				case 'otp':
+					Cases::allowed((new MessageOtp())->configured());update_option('qb_otp_provider','qb-pattern',false);Access::audit('otp_provider_selected');break;
+				case 'pattern_api':
+					$version=absint(Portal::input('version'));$d=MessageTemplates::load($version);$map=$d['maps'][$p]??null;Cases::allowed($map && $map['mode']==='pattern');
+					$c=Channels::config(Channels::active($p));$action=Portal::input('operation');Cases::allowed(in_array($action,['create_template','template','templates'],true));
+					$vars=[];$body=$d['body'];foreach($map['vars'] as $name=>$key){$vars[$name]=MessageTemplates::VARIABLES[$key][0];$body=str_replace('{{'.$key.'}}',$p==='ippanel'?'%'.$name.'%':'#'.$name.'#',$body);}
+					$result=SmsAdapters::run($p,$action,$c,['pattern'=>$map['pattern'],'vars'=>$vars,'title'=>$d['title'],'body'=>$body,'type'=>absint(Portal::input('pattern_type'))]);
+					$notice='پاسخ سرویس: '.substr(is_array($result)?implode('، ',array_filter($result,'is_scalar')):(string)$result,0,350);Access::audit('pattern_api');$extra=['event'=>$event];break;
+				case 'status':
+					$id=absint(Portal::input('id'));$row=Cases::rows('SELECT * FROM %i WHERE id=%d',Cases::table('dispatch'),$id)[0]??null;Cases::allowed($row && $row->receipt && $row->connection);
+					$code=SmsAdapters::run($row->provider,'status',Channels::config($row->connection),['id'=>$row->receipt]);
+					$notice='کد وضعیت گزارش‌شده: '.$code;
+					if($row->provider==='kavenegar' && (string)$code==='10'){Cases::update('dispatch',['state'=>'delivered','updated'=>Cases::now()],['id'=>$id]);}Access::audit('sms_status');break;
+				case 'settings':
+					$email=Portal::input('from');Cases::allowed(!$email || is_email($email));update_option('qb_email_sender',$email,false);
+					update_option('qb_delivery_days',max(7,min(365,absint(Portal::input('days')))),false);Access::audit('notification_settings');break;
+				case 'test':
+					Cases::allowed(MobileAuth::allow('channel_test','global',5,3600));
+					if($p==='wp_mail'){
+						$to=Portal::input('recipient');$from=get_option('qb_email_sender');Cases::allowed(is_email($from)&&is_email($to));
+						if(!wp_mail($to,'آزمون قطبیمه','این یک پیام آزمایشی است.',['From: '.$from])){throw new \RuntimeException('unknown');}
+					}else{
+						Channels::provider($p);$to=MobileAuth::normalize(Portal::input('recipient'));Cases::allowed($to);
+						$c=Channels::config(Channels::active($p));Cases::allowed($c['sender']);
+						SmsAdapters::run($p,'normal',$c,['mobile'=>$to,'body'=>'این یک پیام آزمایشی قطبیمه است.','ref'=>wp_generate_uuid4()]);
+					}
+					$notice='درخواست آزمایشی پذیرفته شد. تحویل به گیرنده هنوز تأیید نشده است.';Access::audit('notification_test');break;
+				case 'retry':
+					global $wpdb;
+					$ok=$wpdb->query($wpdb->prepare("UPDATE %i SET state='queued',due=UTC_TIMESTAMP() WHERE id=%d AND state IN ('failed','rejected') AND event<>'otp' AND attempts<5",Cases::table('dispatch'),absint(Portal::input('id'))));Cases::allowed($ok===1);Access::audit('notification_retry');break;
+				case 'export': self::export();
+				default:Cases::allowed(false);
+			}
+		}catch(\DomainException $e){wp_die('دسترسی یا وضعیت عملیات مجاز نیست.','',['response'=>403]);}
+		catch(\Throwable $e){$notice=$e instanceof \InvalidArgumentException?$e->getMessage():'درخواست تأیید نشد. تنظیمات و وضعیت سرویس را بررسی کنید.';Access::audit('channel_action_failed',0,'failed');}
+		set_transient('qb_channel_notice_'.get_current_user_id(),$notice,90);wp_safe_redirect(self::url($tab,$extra),303);exit;
+	}
+	public static function screen(): void {
+		Channels::admin();$tab=sanitize_key($_GET['tab']??'overview');Cases::allowed(isset(self::TABS[$tab]));
+		echo '<div class="wrap qb-channel-admin" dir="rtl"><h1>'.esc_html(self::TABS[$tab]).'</h1><nav>';
+		foreach(self::TABS as $k=>$label){echo '<a class="button '.($k===$tab?'button-primary':'').'" href="'.esc_url(self::url($k)).'">'.esc_html($label).'</a> ';}echo '</nav>';
+		$key='qb_channel_notice_'.get_current_user_id();if($n=get_transient($key)){echo '<p class="notice notice-info" role="status">'.esc_html($n).'</p>';delete_transient($key);}
+		try{if($tab==='sms'){self::providers($tab);}elseif($tab==='templates'){self::templates();}elseif($tab==='log'){self::log();}else{self::settings($tab);}}
+		catch(\Throwable $e){echo '<p role="alert">داده یا فیلتر معتبر نیست.</p>';}echo '</div>';
+	}
+	private static function providers($tab): void {
+		$names=SmsAdapters::NAMES;
+		foreach($names as $p=>$label){
+			$id=(int)get_option('qb_last_'.$p);$row=$id?(Cases::rows('SELECT account,sender FROM %i WHERE id=%d',Cases::table('connections'),$id)[0]??null):null;
+			$active=Channels::active($p);echo '<section><h2>'.esc_html($label).'</h2><p>'.esc_html(!$row?'تنظیم نشده':($active?'فعال':'غیرفعال')).'</p>';
+			echo '<details '.(($_GET['provider']??'')===$p?'open':'').'><summary>تنظیم اتصال</summary>';
+			self::form('config',$tab,['provider'=>$p]);
+			if($p==='melli'){self::field('account','نام کاربری',$row->account??'');}
+			self::field('secret',$row?'کلید جدید (خالی برای حفظ مقدار ذخیره‌شده)':'کلید یا رمز پذیرنده','','password');
+			if($tab==='sms'){self::field('sender','خط ارسال',$row->sender??'');}
+			
+			self::select('enabled','وضعیت',[0=>'غیرفعال',1=>'فعال'],(int)(bool)$active);self::button('ذخیره اتصال');echo '</details>';
+			if($id){self::form('probe',$tab,['provider'=>$p]);self::button('آزمون اتصال');}
+			
+			if($active){if(get_option('qb_default_sms')===$p){echo '<p>سرویس پیش‌فرض</p>';}else{self::form('default',$tab,['provider'=>$p]);self::button('انتخاب به عنوان پیش‌فرض');}}
+			echo '<p>ارسال عادی، الگوی ورود، استعلام وضعیت و اعتبار</p>';
+			$probe=get_option('qb_probe_'.$p,[]);if($id && (int)($probe['id']??0)===$id){echo '<p>آخرین اتصال تأییدشده '.esc_html(PersianDate::stamp($probe['at'])).'</p>';}
+			if($active){self::form('test',$tab,['provider'=>$p]);self::field('recipient','شماره مقصد آزمایشی','','tel');self::button('ارسال یک پیامک آزمایشی');}
+			echo '</section>';
+		}
+	}
+	private static function templates(): void {
+		$event=sanitize_key($_GET['event']??'otp');$base=MessageTemplates::base($event);
+		echo '<nav>';foreach(MessageTemplates::EVENTS as $k=>$spec){echo '<a href="'.esc_url(self::url('templates',['event'=>$k])).'">'.esc_html($spec[0]).'</a> ';}echo '</nav>';
+		$id=(int)get_option('qb_template_draft_'.$event);$d=$id?MessageTemplates::load($id):$base;$allowed=array_merge($base['required'],$base['optional']);
+		echo '<section><h2>'.esc_html($base['title']).'</h2><p>نمونه داخلی؛ کد الگوی تأییدشده را از پنل ارائه‌دهنده بگیرید.</p>';
+		self::form('template','templates',['event'=>$event]);self::field('title','عنوان',$d['title']);self::field('description','توضیح',$d['description']);
+		echo '<label>متن پیام<textarea rows="4" name="body">'.esc_textarea($d['body']).'</textarea></label>';
+		foreach($allowed as $var){[$label,$source,$example]=MessageTemplates::VARIABLES[$var];
+			echo '<p><button type="button" class="button" data-variable="'.esc_attr($var).'">'.esc_html($label).'</button> '.esc_html($source.' · '.$example).' <label><input type="checkbox" name="required[]" value="'.esc_attr($var).'" '.checked(in_array($var,$d['required'],true),true,false).'> ضروری</label></p>';}
+		echo '<p aria-live="polite" data-preview="'.esc_attr(wp_json_encode(array_map(fn($v)=>$v[2],MessageTemplates::VARIABLES))).'">'.esc_html(MessageTemplates::render($d['body'],array_map(fn($v)=>$v[2],MessageTemplates::VARIABLES))).'</p>';
+		if($event!=='otp'){self::select('email','ارسال ایمیل',[0=>'غیرفعال',1=>'فعال'],!empty($d['email']));}
+		self::select('provider','سرویس اصلی',[''=>'انتخاب کنید']+SmsAdapters::NAMES,$d['provider']?:get_option('qb_default_sms',''));
+		if($event!=='otp'){self::select('fallback','جایگزین اختیاری',[''=>'غیرفعال']+SmsAdapters::NAMES,$d['fallback']);self::select('retries','تکرار پس از محدودیت نرخ',[0,1,2],$d['retries']);}
+		foreach(SmsAdapters::NAMES as $p=>$label){$map=$d['maps'][$p]??[];$prefix='map['.$p.']';echo '<details><summary>'.esc_html($label).'</summary>';
+			self::select($prefix.'[enabled]','نگاشت',[0=>'غیرفعال',1=>'فعال'],(int)(bool)$map);
+			self::select($prefix.'[mode]','روش ارسال',['pattern'=>'الگو']+($event==='otp'?[]:['normal'=>'متن معمولی']),$map['mode']??'pattern');
+			self::field($prefix.'[pattern]','کد الگو',$map['pattern']??'');self::field($prefix.'[sender]','خط اختصاصی الگو',$map['sender']??'');
+			self::select($prefix.'[approved]','وضعیت تأیید',[0=>'در انتظار تأیید',1=>'تأییدشده در پنل ارائه‌دهنده'],(int)($map['approved']??0));
+			foreach($allowed as $var){self::field($prefix.'[names]['.$var.']','نام جایگزین '.$var.($p==='melli'?' (arg1، arg2، …)':''),array_search($var,$map['vars']??[],true)?:'');}echo '</details>';
+		}
+		echo '<button class="button" name="publish" value="0">ذخیره پیش‌نویس</button> <button class="button button-primary" name="publish" value="1">انتشار نسخه</button></form>';
+		self::form('deactivate','templates',['event'=>$event]);self::button('غیرفعال‌سازی ارسال');
+		if($event==='otp' && (new MessageOtp())->configured()){self::form('otp','templates');self::button('استفاده برای ورود مشتری');}
+		echo '</section><section><h2>نسخه‌ها</h2>';
+		foreach(Cases::rows('SELECT id,created,definition FROM %i WHERE event=%s ORDER BY id DESC LIMIT 20',Cases::table('templates'),$event) as $v){$old=json_decode($v->definition,true);echo '<details><summary>'.esc_html('#'.$v->id.' · '.PersianDate::stamp($v->created).((int)get_option('qb_template_'.$event)===(int)$v->id?' · فعال':'')).'</summary><p>'.esc_html($old['body']).'</p></details>';}
+		foreach($d['maps'] as $p=>$m){if($m['mode']!=='pattern'||!in_array($p,['ippanel','smsir','ghasedak'],true)){continue;}self::form('pattern_api','templates',['event'=>$event,'version'=>$id,'provider'=>$p]);$ops=['create_template'=>'ثبت الگو برای بررسی','template'=>'استعلام الگو','templates'=>'فهرست شناسه‌ها'];self::select('operation',SmsAdapters::NAMES[$p],$p==='smsir'?$ops:($p==='ippanel'?['create_template'=>$ops['create_template']]:['template'=>$ops['template']]));if($p==='smsir'){self::select('pattern_type','نوع الگو طبق قرارداد ارائه‌دهنده',[1=>1,2=>2,3=>3,100=>100]);}self::button('ارسال به سرویس');}echo '</section>';
+	}
+	private static function log(): void {
+		$page=max(1,absint($_GET['pg']??1));
+		$rows=Cases::rows('SELECT id,event,provider,state,attempts,receipt,error,updated,version FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('dispatch'),20*($page-1));
+		if(!$rows){echo '<p>تلاش ارسالی ثبت نشده است.</p>';}
+		foreach(array_slice($rows,0,20) as $r){echo '<section><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]).'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',$r->state,'نسخه '.$r->version,'تلاش '.$r->attempts,$r->receipt,$r->error,PersianDate::stamp($r->updated)])).'</p>';
+			if(in_array($r->state,['failed','rejected'],true)&&$r->event!=='otp'){self::form('retry','log',['id'=>$r->id]);self::button('تلاش مجدد');}if($r->receipt){self::form('status','log',['id'=>$r->id]);self::button('استعلام وضعیت');}echo '</section>';}self::pager($page,$rows);
+	}
+	private static function pager($page,$rows): void {foreach([$page-1=>'قبلی',$page+1=>'بعدی'] as $n=>$label){if($n>0 && ($n<$page||count($rows)>20)){echo '<a class="button" href="'.esc_url(add_query_arg('pg',$n)).'">'.esc_html($label).'</a>';}}}
+	private static function settings($tab): void {
+		if($tab==='email'){
+			echo '<section><h2>ارسال از طریق وردپرس</h2>';self::form('settings','email');self::field('from','ایمیل فرستنده',get_option('qb_email_sender',''),'email');self::field('days','نگهداری تاریخچه (۷ تا ۳۶۵ روز)',get_option('qb_delivery_days',90),'number');self::button('ذخیره تنظیمات');echo '</section>';
+			echo '<section>';self::form('test','email',['provider'=>'wp_mail']);self::field('recipient','ایمیل مقصد آزمایشی','','email');self::button('ارسال ایمیل آزمایشی');echo '</section>';return;
+		}
+		if($tab==='rules'){
+			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p></section>';}return;
+		}
+		echo '<section><h2>ورود با پیامک</h2><p>'.esc_html(Delivery::ready()?'سرویس انتخاب‌شده پیکربندی شده است.':'سرویس ارسال کد ورود آماده نیست.').'</p><a class="button" href="'.esc_url(self::url('templates',['event'=>'otp'])).'">تنظیم مسیر ورود</a></section>';
+		$t=(int)get_option('qb_last_worker');echo '<section><h2>پردازش صف</h2><p>'.esc_html($t?PersianDate::stamp(gmdate('Y-m-d H:i:s',$t)):'در انتظار نخستین اجرا').'</p>'.(time()-$t>300?'زمان‌بندی وردپرس را بررسی کنید.':'').'</section>';
+		foreach(self::counts() as $r){echo '<p>'.esc_html($r->channel.' · '.$r->state.' · '.$r->n).'</p>';}self::form('export','overview');self::button('خروجی آماری CSV');
+	}
+	private static function counts(): array {return Cases::rows('SELECT channel,state,COUNT(*) n FROM %i GROUP BY channel,state',Cases::table('dispatch'));}
+	private static function export(): void {
+		Channels::admin();nocache_headers();header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="notifications.csv"');$out=fopen('php://output','wb');fputcsv($out,['channel','state','count']);foreach(self::counts() as $r){fputcsv($out,[Workspace::csvCell($r->channel),Workspace::csvCell($r->state),(int)$r->n]);}Access::audit('notification_export');exit;
+	}
+}

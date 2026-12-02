@@ -39,6 +39,7 @@ get_header();
 <label>نام<input name="first_name" autocomplete="given-name" maxlength="60" value="<?php echo esc_attr($user->first_name); ?>" required></label>
 <label>نام خانوادگی<input name="last_name" autocomplete="family-name" maxlength="60" value="<?php echo esc_attr($user->last_name); ?>" required></label>
 <label>ایمیل (اختیاری)<input type="email" dir="ltr" name="email" autocomplete="email" value="<?php echo esc_attr($user->user_email); ?>"></label>
+<?php foreach(['sms'=>'پیامک','email'=>'ایمیل'] as $channel=>$label): ?><label><input type="checkbox" name="notify_<?php echo esc_attr($channel);?>" value="1" <?php checked('1',get_user_meta($user->ID,'_qb_channel_'.$channel,true));?>> اطلاع‌رسانی پرونده با <?php echo esc_html($label);?></label><?php endforeach;?>
 <label><input type="checkbox" name="reminders" value="1" <?php checked('1',get_user_meta($user->ID,'_qb_reminders',true)); ?>> یادآوری تمدید در آینده</label>
 <button class="btn primary">ذخیره اطلاعات</button>
 <?php endif; ?></form>

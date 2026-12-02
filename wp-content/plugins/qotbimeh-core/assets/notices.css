@@ -1,0 +1,9 @@
+@font-face{font-family:QBAdmin;src:url("../../../themes/qotbimeh/assets/fonts/Vazirmatn.woff2") format("woff2");font-display:swap}
+.qb-channel-admin{--paper:#fff;--ink:#172e31;--line:#c3d1d1;font:15px/1.8 QBAdmin,sans-serif;color:var(--ink);max-inline-size:65rem;margin-inline:auto;padding:1rem}
+.qb-channel-admin :is(section,nav,details){box-sizing:border-box;background:var(--paper);border:1px solid var(--line);border-radius:1rem;padding:1rem;margin-block:1rem;overflow-wrap:anywhere}
+.qb-channel-admin nav{display:flex;gap:.5rem;flex-wrap:wrap}
+.qb-channel-admin :is(h1,h2,summary){color:inherit}.qb-channel-admin summary{cursor:pointer;font-weight:600}
+.qb-channel-admin form{display:flex;flex-wrap:wrap;gap:.8rem;align-items:end;margin-block:.6rem}
+.qb-channel-admin label{display:grid;max-width:100%;gap:.25rem}.qb-channel-admin textarea{width:min(32rem,100%)}.qb-channel-admin form>details,.qb-channel-admin [data-preview]{width:100%}
+.qb-channel-admin :is(input,textarea,select){max-width:100%;font:inherit}.qb-channel-admin .button{min-height:44px;align-content:center;border-radius:.65rem;white-space:normal}.qb-channel-admin a{color:#165c71}
+@media(prefers-color-scheme:dark){.qb-channel-admin{--paper:#172a2c;--ink:#e7f2ef;--line:#466264;background:#132123;border-radius:1rem}.qb-channel-admin a{color:#81d1dd}.qb-channel-admin .button-primary{color:white}}

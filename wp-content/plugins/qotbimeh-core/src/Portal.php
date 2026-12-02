@@ -140,6 +140,7 @@ final class Portal {
 			$result = wp_update_user( array( 'ID' => $id, 'first_name' => $first, 'last_name' => $last, 'user_email' => $email ) );
 			if ( is_wp_error( $result ) ) { self::$notice = 'ذخیره اطلاعات امکان‌پذیر نیست.'; return; }
 			update_user_meta( $id, '_qb_reminders', '1' === self::input( 'reminders' ) ? '1' : '0' );
+			foreach(['sms','email'] as $channel){update_user_meta($id,'_qb_channel_'.$channel,self::input('notify_'.$channel)==='1'?'1':'0');}
 			Access::audit( 'profile_updated', $id );
 			if (!empty($_COOKIE['qb_intake_service'])) { self::go('account'); }
 			wp_safe_redirect( add_query_arg( 'saved', '1', self::url( 'account' ) ), 303 ); exit;
