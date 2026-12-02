@@ -59,6 +59,12 @@ def exercise(customer, admin, manager, cli, route, capture, out):
             if (customer.locator("body").get_attribute("data-theme")=="dark") != (theme=="dark"):
                 customer.locator(".theme").click()
             assert customer.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            action=customer.locator(".request-form button[value=next]")
+            action.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+            assert action.evaluate("""e=>{const r=e.getBoundingClientRect();
+                return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}""")
+            assert customer.locator("footer.endnote").evaluate("e=>getComputedStyle(e).position!=='fixed'")
+    customer.evaluate("scrollTo(0,0)")
     capture(customer,"forms-steps")
     customer.locator(".calendar-key").click()
     assert customer.locator("dialog[open]").count()

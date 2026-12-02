@@ -40,7 +40,7 @@ final class FormRequests {
 						$input=is_array($input)?array_intersect_key($input,['start'=>true,'end'=>true]):[];
 						$input=array_filter($input,'is_string');
 					}elseif(in_array($f['type'],FormSchema::MULTI,true)){
-						$input=is_array($input)?array_values(array_intersect(array_filter($input,'is_string'),array_keys($f['options']))):[];
+						$input=is_array($input)?array_values(array_slice(array_filter($input,'is_string'),0,61)):[];
 					}elseif(!is_string($input)){$input='';}
 					$raw[$f['id']]=$input;}}
 			}}
@@ -69,7 +69,13 @@ final class FormRequests {
 			$eval=FormSchema::evaluate($schema,$raw,self::fileNames($files),$check);
 			$eval['errors']=$uploadErrors+$eval['errors'];
 			foreach($files as $key=>$rows){if(!isset($eval['active'][$key])){Cases::update('form_files',['discarded'=>1],['request_id'=>$r->id,'field_id'=>$key]);}}
-			$allowed=array_intersect_key($raw,$eval['active']);foreach($eval['active'] as $k=>$f){if(in_array($f['type'],['profile','file','info','heading'],true)){unset($allowed[$k]);}}
+			$allowed=array_intersect_key($raw,$eval['active']);
+			foreach($eval['active'] as $k=>$f){
+				if(in_array($f['type'],['profile','file','info','heading'],true)){unset($allowed[$k]);}
+				elseif(isset($allowed[$k]) && in_array($f['type'],FormSchema::MULTI,true)){
+					$allowed[$k]=array_values(array_intersect((array)$allowed[$k],array_keys($f['options'])));
+				}
+			}
 			if(strlen(Forms::json($allowed))>128000){FormSchema::fail('حجم پاسخ‌ها بیش از حد مجاز است.');}
 			$steps=$eval['steps'];$position=array_search($idx,$steps,true);$state='draft';
 			if($op==='prev' && $r->state!=='review'){$idx=$steps[max(0,(int)$position-1)]??0;}
