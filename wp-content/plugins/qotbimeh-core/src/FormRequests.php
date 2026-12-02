@@ -35,7 +35,14 @@ final class FormRequests {
 			$schema=json_decode($v->schema_json,true);$old=json_decode($r->answers,true);$idx=(int)$r->step;
 			$raw=$old;$displayed=[];
 			foreach($schema['steps'] as $i=>$s){foreach($s['fields'] as $f){
-				if($schema['mode']==='single'||$i===$idx){$displayed[$f['id']]=true;if($r->state!=='review'){$raw[$f['id']]=$incoming[$f['id']]??'';}}
+				if($schema['mode']==='single'||$i===$idx){$displayed[$f['id']]=true;if($r->state!=='review'){$input=$incoming[$f['id']]??'';
+					if($f['type']==='range'){
+						$input=is_array($input)?array_intersect_key($input,['start'=>true,'end'=>true]):[];
+						$input=array_filter($input,'is_string');
+					}elseif(in_array($f['type'],FormSchema::MULTI,true)){
+						$input=is_array($input)?array_values(array_intersect(array_filter($input,'is_string'),array_keys($f['options']))):[];
+					}elseif(!is_string($input)){$input='';}
+					$raw[$f['id']]=$input;}}
 			}}
 			$files=self::files($r->id);$eval=FormSchema::evaluate($schema,$raw,self::fileNames($files));
 			foreach($uploads as $key=>$list){
@@ -78,7 +85,7 @@ final class FormRequests {
 			if($eval['errors']){FormSchema::fail('پاسخ‌ها نیاز به بازبینی دارند.');}
 			foreach($files as $field=>$rows){$f=$eval['active'][$field]??null;Cases::allowed($f && $f['type']==='file');
 				foreach($rows as $file){
-					$doc=Cases::insert('documents',['case_id'=>$case->id,'title'=>$f['label'],'instructions'=>$f['description'],'required'=>(int)$f['required'],'formats'=>implode(',',$f['formats']),'visibility'=>'request','state'=>'submitted','revision'=>1,'reason'=>'']);
+					$doc=Cases::insert('documents',['case_id'=>$case->id,'title'=>$f['label'],'instructions'=>$f['description'],'required'=>(int)$f['required'],'formats'=>implode(',',$f['formats']),'file_limit'=>$f['mb']*MB_IN_BYTES,'visibility'=>'request','state'=>'submitted','revision'=>1,'reason'=>'']);
 					Cases::insert('versions',['document'=>$doc,'revision'=>1,'storage_key'=>$file->storage_key,'filename'=>$file->filename,'mime'=>$file->mime,'bytes'=>$file->bytes,'state'=>'submitted','reason'=>'','actor'=>$locked->owner,'created'=>Cases::now()]);
 					Cases::write($GLOBALS['wpdb']->delete(Cases::table('form_files'),['id'=>$file->id]));
 				}
@@ -92,7 +99,8 @@ final class FormRequests {
 	public static function display($field,$value): string {
 		if($field['type']==='date'){return PersianDate::date($value);}
 		if($field['type']==='range'){return PersianDate::date($value['start']).' — '.PersianDate::date($value['end']);}
-		return implode('، ',array_map(static fn($v)=>$field['options'][$v]??(['yes'=>'بله','no'=>'خیر'][$v]??$v),(array)$value));
+		$labels=in_array($field['type'],['boolean','check'],true)?['yes'=>'بله','no'=>'خیر']:$field['options'];
+		return implode('، ',array_map(static fn($v)=>$labels[$v]??$v,(array)$value));
 	}
 	public static function viewData($case): array {
 		$r=self::submission($case);if(!$r){return [];}
@@ -109,7 +117,7 @@ final class FormRequests {
 			$field=Portal::input('field');$f=$data['fields'][$field]??null;
 			Cases::allowed($f && isset($data['original'][$field]) && !in_array($f['type'],['file','profile','info','heading'],true));
 			if($op==='correct_request'){
-				Cases::allowed(Cases::staff());foreach($data['rows'] as $row){Cases::allowed($row->field_id!==$field || $row->state==='approved');}
+				Cases::allowed(Cases::staff());foreach($data['rows'] as $row){Cases::allowed($row->state==='approved');}
 				Cases::insert('corrections',['request_id'=>$data['r']->id,'field_id'=>$field,'instruction'=>Cases::text(Portal::input('reason'),800),'answer'=>'null','state'=>'requested','actor'=>get_current_user_id(),'created'=>Cases::now()]);
 			}else{
 				$row=Cases::rows('SELECT * FROM %i WHERE id=%d AND request_id=%d AND field_id=%s',Cases::table('corrections'),absint(Portal::input('correction')),$data['r']->id,$field)[0]??null;Cases::allowed($row);

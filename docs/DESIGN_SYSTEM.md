@@ -24,3 +24,9 @@ The theme enqueues the approved shared system and local Solar sprite. assets/sit
 The live case portal uses the shared RTL shell, local typography, navigation and solid reading surfaces. Keep each file picker, review outcome, replacement action and version download together. Place the public timeline beside case status on wide screens and stack both on mobile. Staff-only forms use explicit Persian labels.
 
 The staff route uses the shared RTL header, Solar symbols, local font and theme tokens. A role-filtered navigation rail becomes a horizontal scroll region on smaller screens. Column headers identify desktop case fields; the same data stacks into compact cards on phones. Filters use native disclosures and the overview meters have labels and numerical values. Administrator infrastructure links are separate from everyday case actions.
+
+### Request screens and page shell
+
+Keep short pages in a flexible viewport-height shell with a normal-flow footer. Let long pages scroll. Use dynamic viewport units with a fallback, logical gutters and one allowance for the mobile dock and safe area. Keep validation, consent and primary actions beside their inputs. Focused inputs and modal dialogs take precedence over floating navigation. Test landscape and short viewports, keyboard focus, 320–1440px widths and both themes.
+
+Use persistent Persian labels, field-specific errors and a review step. Calendar fields accept keyboard input as well as the dialog picker. Format human-readable dates through PersianDate. Keep HTML datetime attributes and machine interfaces canonical.

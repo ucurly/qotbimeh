@@ -98,8 +98,8 @@ final class ControlCenter {
 		$reports=$ws->reports(); Cases::write(Access::audit('report_export'));
 		nocache_headers(); header('X-Content-Type-Options: nosniff');header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="operations.csv"');
 		$out=fopen('php://output','wb'); fwrite($out,"\xEF\xBB\xBF");
-		fputcsv($out,['از','تا','گزارش','گروه','مقدار'],',','"','');
-		foreach ($reports as $group=>$rows) {foreach ($rows as $row) {fputcsv($out,array_map([Workspace::class,'csvCell'],[$ws->filters['from'],$ws->filters['to'],$group,$row->label,$row->value]),',','"','');}}
+		fputcsv($out,['از (ISO)','تا (ISO)','گزارش','گروه','مقدار','از (شمسی)','تا (شمسی)'],',','"','');
+		foreach ($reports as $group=>$rows) {foreach ($rows as $row) {fputcsv($out,array_map([Workspace::class,'csvCell'],[$ws->filters['from'],$ws->filters['to'],$group,$row->label,$row->value,PersianDate::date($ws->filters['from']),PersianDate::date($ws->filters['to'])]),',','"','');}}
 		fclose($out);exit;
 	}
 }

@@ -59,6 +59,7 @@ final class CaseDocuments {
 		}
 		Cases::allowed(in_array($op,['share','internal'],true) && $staff || $op==='upload' && !$staff && $doc->visibility==='request' && in_array($doc->state,['requested','rejected'],true));
 		[$name,$mime,$bytes,$tmp]=self::validate($file,$doc->formats);
+		if($doc->file_limit && $bytes>(int)$doc->file_limit){throw new \InvalidArgumentException('حجم فایل بیش از حد این مدرک است.');}
 		$total=Cases::rows('SELECT COALESCE(SUM(v.bytes),0) AS bytes FROM %i v JOIN %i d ON d.id=v.document WHERE d.case_id=%d',Cases::table('versions'),Cases::table('documents'),$case->id)[0];
 		if ($bytes+$total->bytes>(int)apply_filters('qb_private_case_limit',64*MB_IN_BYTES)) { throw new \RuntimeException('سهمیه فایل‌های پرونده تکمیل شده است.'); }
 		try {

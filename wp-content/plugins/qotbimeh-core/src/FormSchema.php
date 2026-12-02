@@ -36,7 +36,7 @@ final class FormSchema {
 			if (!is_array($s['fields']??null)) {self::fail('فهرست فیلد معتبر نیست.');}
 			foreach ($s['fields'] as $f) {
 				$id=self::id($f['id']??'');$type=$f['type']??'';
-				if (!isset(self::TYPES[$type]) || isset($ids[$id]) || count($prior)>=80) {self::fail('نوع، تعداد یا شناسه فیلد معتبر نیست.');}$ids[$id]=1;
+				if (!is_string($type) || !isset(self::TYPES[$type]) || isset($ids[$id]) || count($prior)>=80) {self::fail('نوع، تعداد یا شناسه فیلد معتبر نیست.');}$ids[$id]=1;
 				$field=['id'=>$id,'type'=>$type,'label'=>self::text($f['label']??'',160,true),'description'=>self::text($f['description']??'',1000),'placeholder'=>self::text($f['placeholder']??'',120),'error'=>self::text($f['error']??'',200),'required'=>!empty($f['required']),'half'=>!empty($f['half']),'when'=>self::rules($f['when']??[],$prior),'requireIf'=>self::rules($f['requireIf']??[],$prior),'default'=>self::text($f['default']??'',200)];
 				$field['options']=[];
 				if (in_array($type,self::CHOICES,true)) {
@@ -52,6 +52,7 @@ final class FormSchema {
 				$field['formats']=array_values(array_intersect(array_keys(CaseDocuments::TYPES),(array)($f['formats']??array_keys(CaseDocuments::TYPES))));
 				$field['files']=(int)($f['files']??1);$field['mb']=(int)($f['mb']??4);
 				if($type==='file' && (!$field['formats'] || $field['files']<1 || $field['files']>4 || $field['mb']<1 || $field['mb']>8)){self::fail('محدوده فایل معتبر نیست.');}
+				if($field['default']!==''){self::value($field,$field['default']);}
 				$prior[$id]=$field;$step['fields'][]=$field;
 			}$result['steps'][]=$step;
 		}if($publish && !$prior){self::fail('فرم خالی قابل انتشار نیست.');}return $result;
@@ -70,6 +71,7 @@ final class FormSchema {
 				$value=$t==='file'?($files[$id]??[]):($raw[$id]??'');
 				if($t==='profile'){$u=wp_get_current_user();$value=$profileSnapshot[$id]??($f['profile']==='mobile'?(MobileAuth::identity($u->ID)->mobile??''):$u->{$f['profile']});}
 				try{
+					if(is_string($value)){$value=trim($value);}
 					if($value==='' || $value===[] || $value===null || $t==='range' && is_array($value) && empty($value['start']) && empty($value['end'])){if($f['required'] || $f['requireIf'] && self::matches($f['requireIf'],$answers)){self::fail('تکمیل این فیلد الزامی است.');}continue;}
 					$answers[$id]=self::value($f,$value);
 				}catch(\InvalidArgumentException $e){if($validateSteps===null || in_array($idx,$validateSteps,true)){$errors[$id]=$f['error']?:$e->getMessage();}}
@@ -80,8 +82,8 @@ final class FormSchema {
 		$t=$f['type'];
 		if($t==='file'){return array_values($v);}
 		if(in_array($t,self::MULTI,true)){if(!is_array($v) || count($v)>60){self::fail('انتخاب معتبر نیست.');}foreach($v as $x){if(!is_string($x)||!isset($f['options'][$x])){self::fail('انتخاب معتبر نیست.');}} return array_values(array_unique($v));}
-		if($t==='range'){if(!is_array($v)){self::fail('بازه تاریخ معتبر نیست.');}$a=PersianDate::iso($v['start']??'');$b=PersianDate::iso($v['end']??'');if($a>$b){self::fail('پایان بازه پیش از آغاز است.');}return ['start'=>$a,'end'=>$b];}
-		if(!is_string($v)){self::fail('مقدار معتبر نیست.');}$v=trim($v);
+		if($t==='range'){if(!is_array($v) || !is_string($v['start']??null) || !is_string($v['end']??null)){self::fail('بازه تاریخ معتبر نیست.');}$a=PersianDate::iso($v['start']??'');$b=PersianDate::iso($v['end']??'');if($a>$b){self::fail('پایان بازه پیش از آغاز است.');}return ['start'=>$a,'end'=>$b];}
+		if(!is_string($v) || trim($v)==='' || ($t==='check' && $v!=='yes')){self::fail('مقدار معتبر نیست.');}$v=trim($v);
 		if(mb_strlen($v)>($f['maxLength']!==''?(int)$f['maxLength']:8000) || mb_strlen($v)<(int)$f['minLength']){self::fail('طول مقدار معتبر نیست.');}
 		if(in_array($t,['select','radio'],true) && !isset($f['options'][$v]) || in_array($t,['boolean','check'],true) && !in_array($v,['yes','no'],true)){self::fail('گزینه معتبر نیست.');}
 		if($t==='integer'||$t==='decimal'){$v=str_replace('٫','.',PersianDate::latin($v));if(!preg_match($t==='integer'?'/^-?\d{1,15}$/D':'/^-?\d{1,15}(?:\.\d{1,8})?$/D',$v) || $f['min']!=='' && $v<$f['min'] || $f['max']!=='' && $v>$f['max']){self::fail('عدد در بازه مجاز وارد کنید.');}}

@@ -52,7 +52,7 @@
     for(const [d,t] of [[-1,'بخش به بالا'],[1,'بخش به پایین']])controls.append(button(t,()=>{const dest=selected+d;if(dest<0||dest>=model.steps.length)return;move(model.steps,selected,d);selected=dest;changed();draw();}));
     controls.append(button('حذف بخش',()=>{if(model.steps.length>1&&confirm('این بخش و فیلدهای آن حذف شوند؟')){model.steps.splice(selected,1);selected=0;changed();draw();}}));editor.append(controls);
     const eligible=f=>['text','select','multi','radio','check','checks','boolean'].includes(f.type);
-    const prior=model.steps.slice(0,selected).flatMap(x=>x.fields).filter(eligible);editor.append(rules(s,'when',prior,'شرط نمایش بخش'));
+    const prior=model.steps.slice(0,selected).flatMap(x=>x.fields).filter(eligible);editor.append(rules(s,'when',prior.slice(),'شرط نمایش بخش'));
     const palette=node('select');palette.setAttribute('aria-label','نوع فیلد');for(const [v,t] of Object.entries(types)){const opt=node('option',t);opt.value=v;palette.append(opt);}
     editor.append(palette,button('افزودن فیلد',()=>{const field={id:id(),type:palette.value,label:types[palette.value],options:['select','multi','radio','checks'].includes(palette.value)?{option_a:'گزینه اول'}:{}};s.fields.push(field);focusId=field.id;changed();draw();}));
     for(const [i,f] of s.fields.entries()){
@@ -75,7 +75,7 @@
         for(const fmt of ['pdf','jpg','png']){const l=node('label',fmt.toUpperCase()),el=node('input');el.type='checkbox';el.checked=f.formats.includes(fmt);el.onchange=()=>{f.formats=el.checked?[...f.formats,fmt]:f.formats.filter(x=>x!==fmt);changed();};l.append(el);row.append(l);}
         row.append(control('تعداد فایل',f,'files','number'),control('حد هر فایل (مگابایت)',f,'mb','number'));
       }
-      row.append(rules(f,'when',prior,'شرط نمایش فیلد'),rules(f,'requireIf',prior,'شرط الزامی بودن'));editor.append(row);if(eligible(f))prior.push(f);
+      row.append(rules(f,'when',prior.slice(),'شرط نمایش فیلد'),rules(f,'requireIf',prior.slice(),'شرط الزامی بودن'));editor.append(row);if(eligible(f))prior.push(f);
     }preview();
   }
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});

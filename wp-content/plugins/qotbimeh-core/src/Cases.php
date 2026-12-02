@@ -66,7 +66,7 @@ final class Cases {
 		$id=self::actor();
 		$token=$data['token']??'';
 		if (!is_string($token) || !wp_is_uuid($token,4)) { throw new \InvalidArgumentException('فرم را دوباره باز کنید.'); }
-		$key=hash('sha256',$id.'|'.$op.'|'.$ref.'|'.$token);
+		$key=hash('sha256',$id.'|'.($onCreate ? 'form_submission' : $op).'|'.$ref.'|'.$token);
 		$blob=null; $event=''; $notification=0;
 		self::write($wpdb->query('START TRANSACTION'));
 		try {

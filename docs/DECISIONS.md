@@ -18,3 +18,9 @@ PR #2 and its approved R2 commit were verified in main at f5f85f1. Keep homepage
 004B uses private InnoDB records, a local non-public volume, streamed authorized downloads and immutable per-document audience. Document requirements and staff uploads share the same version model. Reviewed replacements append bytes and metadata. No runtime package or business plugin is added. Storage adapters and scanner callbacks are trusted server integrations.
 
 004C retains the centralized state machine. A personal queue preset stores status, service, queue and sort preference in user metadata. Bulk assignment requires explicit selection and processes up to 20 currently unassigned active cases through independent locked mutations. Stale or ineligible rows are skipped and the page reports the count. The suggestion identifies the least active workload among the displayed eligible experts. Managers choose the destination. No automatic allocator or analytics dependency was introduced.
+
+### 005 — Intake and calendar
+
+Use immutable schema snapshots with stable field IDs instead of coupling case history to editable WordPress content. Several drafts may target a service, with one active publication. Explicit customer draft saving avoids writing each keystroke. Replacing a publication requires an explicit restart for unfinished requests. The provisional submission action creates one consultation case; pricing, payment and issuance are separate future decisions.
+
+Use PHP intl/ICU and browser Intl for the Persian calendar. Date-only values never undergo timezone conversion. Display instants in the configured WordPress timezone. Report date inputs represent inclusive local days; existing UTC creation-month groupings and rolling KPI definitions remain unchanged.
