@@ -39,7 +39,7 @@ def exercise(customer, admin, manager, cli, route, capture):
     capture(admin,"sms-templates")
     admin.goto(url+"log")
     assert admin.locator(".qb-channel-admin section").count()>0
-    admin.locator(".qb-channel-admin section").filter(has_text="unknown").first.scroll_into_view_if_needed()
+    admin.locator("[data-delivery-state=unknown]").first.scroll_into_view_if_needed()
     capture(admin,"sms-errors")
     customer.goto(route("alerts"))
     capture(customer,"sms-center")

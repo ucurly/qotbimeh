@@ -9,6 +9,8 @@ global $wpdb;
 wp_set_current_user(get_user_by('login','foundation-test')->ID);
 putenv('QB_PROVIDER_KEY='.base64_encode(random_bytes(32)));
 $secret=bin2hex(random_bytes(16));
+sms_check(denied_sms(fn()=>Channels::save('kavenegar','','','',true)),'Missing credential denied');
+sms_check(denied_sms(fn()=>Channels::save('ippanel',$secret,'','',true)),'Missing IPPanel sender denied');
 $reply=[];$count=0;
 add_filter('pre_http_request',function($pre,$args,$url)use(&$reply,&$count){
 	$count++;sms_check(str_starts_with($url,'https://')&&$args['sslverify']&&$args['redirection']===0,'HTTPS pinned transport');
@@ -19,13 +21,16 @@ foreach(SmsAdapters::NAMES as $p=>$label){
 	$c=Channels::config(Channels::active($p));sms_check($c['secret']===$secret,'Credential round trip '.$p);
 	$reply=match($p){'kavenegar'=>['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]],'melli'=>['RetStatus'=>1,'Value'=>'123456'],'smsir'=>['status'=>1,'data'=>['messageId'=>123456]],'ippanel'=>['data'=>['message_id'=>123456]]};
 	sms_check(SmsAdapters::run($p,'pattern',$c,['mobile'=>'+989120000000','pattern'=>'123','vars'=>['token'=>'example']])==='123456','Pattern acceptance '.$p);
+	$std=match($p){'smsir'=>['status'=>1,'data'=>['messageIds'=>[123456]]],default=>$reply};$reply=$std;
+	sms_check(SmsAdapters::run($p,'normal',$c,['mobile'=>'+989120000000','body'=>'نمونه'])==='123456','Standard submission '.$p);
+	$reply=match($p){'kavenegar'=>['return'=>['status'=>200],'entries'=>['remaincredit'=>12]],'melli'=>['RetStatus'=>1,'Value'=>'12'],'smsir'=>['status'=>1,'data'=>12],'ippanel'=>['data'=>['credit'=>12]]};
+	sms_check((float)SmsAdapters::run($p,'balance',$c)===12.0,'Credit probe '.$p);
 	sms_check(denied_sms(fn()=>SmsAdapters::run($p,'callback',$c)),'Unsupported operation denied');
 }
 sms_check(denied_sms(fn()=>ProviderApi::call('http://localhost/')),'Arbitrary endpoint denied');
 $row=Cases::rows('SELECT secret FROM %i LIMIT 1',Cases::table('connections'))[0];sms_check(!str_contains($row->secret,$secret),'Credential encrypted');
 $d=MessageTemplates::base('otp');$d['provider']='kavenegar';$d['maps']=['kavenegar'=>['approved'=>1,'pattern'=>'sample','mode'=>'pattern','vars'=>['token'=>'otp']]];
 MessageTemplates::save('otp',$d,true);
-$reply=['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]];
 $reply=['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]];
 $provider=new MessageOtp();$code=(string)random_int(10000000,99999999);
 sms_check($provider->configured()&&$provider->deliver('+989120000000',$code),'Synchronous OTP acceptance');
@@ -75,6 +80,14 @@ foreach(['first','revoked','suspended'] as $step){
 	$accepted=Messages::deliver($job);sms_check($accepted===($step==='first'),'Email authorization '.$step);
 }
 sms_check($mailCount===1,'Only authorized mail submitted');update_option('qb_template_assigned',0);
+$d=MessageTemplates::base('created');$d['provider']='kavenegar';$d['maps']=['kavenegar'=>['mode'=>'normal']];MessageTemplates::save('created',$d,true);
+update_option('qb_in_app_created',0);$reply=new WP_Error('timeout');wp_set_current_user($u);
+$service=get_posts(['post_type'=>'qb_service','numberposts'=>1])[0]->ID;
+$ref=Cases::mutate('','create',['token'=>wp_generate_uuid4(),'service'=>$service,'title'=>'آزمون','body'=>'نمونه']);
+Messages::work();sms_check(Cases::one($ref)->status==='submitted','Delivery failure preserves committed case');
+$del=Cases::rows("SELECT state FROM %i WHERE case_id=%d AND event='created'",Cases::table('dispatch'),Cases::one($ref)->id);
+sms_check(count($del)===1 && $del[0]->state==='unknown','Committed case event routed once');
+sms_check(!Cases::notices(),'Independent in-app visibility');delete_option('qb_in_app_created');update_option('qb_template_created',0);
 wp_set_current_user($u);sms_check(denied_sms(fn()=>Channels::save('kavenegar','secret','','',true)),'Unauthorized configuration denied');
 wp_set_current_user(1);update_option('qb_template_otp',0);sms_check(!$provider->configured(),'Unavailable OTP fails closed');
 foreach(array_keys(SmsAdapters::NAMES) as $p){update_option('qb_active_'.$p,0);}

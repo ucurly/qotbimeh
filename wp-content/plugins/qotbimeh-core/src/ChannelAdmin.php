@@ -171,6 +171,7 @@ final class ChannelAdmin {
 		echo '</section>';
 	}
 	public const STATES=['queued'=>'در صف','processing'=>'در حال ارسال','accepted'=>'پذیرفته‌شده','pending'=>'در انتظار تحویل','delivered'=>'تحویل‌شده','failed'=>'ناموفق','rejected'=>'ردشده','unknown'=>'نتیجه نامشخص','cancelled'=>'لغوشده'];
+	private const ERRORS=['unknown'=>'پاسخ قطعی دریافت نشد؛ پیش از هر اقدام از پنل سرویس استعلام بگیرید.','limited'=>'سقف درخواست سرویس','auth'=>'احراز هویت سرویس ناموفق بود','cancelled'=>'ارسال مجاز نیست','rejected'=>'سرویس درخواست را رد کرد','unconfigured'=>'تنظیمات یا مقصد ناقص است','mapping'=>'نگاشت پارامترها ناقص است','interrupted'=>'پردازش پیش از ثبت نتیجه متوقف شد'];
 	private static function log(): void {
 		$page=max(1,absint($_GET['pg']??1));
 		$f=self::filters($_GET);$where=['1=1'];$args=[Cases::table('dispatch'),Cases::table('cases')];
@@ -186,7 +187,7 @@ final class ChannelAdmin {
 		$args[]=20*min(10000,$page-1);
 		$rows=Cases::rows('SELECT d.*,c.ref FROM %i d LEFT JOIN %i c ON c.id=d.case_id WHERE '.implode(' AND ',$where).' ORDER BY d.id DESC LIMIT 21 OFFSET %d',...$args);
 		if(!$rows){echo '<p>تلاش ارسالی ثبت نشده است.</p>';}
-		foreach(array_slice($rows,0,20) as $r){echo '<section><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]??'ارسال آزمایشی').'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',self::STATES[$r->state]??'نامشخص',$r->ref,'نسخه '.$r->version,'تلاش '.$r->attempts,$r->receipt,$r->status_code,$r->error,PersianDate::stamp($r->updated)])).'</p>';
+		foreach(array_slice($rows,0,20) as $r){echo '<section data-delivery-state="'.esc_attr($r->state).'"><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]??'ارسال آزمایشی').'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',self::STATES[$r->state]??'نامشخص',$r->ref,'نسخه '.$r->version,'تلاش '.$r->attempts,'ثبت '.PersianDate::stamp($r->created),$r->receipt,$r->status_code,self::ERRORS[$r->error]??'',PersianDate::stamp($r->updated)])).'</p>';
 			$recipient=$r->channel==='sms'?(MobileAuth::identity($r->owner)->mobile??''):(get_userdata($r->owner)->user_email??'');
 			if($recipient){echo '<small>گیرنده <bdi>'.esc_html($r->channel==='sms'?'••••'.substr($recipient,-3):substr($recipient,0,1).'•••@•••').'</bdi></small>';}
 			if(in_array($r->state,['failed','rejected'],true)&&!in_array($r->event,['otp','test'],true)){self::form('retry','log',['id'=>$r->id]);self::button('تلاش مجدد');}if($r->receipt){self::form('status','log',['id'=>$r->id]);self::button('استعلام وضعیت');}echo '</section>';}self::pager($page,$rows);
