@@ -117,7 +117,7 @@ final class Operations {
 		<p><label>شناسه سرویس ارسال <input dir="ltr" name="provider" value="<?php echo esc_attr(get_option('qb_otp_provider','')); ?>"></label></p>
 		<p><label>تعداد ارقام <input type="number" name="length" min="6" max="8" value="<?php echo MobileAuth::length(); ?>"></label></p>
 		<p><label>اعتبار به ثانیه <input type="number" name="ttl" min="60" max="300" value="<?php echo MobileAuth::ttl(); ?>"></label></p>
-		<?php submit_button('ذخیره تنظیمات'); ?></form><h2>رویدادهای اخیر</h2><table class="widefat striped"><thead><tr><th>رویداد</th><th>شناسه کاربر</th><th>شناسه هدف</th><th>نتیجه</th><th>زمان UTC</th></tr></thead><tbody>
-		<?php foreach($rows as $row) { echo '<tr>'; foreach($row as $value) { echo '<td>'.esc_html($value).'</td>'; } echo '</tr>'; } ?></tbody></table></div><?php
+		<?php submit_button('ذخیره تنظیمات'); ?></form><h2>رویدادهای اخیر</h2><table class="widefat striped"><thead><tr><th>رویداد</th><th>شناسه کاربر</th><th>شناسه هدف</th><th>نتیجه</th><th>زمان محلی</th></tr></thead><tbody>
+		<?php foreach($rows as $row) { $row->created=PersianDate::stamp($row->created); echo '<tr>'; foreach($row as $value) { echo '<td>'.esc_html($value).'</td>'; } echo '</tr>'; } ?></tbody></table></div><?php
 	}
 }

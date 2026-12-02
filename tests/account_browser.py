@@ -76,6 +76,9 @@ with sync_playwright() as pw:
             if width in [390,1440] and (not dark or width==390):
                 capture(page, "login-"+str(width)+("-dark" if dark else ""))
     page.locator(".theme").click()
+    footer = page.locator("footer.endnote").bounding_box()
+    assert footer["y"] + footer["height"] >= page.viewport_size["height"] - 64
+    capture(page, "forms-footer")
     # Anonymous direct profile access resolves only to the login form.
     page.goto(route("settings")+"&user_id=1")
     assert page.locator("[name=mobile]").is_visible()
