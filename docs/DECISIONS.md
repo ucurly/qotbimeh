@@ -24,3 +24,7 @@ PR #2 and its approved R2 commit were verified in main at f5f85f1. Keep homepage
 Use immutable schema snapshots with stable field IDs instead of coupling case history to editable WordPress content. Several drafts may target a service, with one active publication. Explicit customer draft saving avoids writing each keystroke. Replacing a publication requires an explicit restart for unfinished requests. The provisional submission action creates one consultation case; pricing, payment and issuance are separate future decisions.
 
 Use PHP intl/ICU and browser Intl for the Persian calendar. Date-only values never undergo timezone conversion. Display instants in the configured WordPress timezone. Report date inputs represent inclusive local days; existing UTC creation-month groupings and rolling KPI definitions remain unchanged.
+
+## QOTBIME-006A
+
+Use the native WordPress HTTP, mail and cron services. An ambiguous external outcome terminates automatic delivery. Polling is preferred over unauthenticated callbacks. [Notification integration and provider matrix](NOTIFICATIONS.md)

@@ -26,10 +26,14 @@ $row=Cases::rows('SELECT secret FROM %i LIMIT 1',Cases::table('connections'))[0]
 $d=MessageTemplates::base('otp');$d['provider']='kavenegar';$d['maps']=['kavenegar'=>['approved'=>1,'pattern'=>'sample','mode'=>'pattern','vars'=>['token'=>'otp']]];
 MessageTemplates::save('otp',$d,true);
 $reply=['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]];
+$reply=['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]];
 $provider=new MessageOtp();$code=(string)random_int(10000000,99999999);
 sms_check($provider->configured()&&$provider->deliver('+989120000000',$code),'Synchronous OTP acceptance');
 $last=Cases::rows('SELECT * FROM %i ORDER BY id DESC LIMIT 1',Cases::table('dispatch'))[0];
 sms_check(!str_contains(json_encode($last),$code)&&$last->state==='accepted','No OTP persisted');
+$reply=['return'=>['status'=>200],'entries'=>[['status'=>10]]];Messages::poll($last->id);Messages::poll($last->id);
+$reply=['return'=>['status'=>200],'entries'=>[['status'=>1]]];Messages::poll($last->id);
+sms_check(Cases::rows('SELECT state FROM %i WHERE id=%d',Cases::table('dispatch'),$last->id)[0]->state==='delivered','Repeated and older poll cannot regress confirmed delivery');
 $reply=new WP_Error('timeout');$before=$count;
 sms_check(!$provider->deliver('+989120000000',$code)&&$count===$before+1,'Ambiguous OTP fails without fallback');
 $u=wp_insert_user(['user_login'=>'notify_fixture','user_pass'=>wp_generate_password(),'role'=>'qb_customer']);

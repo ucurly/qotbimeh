@@ -5,3 +5,5 @@ Preserve manual staff issuance, including after payment. Keep the homepage corpo
 Follow docs/SECURITY.md. Use synthetic fixtures. Keep core, vendor dependencies, uploads, backups and secrets out of Git. Run scripts/check.sh before review. Production deployment requires explicit approval.
 
 Use the shared Persian calendar service for human-facing dates. Store instants in UTC and civil dates in Gregorian ISO format. Respect the configured site timezone. Keep published form definitions immutable, validate active fields on the server and keep submissions independent of downstream workflows. Preserve settings, files and historical answers across versioned upgrades. Use shared responsive spacing, normal-flow footers, safe-area clearance and actions next to their fields. Verify short and landscape screens as well as long pages.
+
+Keep OTP values out of queues, logs and fixtures captured in screenshots. Verify external notification contracts with deterministic fixtures, recheck consent and case access at dispatch, and record live acceptance separately.

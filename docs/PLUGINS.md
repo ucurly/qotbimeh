@@ -25,3 +25,7 @@ Provider choices and commercial terms require official documentation and test ac
 004A retains native WP users, roles, password handling, administration and sessions. Core supplies mobile uniqueness, atomic challenges, browser-bound forms and a provider interface specific to this platform. No runtime plugin or SDK added. Playwright is a CI-only browser test dependency.
 
 005 adds PHP intl with ICU Persian calendar data as a hosting requirement and uses native browser Intl. No WordPress localization plugin, external date service, JavaScript framework or additional business plugin is required.
+
+## QOTBIME-006A
+
+PHP sodium protects provider credential revisions. Existing WordPress mail transport suffices for optional transactional mail. No SMS SDK, SMTP plugin or queue service was installed. [Notification integration and provider matrix](NOTIFICATIONS.md)

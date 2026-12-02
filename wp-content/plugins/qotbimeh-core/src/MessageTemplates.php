@@ -67,6 +67,12 @@ final class MessageTemplates {
 		foreach([$d['provider'],$d['fallback']] as $p){if($p!=='' && !isset($d['maps'][$p])){throw new \InvalidArgumentException('نگاشت سرویس را تنظیم کنید.');}}
 		if($d['fallback'] && ($event==='otp'||$d['fallback']===$d['provider'])){throw new \InvalidArgumentException('جایگزین برای این تنظیم مجاز نیست.');}
 		if($publish && !$d['provider'] && !$d['email']){throw new \InvalidArgumentException('سرویس اصلی را انتخاب کنید.');}
+		if($publish && $d['provider']){
+			foreach(array_filter([$d['provider'],$d['fallback']]) as $p){
+				$map=$d['maps'][$p];$config=Channels::config(Channels::active($p));
+				if($map['mode']==='pattern'&&!$map['approved'] || $map['mode']==='normal'&&!($map['sender']?:$config['sender'])){throw new \InvalidArgumentException('پیش از انتشار، خط ارسال و تأیید الگو را بررسی کنید.');}
+			}
+		}
 		$d['activated']=Cases::now();
 		$id=Cases::insert('templates',['event'=>$event,'definition'=>wp_json_encode($d),'actor'=>get_current_user_id(),'created'=>Cases::now()]);
 

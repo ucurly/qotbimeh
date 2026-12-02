@@ -41,3 +41,7 @@ Every operational POST verifies a staff-view and browser-bound nonce. Case detai
 Form administration and preview require active administrator access. Customer draft access requires its owner and an eligible session. Case review reuses current assignment/ownership checks. POST operations verify nonces. Schema validation permits bounded groups of comparisons against earlier fields. Saving removes inactive and unrecognized fields. The server re-evaluates all active answers before case creation. Revisions detect stale edits. Corrections can only change a requested answer without changing the historical form path.
 
 Staged uploads use the existing private store, quarantine validation, scanner and quotas. A draft grants no download URL. Submission transfers the already validated objects to case-controlled document versions. Daily cleanup processes abandoned drafts after 30 days and retries discarded-object removal. Submitted history and referenced versions survive archival.
+
+## QOTBIME-006A
+
+Notification mutations require an active administrator and a nonce. Jobs must recheck current case authorization, consent and suspension. Keep provider keys separate from database backups and all secret-bearing traffic out of debug logs. [Notification integration and provider matrix](NOTIFICATIONS.md)
