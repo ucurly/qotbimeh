@@ -16,7 +16,7 @@ final class Messages {
 		foreach (['sms'=>$d['provider'],'email'=>!empty($d['email'])?'wp_mail':''] as $channel=>$provider) {
 			if (!$provider || !self::consents($owner,$channel)) {continue;}
 			global $wpdb;
-			Cases::write($wpdb->query($wpdb->prepare("INSERT INTO %i (event_key,event,owner,case_id,version,provider,channel,state,context,created,updated,due) VALUES (%s,%s,%d,%d,%d,%s,%s,'queued',%s,UTC_TIMESTAMP(),UTC_TIMESTAMP(),UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE id=id",Cases::table('dispatch'),hash('sha256',$channel.'|'.$key),$event,$owner,$case,$version,$provider,$channel,wp_json_encode($values))));
+			Cases::write($wpdb->query($wpdb->prepare("INSERT INTO %i (event_key,event,owner,case_id,version,provider,channel,state,context,created,updated,due) VALUES (%s,%s,%d,%d,%d,%s,%s,'queued',%s,UTC_TIMESTAMP(),UTC_TIMESTAMP(),DATE_ADD(UTC_TIMESTAMP(),INTERVAL %d MINUTE)) ON DUPLICATE KEY UPDATE id=id",Cases::table('dispatch'),hash('sha256',$channel.'|'.$key),$event,$owner,$case,$version,$provider,$channel,wp_json_encode($values),(int)($d['delay']??0))));
 		}
 	}
 	private static function consents($owner,$channel): bool {
@@ -24,21 +24,14 @@ final class Messages {
 	}
 	private static function collect(): void {
 		global $wpdb;
-		$cursor=(int)get_option('qb_notice_cursor');
-		$rows=Cases::rows('SELECT n.id,n.recipient,n.case_id,n.event,n.created,c.ref,c.status FROM %i n JOIN %i c ON n.case_id=c.id WHERE n.id>%d ORDER BY n.id LIMIT 100',Cases::table('notifications'),Cases::table('cases'),$cursor);
-		foreach($rows as $item){
-			$event=$item->event;
-			$status=$item->status;
-			if ($event==='status') {
-				$history=Cases::rows('SELECT status FROM %i WHERE case_id=%d AND created<=%s ORDER BY id DESC LIMIT 1',Cases::table('history'),$item->case_id,$item->created);
-				$status=$history[0]->status??$status;
-				if($status==='completed' && get_option('qb_template_completed')){$event='completed';}
+		Forms::tx(static function(){
+			$rows=Cases::rows('SELECT n.*,c.ref FROM %i n JOIN %i c ON n.case_id=c.id WHERE n.routed=0 ORDER BY n.id LIMIT 50 FOR UPDATE',Cases::table('notifications'),Cases::table('cases'));
+			foreach($rows as $item){
+				$event=$item->variant && get_option('qb_template_'.$item->variant)?$item->variant:$item->event;
+				self::queue('notice-'.$item->id,$event,$item->recipient,$item->case_id,['_notice_time'=>$item->created,'case_number'=>$item->ref,'case_status'=>Cases::STATES[$item->case_status]??'','document_name'=>'مدرک پرونده']);
+				Cases::update('notifications',['routed'=>1],['id'=>$item->id]);
 			}
-			if($event==='assigned' && get_option('qb_template_reassigned') && Cases::rows('SELECT id FROM %i WHERE case_id=%d AND expert>0 AND created<=%s ORDER BY id LIMIT 1 OFFSET 1',Cases::table('assignments'),$item->case_id,$item->created)){$event='reassigned';}
-			self::queue('notice-'.$item->id,$event,$item->recipient,$item->case_id,['_notice_time'=>$item->created,'case_number'=>$item->ref,'case_status'=>Cases::STATES[$status],'document_name'=>'مدرک پرونده']);
-			$cursor=$item->id;
-		}
-		if ($rows) {update_option('qb_notice_cursor',$cursor,false);}
+		});
 		$cursor=(int)get_option('qb_deadline_cursor');
 		$rows=Cases::rows("SELECT id,ref,expert,deadline FROM %i WHERE id>%d AND expert>0 AND deadline BETWEEN UTC_TIMESTAMP()-INTERVAL 1 DAY AND UTC_TIMESTAMP()+INTERVAL 1 DAY AND status NOT IN ('completed','closed','cancelled') ORDER BY id LIMIT 100",Cases::table('cases'),$cursor);
 		foreach ($rows as $c) {

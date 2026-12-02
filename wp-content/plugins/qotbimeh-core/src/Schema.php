@@ -67,7 +67,6 @@ final class Schema {
 					throw new \RuntimeException( 'Qotbimeh role migration incomplete.' );
 				}
 			}
-			add_option('qb_notice_cursor',(int)$wpdb->get_var($wpdb->prepare('SELECT MAX(id) FROM %i',Cases::table('notifications'))),'',false);
 			update_option( self::OPTION, self::VERSION, false );
 		} finally {
 			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );

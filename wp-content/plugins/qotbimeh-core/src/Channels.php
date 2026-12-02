@@ -20,22 +20,33 @@ final class Channels {
 	public static function config(int $id): array {
 		$row=Cases::rows('SELECT * FROM %i WHERE id=%d',Cases::table('connections'),$id)[0]??null;
 		if(!$row){throw new \RuntimeException('unconfigured');}
-		$packed=base64_decode($row->secret,true);$nonce=substr($packed,0,24);
-		$plain=sodium_crypto_secretbox_open(substr($packed,24),$nonce,self::key());
+		$packed=base64_decode($row->secret,true);
+		if ($packed===false || strlen($packed)<41){throw new \RuntimeException('credential_key');}
+		$key=self::key();$plain=sodium_crypto_secretbox_open(substr($packed,24),substr($packed,0,24),$key);
 		if($plain===false){throw new \RuntimeException('credential_key');}
-		return ['id'=>$id,'provider'=>$row->provider,'secret'=>$plain,'sender'=>$row->sender,'account'=>$row->account];
+		$data=json_decode($plain,true);
+		if(!is_array($data)){$data=['account'=>$row->account,'secret'=>$plain];}
+		$env=$data['secret']==='@environment';
+		if($env){$data['secret']=getenv('QB_SMS_'.strtoupper($row->provider).'_SECRET')?:'';}
+		if($data['secret']===''){throw new \RuntimeException('unconfigured');}
+		return ['id'=>$id,'provider'=>$row->provider,'sender'=>$row->sender,'environment'=>$env]+$data;
 	}
 	public static function active($name): int {return (int)get_option('qb_active_'.$name,0);}
 	public static function save($name,$secret,$account,$sender,$enabled): void {
 		self::admin();self::provider($name);
 		if(!$enabled && $secret===''){update_option('qb_active_'.$name,0,false);Access::audit('provider_disabled');return;}
 		$previous=(int)get_option('qb_last_'.$name,0);
-		if($secret==='' && $previous){$secret=self::config($previous)['secret'];}
+		if($previous && ($secret==='' || $name==='melli' && $account==='')){
+			$old=self::config($previous);
+			if($secret===''){$secret=$old['environment']?'@environment':$old['secret'];}
+			if($account===''){$account=$old['account'];}
+		}
+		if ($secret==='@environment' && !getenv('QB_SMS_'.strtoupper($name).'_SECRET')){throw new \InvalidArgumentException('کلید سرویس روی میزبان تنظیم نشده است.');}
 		if($secret==='' || strlen($secret)>512 || preg_match('/[\x00-\x20\x7f]/',$secret) || strlen($account)>100 || !preg_match('/^[+0-9]{0,20}$/D',$sender)){throw new \InvalidArgumentException('مشخصات اتصال معتبر نیست.');}
 		if($enabled && $name==='ippanel' && !$sender){throw new \InvalidArgumentException('خط ارسال برای این سرویس الزامی است.');}
 		if($name==='melli' && trim($account)===''){throw new \InvalidArgumentException('نام کاربری الزامی است.');}
-		$key=self::key();$nonce=random_bytes(24);$cipher=base64_encode($nonce.sodium_crypto_secretbox($secret,$nonce,$key));
-		$id=Cases::insert('connections',['provider'=>$name,'account'=>$account,'sender'=>$sender,'secret'=>$cipher,'created'=>Cases::now()]);
+		$key=self::key();$nonce=random_bytes(24);$cipher=base64_encode($nonce.sodium_crypto_secretbox(wp_json_encode(['secret'=>$secret,'account'=>$account]),$nonce,$key));
+		$id=Cases::insert('connections',['provider'=>$name,'account'=>'','sender'=>$sender,'secret'=>$cipher,'created'=>Cases::now()]);
 		update_option('qb_last_'.$name,$id,false);update_option('qb_active_'.$name,$enabled?$id:0,false);Access::audit('provider_configuration');
 	}
 	public static function boot(): void {

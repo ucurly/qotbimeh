@@ -48,7 +48,7 @@ final class ChannelAdmin {
 						if($provider==='melli'){ksort($vars,SORT_NATURAL);}
 						$maps[$provider]=['vars'=>$vars]+$m;
 					}
-					MessageTemplates::save($event,['title'=>Portal::input('title'),'description'=>Portal::input('description'),'body'=>Portal::input('body'),'provider'=>$p,'fallback'=>Portal::input('fallback'),'maps'=>$maps,'email'=>Portal::input('email'),'required'=>$_POST['required']??[],'retries'=>Portal::input('retries')],Portal::input('publish')==='1');
+					MessageTemplates::save($event,['title'=>Portal::input('title'),'description'=>Portal::input('description'),'body'=>Portal::input('body'),'provider'=>$p,'fallback'=>Portal::input('fallback'),'delay'=>Portal::input('delay'),'maps'=>$maps,'email'=>Portal::input('email'),'required'=>$_POST['required']??[],'retries'=>Portal::input('retries')],Portal::input('publish')==='1');
 					$extra=['event'=>$event];break;
 				case 'deactivate':
 					MessageTemplates::base($event);update_option('qb_template_'.$event,0,false);Access::audit('message_deactivated');$extra=['event'=>$event];break;
@@ -65,6 +65,9 @@ final class ChannelAdmin {
 					$code=SmsAdapters::run($row->provider,'status',Channels::config($row->connection),['id'=>$row->receipt]);
 					$notice='کد وضعیت گزارش‌شده: '.$code;
 					if($row->provider==='kavenegar' && (string)$code==='10'){Cases::update('dispatch',['state'=>'delivered','updated'=>Cases::now()],['id'=>$id]);}Access::audit('sms_status');break;
+				case 'in_app':
+					MessageTemplates::base($event);Cases::allowed(!in_array($event,['otp','registration','deadline','overdue'],true));
+					update_option('qb_in_app_'.$event,Portal::input('enabled')==='1'?1:0,false);Access::audit('in_app_rule');break;
 				case 'settings':
 					$email=Portal::input('from');Cases::allowed(!$email || is_email($email));update_option('qb_email_sender',$email,false);
 					update_option('qb_delivery_days',max(7,min(365,absint(Portal::input('days')))),false);Access::audit('notification_settings');break;
@@ -107,7 +110,8 @@ final class ChannelAdmin {
 			echo '<details '.(($_GET['provider']??'')===$p?'open':'').'><summary>تنظیم اتصال</summary>';
 			echo '<p>'.esc_html($help[$p]).' <a href="'.esc_url($docs[$p]).'">راهنمای سرویس</a></p>';
 			self::form('config',$tab,['provider'=>$p]);
-			if($p==='melli'){self::field('account','نام کاربری',$row->account??'');}
+			if($p==='melli'){self::field('account',$row?'نام کاربری جدید (خالی برای حفظ مقدار فعلی)':'نام کاربری');}
+			echo '<p>برای خواندن کلید از محیط میزبان، مقدار <bdi>@environment</bdi> را وارد کنید.</p>';
 			self::field('secret',$row?'کلید جدید (خالی برای حفظ مقدار ذخیره‌شده)':'کلید یا رمز پذیرنده','','password');
 			self::field('sender','خط ارسال',$row->sender??'');
 			
@@ -134,7 +138,7 @@ final class ChannelAdmin {
 		foreach($allowed as $var){[$label,$source,$example]=MessageTemplates::VARIABLES[$var];
 			echo '<p><button type="button" class="button" data-variable="'.esc_attr($var).'">'.esc_html($label).'</button> '.esc_html($source.' · '.$example).' <label><input type="checkbox" name="required[]" value="'.esc_attr($var).'" '.checked(in_array($var,$d['required'],true),true,false).'> ضروری</label></p>';}
 		echo '<p aria-live="polite" data-preview="'.esc_attr(wp_json_encode(array_map(fn($v)=>$v[2],MessageTemplates::VARIABLES))).'">'.esc_html(MessageTemplates::render($d['body'],array_map(fn($v)=>$v[2],MessageTemplates::VARIABLES))).'</p>';
-		if($event!=='otp'){self::select('email','ارسال ایمیل',[0=>'غیرفعال',1=>'فعال'],!empty($d['email']));}
+		if($event!=='otp'){self::field('delay','تأخیر ارسال (دقیقه، حداکثر ۱۴۴۰)',$d['delay']??0,'number');self::select('email','ارسال ایمیل',[0=>'غیرفعال',1=>'فعال'],!empty($d['email']));}
 		self::select('provider','سرویس اصلی',[''=>'انتخاب کنید']+SmsAdapters::NAMES,$d['provider']?:get_option('qb_default_sms',''));
 		if($event!=='otp'){self::select('fallback','جایگزین اختیاری',[''=>'غیرفعال']+SmsAdapters::NAMES,$d['fallback']);self::select('retries','تکرار پس از محدودیت نرخ',[0,1,2],$d['retries']);}
 		foreach(SmsAdapters::NAMES as $p=>$label){$map=$d['maps'][$p]??[];$prefix='map['.$p.']';echo '<details><summary>'.esc_html($label).'</summary>';
@@ -179,7 +183,8 @@ final class ChannelAdmin {
 			echo '<section>';self::form('test','email',['provider'=>'wp_mail']);self::field('recipient','ایمیل مقصد آزمایشی','','email');self::button('ارسال ایمیل آزمایشی');echo '</section>';return;
 		}
 		if($tab==='rules'){
-			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','reassigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p></section>';}return;
+			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','reassigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p>';
+				if(!in_array($event,['otp','registration','deadline','overdue'],true)){self::form('in_app','rules',['event'=>$event]);self::select('enabled','نمایش در مرکز اعلان',[1=>'فعال',0=>'غیرفعال'],get_option('qb_in_app_'.$event,1));self::button('ذخیره قاعده');}echo '</section>';}return;
 		}
 		echo '<section><h2>ورود با پیامک</h2><p>'.esc_html(Delivery::ready()?'سرویس انتخاب‌شده پیکربندی شده است.':'سرویس ارسال کد ورود آماده نیست.').'</p><a class="button" href="'.esc_url(self::url('templates',['event'=>'otp'])).'">تنظیم مسیر ورود</a></section>';
 		$t=(int)get_option('qb_last_worker');echo '<section><h2>پردازش صف</h2><p>'.esc_html($t?PersianDate::stamp(gmdate('Y-m-d H:i:s',$t)):'در انتظار نخستین اجرا').'</p>'.(time()-$t>300?'زمان‌بندی وردپرس را بررسی کنید.':'').'</section>';

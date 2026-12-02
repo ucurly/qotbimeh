@@ -50,6 +50,7 @@ final class MessageTemplates {
 		$d['required']=array_values(array_unique(array_merge($d['required'],(array)($input['required']??[]))));
 		if(strpbrk($other,'{}')!==false || array_diff($d['required'],$eligible) || array_diff($m[1],$eligible) || array_diff($d['required'],$m[1])){throw new \InvalidArgumentException('متغیرهای متن با رویداد سازگار نیستند.');}
 		$d['optional']=array_values(array_diff($eligible,$d['required']));
+		$d['delay']=$event==='otp'?0:max(0,min(1440,(int)($input['delay']??0)));
 		$d['email']=$event!=='otp'&&!empty($input['email']);
 		$d['provider']=$input['provider']??'';$d['fallback']=$input['fallback']??'';$d['retries']=min(2,max(0,(int)($input['retries']??0)));
 		foreach((array)($input['maps']??[]) as $p=>$map){

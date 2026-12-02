@@ -5,7 +5,8 @@ final class MessageOtp implements OtpProvider {
 	public function id(): string {return 'qb-pattern';}
 	public function configured(): bool {
 		$v=get_option('qb_template_otp');if(!$v){return false;}
-		$d=MessageTemplates::load($v);$p=$d['provider'];return Channels::active($p) && !empty($d['maps'][$p]['approved']);
+		$d=MessageTemplates::load($v);$p=$d['provider'];if(empty($d['maps'][$p]['approved'])||!Channels::active($p)){return false;}
+		try{Channels::config(Channels::active($p));return true;}catch(\Throwable $e){return false;}
 	}
 	public function deliver(string $mobile,string $code): bool {
 		$v=(int)get_option('qb_template_otp');$d=MessageTemplates::load($v);$now=Cases::now();
