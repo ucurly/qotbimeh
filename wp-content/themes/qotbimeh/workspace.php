@@ -6,7 +6,7 @@ defined('ABSPATH') || exit;
 $manager=Cases::manager();
 $role=current_user_can('manage_options')?'مدیریت سامانه':($manager?'مدیریت عملیات':'میز کارشناس');
 $number=static fn($n)=>strtr((string)$n,array_combine(range(0,9),preg_split('//u','۰۱۲۳۴۵۶۷۸۹',-1,PREG_SPLIT_NO_EMPTY)));
-$time=static fn($utc)=>$utc?$number(wp_date('Y/m/d · H:i',strtotime($utc.' UTC'))):'—';
+$time=static fn($utc)=>display_instant($utc);
 $form=static function($intent,$class='') use($view) {
 	echo '<form method="post" class="'.esc_attr($class).'" action="'.esc_url(ControlCenter::url($view)).'">';
 	wp_nonce_field(Portal::nonce_action().$view,'_wpnonce',false);
@@ -19,6 +19,7 @@ $select=static function($name,$label,$choices,$current) {
 	echo '</select></label>';
 };
 $field=static function($name,$label,$type,$value) {
+	if ($type==='date' && class_exists(\Qotbimeh\Core\PersianDate::class)) {echo '<label>'.esc_html($label).' <input data-jalali dir="ltr" name="fa_'.esc_attr($name).'" value="'.esc_attr(display_day($value)).'"></label>';return;}
 	echo '<label>'.esc_html($label).'<input name="'.esc_attr($name).'" type="'.esc_attr($type).'" value="'.esc_attr($value).'"></label>';
 };
 $pageControls=static function($rows) use($page,$filters,$form,$hidden) {
@@ -45,7 +46,7 @@ foreach ($nav as $key=>$label): ?><a href="<?php echo esc_url($key==='customers'
 <?php if ($view==='overview' || $view==='queue') {button($manager?Portal::url('intake'):ControlCenter::url('review'),$manager?'ثبت پرونده':'بررسی مدارک','primary');} ?></header>
 <?php if ($notice): ?><p role="status" class="notice"><?php echo esc_html($notice); ?></p><?php endif;
 if ($period || $view==='people'): ?>
-<details class="work-filters"><summary>جستجو و فیلتر <?php if ($period): ?><small><?php echo esc_html($filters['from']?$number($filters['from']).' — '.$number($filters['to']):'همه تاریخ‌ها'); ?></small><?php endif; ?></summary>
+<details class="work-filters"><summary>جستجو و فیلتر <?php if ($period): ?><small><?php echo esc_html($filters['from']?display_day($filters['from']).' — '.display_day($filters['to']):'همه تاریخ‌ها'); ?></small><?php endif; ?></summary>
 <?php $form('filter','work-fields');
 if ($period) {
 	$field('from',in_array($view,['activity','system'],true)?'از تاریخ رویداد':'ثبت پرونده از','date',$filters['from']);$field('to','تا تاریخ','date',$filters['to']);

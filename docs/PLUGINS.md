@@ -23,3 +23,5 @@ The versions below are evaluation snapshots from the official WordPress.org plug
 Provider choices and commercial terms require official documentation and test accounts in their implementation phase. Free code does not include third-party service fees.
 
 004A retains native WP users, roles, password handling, administration and sessions. Core supplies mobile uniqueness, atomic challenges, browser-bound forms and a provider interface specific to this platform. No runtime plugin or SDK added. Playwright is a CI-only browser test dependency.
+
+005 adds PHP intl with ICU Persian calendar data as a hosting requirement and uses native browser Intl. No WordPress localization plugin, external date service, JavaScript framework or additional business plugin is required.

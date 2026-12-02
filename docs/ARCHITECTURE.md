@@ -33,3 +33,17 @@ Creation, status changes, document requests, acceptance, rejection, staff replie
 The protected staff route dispatches by capability. Workspace builds the case scope first, then applies report or queue filters. ControlCenter handles allowed views, POSTs and CSV. Case links use the existing object-authorized detail and download controllers. All writes concerning a case still pass through Cases::mutate.
 
 Schema 4 extends cases with normal-by-default priority and nullable UTC deadline, receipts with operation and short operational detail, and audit records with an optional case reference. Indexes support time, service, workflow state, deadline and case activity lookups. Archived 004B records retain their original meaning. History and assignments provide older transitions and allocations. Receipt-based activity starts with the upgrade. Existing notifications now support expert assignment, plan change, customer reply and submitted file events.
+
+### Service-specific intake (schema 5)
+
+The core plugin owns schemas, rules, normalization, authorization and submission. The theme renders steps, answers and the date picker. The database prefix precedes each table name.
+
+| Table | Responsibility |
+|---|---|
+| qb_forms | Editable definition, revision counter, service and availability. A unique nullable active_service selects at most one live form per service. |
+| qb_form_versions | Immutable publication snapshot including field and option IDs, labels, constraints and service. |
+| qb_requests | Customer-owned draft or submission pinned to a version. Stores last step, revision, answers and unique case association. |
+| qb_form_files | Private staged object metadata scoped to a request and field. |
+| qb_corrections | Field-specific instructions, revised value, state, actors and UTC timestamps. The original answer remains in the submission. |
+
+FormRequests validates the pinned schema, then uses the existing Cases creation transaction. A successful creation callback links the submission and transfers private object metadata to case document versions. The existing receipt makes retries idempotent. Future intake behavior can be implemented at this boundary. Assignment, review and manual issuance remain independent. Services without a published dynamic form retain basic intake.

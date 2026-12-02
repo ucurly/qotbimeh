@@ -2,7 +2,7 @@
 namespace Qotbimeh\Core;
 
 final class Portal {
-	public const ROUTES = array( 'login','verify','complete','account','settings','logout','staff','cases','case','intake','alerts','file' );
+	public const ROUTES = array( 'login','verify','complete','account','settings','logout','staff','cases','case','intake','alerts','file','request' );
 	public static string $route = '';
 	public static string $notice = '';
 	private const BROWSER = 'qb_browser';
@@ -71,7 +71,7 @@ final class Portal {
 			if ( ! current_user_can( 'qb_staff' ) && ! current_user_can( 'manage_options' ) ) { Access::audit( 'staff_denied', 0, 'denied' ); self::fail( 'دسترسی مجاز نیست.' ); }
 			ControlCenter::dispatch();
 		}
-		$case_route = in_array($route,['cases','case','intake','alerts','file'],true);
+		$case_route = in_array($route,['cases','case','intake','alerts','file','request'],true);
 		if ($case_route && $user->exists() && Cases::staff() && !Access::suspended($user->ID)) {
 			CasePortal::dispatch();
 		}

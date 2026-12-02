@@ -31,10 +31,7 @@ $pager=static function($rows,$group='') use($route,$ref,$page,$section) {
 		if ($n>0 && ($n<$current || count($rows)>20)) { button(CasePortal::url($route,['ref'=>$ref,'pg'=>$n,'section'=>$group,'docpage'=>$docpage,'filter'=>CasePortal::query('filter')]).($group?'#'.$group:''),$label,'outline'); }
 	}
 };
-$time=static function(string $utc): string {
-		$date=wp_date('Y/m/d · H:i',strtotime($utc.' UTC'));
-		return strtr($date,array_combine(str_split('0123456789'),preg_split('//u','۰۱۲۳۴۵۶۷۸۹',-1,PREG_SPLIT_NO_EMPTY)));
-	};
+$time=static fn($utc)=>display_instant($utc);
 $staff=Cases::staff();
 $title=['cases'=>'پرونده‌ها','case'=>$c->title??'پرونده','intake'=>'ثبت درخواست مشاوره','alerts'=>'اعلان‌های من'][$route];
 wp_enqueue_script('qb-account',get_template_directory_uri().'/assets/account.js',[],'0.4.1',['strategy'=>'defer']);
@@ -72,7 +69,9 @@ elseif ($c): ?>
 <?php if ($staff): $owner=get_userdata($c->customer); ?><p>مشتری · <?php echo esc_html($owner?trim($owner->first_name.' '.$owner->last_name):'—'); ?></p><?php elseif ($c->expert): $assigned=get_userdata($c->expert); ?><p>کارشناس پرونده · <?php echo esc_html($assigned?(trim($assigned->first_name.' '.$assigned->last_name) ?: 'کارشناس بیمه'):'—'); ?></p><?php endif;
 if (Cases::manager()): ?><details><summary>اولویت و موعد داخلی</summary><?php
 $form('priority',['previous'=>\Qotbimeh\Core\Workspace::planVersion($c)]); $select('اولویت','priority',\Qotbimeh\Core\Workspace::PRIORITIES,$c->priority);
-?><label>موعد داخلی (<?php echo esc_html(wp_timezone_string()); ?>)<input type="datetime-local" name="deadline" value="<?php echo esc_attr($c->deadline?wp_date('Y-m-d\TH:i',strtotime($c->deadline.' UTC')):''); ?>"></label><?php $submit('ذخیره برنامه'); ?></details><?php endif;
+if(!class_exists(\Qotbimeh\Core\PersianDate::class)){
+	echo '<label>موعد داخلی<input type="datetime-local" name="deadline" value="'.esc_attr($c->deadline?wp_date('Y-m-d\TH:i',strtotime($c->deadline.' UTC')):'').'"></label>';
+}else{ ?><label>موعد داخلی (<?php echo esc_html(wp_timezone_string()); ?>)<input type="text" data-jalali name="fa_deadline" dir="ltr" value="<?php echo esc_attr($c->deadline?\Qotbimeh\Core\PersianDate::date(wp_date('Y-m-d',strtotime($c->deadline.' UTC'))):''); ?>"></label><label>ساعت محلی<input type="time" name="fa_clock" value="<?php echo esc_attr($c->deadline?wp_date('H:i',strtotime($c->deadline.' UTC')):'09:00'); ?>"></label><?php } $submit('ذخیره برنامه'); ?></details><?php endif;
 if ($staff && Cases::NEXT[$c->status]): ?><details><summary>تغییر وضعیت</summary><?php $form('status',['previous'=>$c->status]); $select('وضعیت بعدی','status',array_intersect_key(Cases::STATES,array_flip(Cases::NEXT[$c->status]))); $field('توضیح برای مشتری','reason'); $submit('ثبت وضعیت'); ?></details><?php endif; ?></section>
 <section class="case-panel" id="history"><h2>روند پرونده</h2><ol class="case-timeline">
 <?php $rows=Cases::children($ref,'history',$section==='history'?$page:1); foreach (array_slice($rows,0,20) as $row): ?><li><strong><?php echo esc_html(Cases::STATES[$row->status]); ?></strong> <small><?php echo esc_html($time($row->created)); ?></small><p><?php echo esc_html($row->reason); ?></p></li><?php endforeach; ?></ol><?php $pager($rows,'history'); ?></section></div>
@@ -105,4 +104,4 @@ if ($staff && $doc->state!=='archived'): ?><details><summary>بایگانی</sum
 <section class="case-panel" id="messages"><h2>پیام‌های پرونده</h2><?php $form('message'); $field('پیام برای '.($staff?'مشتری':'کارشناس'),'body','textarea'); $submit('ارسال پیام');
 if ($staff): ?><details><summary>یادداشت داخلی کارکنان</summary><?php $form('note'); $field('یادداشت خصوصی','body','textarea'); $submit('ثبت یادداشت داخلی'); ?></details><?php endif;
 $rows=Cases::children($ref,'messages',$section==='messages'?$page:1); foreach (array_slice($rows,0,20) as $msg): ?><article class="case-item"><small><?php echo esc_html(($msg->internal?'داخلی':((int)$msg->actor===(int)$c->customer?'مشتری':'کارشناس')).' · '.$time($msg->created)); ?></small><p><?php echo nl2br(esc_html($msg->body)); ?></p></article><?php endforeach; $pager($rows,'messages'); ?></section>
-<?php endif; ?></div><?php get_footer(); ?>
+<?php include __DIR__.'/parts/submitted-answers.php'; endif; ?></div><?php get_footer(); ?>

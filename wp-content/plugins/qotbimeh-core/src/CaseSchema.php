@@ -5,7 +5,8 @@ final class CaseSchema {
 	public static function verify(): void {
 		global $wpdb;
 		$required=['cases'=>['ref'=>['ref']],'versions'=>['document'=>['document','revision'],'storage_key'=>['storage_key']],'receipts'=>['PRIMARY'=>['token']]];
-		foreach (array_keys(self::tables()) as $suffix) {
+		$required += ['forms'=>['active_service'=>['active_service']], 'requests'=>['token'=>['token'],'case_id'=>['case_id']], 'form_files'=>['storage_key'=>['storage_key']]];
+		foreach (array_keys(self::tables()+Forms::tables()) as $suffix) {
 			$table=Cases::table($suffix);
 			$engine=$wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',$table));
 			if ($engine!=='InnoDB') { throw new \RuntimeException('Case operations require transactional storage.'); }
@@ -32,7 +33,7 @@ final class CaseSchema {
 			'assignments' => [$id,$case,$user,'expert bigint unsigned NOT NULL',$time,$pk,$index,'KEY created (created,id)','KEY expert (expert,id)'],
 			'history' => [$id,$case,$user,'status varchar(24) NOT NULL','reason text NOT NULL',$time,$pk,$index,'KEY created (created,id)'],
 			// A requirement is a document slot. Unsolicited staff files get their own slot.
-			'documents' => [$id,$case,'title varchar(160) NOT NULL','instructions text NOT NULL','required tinyint NOT NULL','formats varchar(32) NOT NULL','visibility varchar(16) NOT NULL','state varchar(24) NOT NULL','revision int unsigned NOT NULL DEFAULT 0','reason text NOT NULL',$pk,'KEY review (case_id,state)',$index],
+			'documents' => [$id,$case,'title varchar(160) NOT NULL','instructions text NOT NULL','required tinyint NOT NULL','formats varchar(32) NOT NULL','file_limit int unsigned NOT NULL DEFAULT 0','visibility varchar(16) NOT NULL','state varchar(24) NOT NULL','revision int unsigned NOT NULL DEFAULT 0','reason text NOT NULL',$pk,'KEY review (case_id,state)',$index],
 			'versions' => [$id,'document bigint unsigned NOT NULL','revision int unsigned NOT NULL','storage_key char(64) NOT NULL','filename varchar(220) NOT NULL','mime varchar(32) NOT NULL','bytes bigint unsigned NOT NULL','state varchar(24) NOT NULL','reason text NOT NULL',$user,$time,$pk,'UNIQUE KEY document (document,revision)','UNIQUE KEY storage_key (storage_key)'],
 			'messages' => [$id,$case,$user,'internal tinyint NOT NULL','body text NOT NULL',$time,$pk,'KEY audience (case_id,internal,id)'],
 			'notifications' => [$id,$case,'recipient bigint unsigned NOT NULL','event varchar(32) NOT NULL','unread tinyint NOT NULL DEFAULT 1',$time,$pk,'KEY recipient (recipient,unread,id)'],

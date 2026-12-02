@@ -62,6 +62,9 @@ final class PublicContent {
 			$name = 'qb_details[' . $key . ']';
 			if ( 'textarea' === $kind ) {
 				printf( '<textarea class="widefat" name="%s">%s</textarea>', esc_attr( $name ), esc_textarea( $value ) );
+			} elseif ( 'date' === $kind ) {
+				printf('<input class="widefat" data-jalali dir="ltr" name="qb_details[fa_%s]" value="%s" placeholder="۱۴۰۵/۰۱/۰۱">',esc_attr($key),esc_attr(PersianDate::date($value)));
+				if(is_file(get_theme_file_path('assets/request.js'))){wp_enqueue_script('qb-calendar',get_theme_file_uri('assets/request.js'),[],'0.5.0',true);}
 			} elseif ( 'service' === $kind ) {
 				echo '<select name="' . esc_attr( $name ) . '"><option value="">—</option>';
 				foreach ( get_posts( array( 'post_type' => 'qb_service', 'numberposts' => -1 ) ) as $service ) {
@@ -86,6 +89,10 @@ final class PublicContent {
 		$data = wp_unslash( $_POST['qb_details'] );
 		foreach ( self::fields( get_post_type( $id ) ) as $key => list( $kind ) ) {
 			$raw = $data[ $key ] ?? '';
+			if ($kind==='date' && isset($data['fa_'.$key])) {
+				try {$raw=$data['fa_'.$key]===''?'':PersianDate::iso((string)$data['fa_'.$key]);}
+				catch(\InvalidArgumentException $invalid){wp_die(esc_html($invalid->getMessage()),'',['response'=>400,'back_link'=>true]);}
+			}
 			if ( ! is_string( $raw ) ) {
 				continue;
 			}

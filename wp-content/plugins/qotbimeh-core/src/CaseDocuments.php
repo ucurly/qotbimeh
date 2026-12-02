@@ -9,7 +9,7 @@ final class CaseDocuments {
 		Cases::allowed($doc && (Cases::staff() || in_array($doc->visibility,['request','shared'],true) && $doc->state!=='archived'));
 		return $doc;
 	}
-	private static function validate(array $file,string $formats): array {
+	public static function validate(array $file,string $formats): array {
 		$tmp=$file['tmp_name']??'';
 		$name=$file['name']??'';
 		if (($file['error']??-1)!==UPLOAD_ERR_OK || !is_string($tmp) || !is_uploaded_file($tmp) || !is_string($name) || !preg_match('/^[\pL\pN _()-]+\.(pdf|jpg|jpeg|png)$/iuD',$name,$matches) || strlen($name)>210) {
@@ -59,6 +59,7 @@ final class CaseDocuments {
 		}
 		Cases::allowed(in_array($op,['share','internal'],true) && $staff || $op==='upload' && !$staff && $doc->visibility==='request' && in_array($doc->state,['requested','rejected'],true));
 		[$name,$mime,$bytes,$tmp]=self::validate($file,$doc->formats);
+		if($doc->file_limit && $bytes>(int)$doc->file_limit){throw new \InvalidArgumentException('حجم فایل بیش از حد این مدرک است.');}
 		$total=Cases::rows('SELECT COALESCE(SUM(v.bytes),0) AS bytes FROM %i v JOIN %i d ON d.id=v.document WHERE d.case_id=%d',Cases::table('versions'),Cases::table('documents'),$case->id)[0];
 		if ($bytes+$total->bytes>(int)apply_filters('qb_private_case_limit',64*MB_IN_BYTES)) { throw new \RuntimeException('سهمیه فایل‌های پرونده تکمیل شده است.'); }
 		try {
