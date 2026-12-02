@@ -14,3 +14,6 @@
 .qb-channel-admin [data-preview]{box-sizing:border-box;background:var(--paper);border-inline-start:4px solid #477e70;padding:.8rem}
 .qb-channel-admin details>label{margin-block:.65rem}
 @media(max-width:640px){.qb-channel-admin form:has(textarea){grid-template-columns:minmax(0,1fr)}.qb-channel-admin{padding:.75rem}}
+.qb-channel-admin form:has(textarea) :is(input:not([type=checkbox]),textarea,select){width:100%;max-width:34rem}
+.qb-channel-admin section:has([data-preview]) form>p{margin:0}
+.qb-channel-admin section:has([data-preview]) form>p label{display:inline}

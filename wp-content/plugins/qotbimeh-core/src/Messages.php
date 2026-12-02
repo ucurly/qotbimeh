@@ -56,7 +56,12 @@ final class Messages {
 		$row=Cases::rows('SELECT * FROM %i WHERE id=%d',$t,$id)[0];
 		$d=MessageTemplates::load($row->version);$p=$row->provider;$next=$p;$error='';$receipt='';$conn=0;
 		try{
-			if(!get_option('qb_template_'.$row->event)){throw new \RuntimeException('cancelled');}
+			$active=(int)get_option('qb_template_'.$row->event);
+			if(!$active){throw new \RuntimeException('cancelled');}
+			if($active!==(int)$row->version){
+				$current=MessageTemplates::load($active);
+				if($row->event==='otp'||empty($current[$row->channel==='email'?'email':'provider'])){throw new \RuntimeException('cancelled');}
+			}
 			if($row->event!=='otp'){
 				$user=get_userdata($row->owner);$values=json_decode($row->context,true);
 				if(!self::eligible($row,$user,$values)){throw new \RuntimeException('cancelled');}

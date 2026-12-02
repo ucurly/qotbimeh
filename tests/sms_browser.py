@@ -15,7 +15,7 @@ def exercise(customer, admin, manager, cli, route, capture):
     admin.set_viewport_size({"width":1280,"height":850})
     capture(admin,"sms-dark")
     admin.emulate_media(color_scheme="light")
-    for tab,name in [("overview","overview"),("sms","providers"),("templates","editor"),
+    for tab,name in [("overview","overview"),("sms","providers"),("templates&event=otp","editor"),
                      ("rules","rules"),("email","email"),("log","history")]:
         admin.goto(url+tab)
         capture(admin,"sms-"+name)
@@ -39,6 +39,7 @@ def exercise(customer, admin, manager, cli, route, capture):
     capture(admin,"sms-templates")
     admin.goto(url+"log")
     assert admin.locator(".qb-channel-admin section").count()>0
+    admin.locator(".qb-channel-admin section").filter(has_text="unknown").first.scroll_into_view_if_needed()
     capture(admin,"sms-errors")
     customer.goto(route("alerts"))
     capture(customer,"sms-center")

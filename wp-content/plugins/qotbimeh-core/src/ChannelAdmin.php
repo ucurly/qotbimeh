@@ -39,6 +39,8 @@ final class ChannelAdmin {
 					$balance=SmsAdapters::run($p,'balance',$c);$notice='پاسخ سرویس دریافت شد. اعتبار گزارش‌شده: '.$balance;
 
 					update_option('qb_probe_'.$p,['id'=>$c['id'],'at'=>Cases::now()],false);Access::audit('provider_probe');break;
+				case 'test_route':
+					Channels::provider($p);Cases::allowed(Channels::active($p));update_option('qb_test_sms',$p,false);Access::audit('test_route');break;
 				case 'default':
 					Cases::allowed(Channels::active($p));update_option('qb_default_sms',$p,false);Access::audit('default_sms');break;
 				case 'template':
@@ -126,13 +128,21 @@ final class ChannelAdmin {
 			if($active){if(get_option('qb_default_sms')===$p){echo '<p>سرویس پیش‌فرض</p>';}else{self::form('default',$tab,['provider'=>$p]);self::button('انتخاب به عنوان پیش‌فرض');}}
 			echo '<p>ارسال عادی، الگوی ورود، استعلام وضعیت و اعتبار</p>';
 			$probe=get_option('qb_probe_'.$p,[]);if($id && (int)($probe['id']??0)===$id){echo '<p>آخرین اتصال تأییدشده '.esc_html(PersianDate::stamp($probe['at'])).'</p>';}
+			if($active && get_option('qb_test_sms')!==$p){self::form('test_route',$tab,['provider'=>$p]);self::button('انتخاب برای آزمون‌ها');}
 			if($active){self::form('test',$tab,['provider'=>$p]);self::field('recipient','شماره مقصد آزمایشی','','tel');self::button('ارسال یک پیامک آزمایشی');}
 			echo '</section>';
 		}
 	}
 	private static function templates(): void {
-		$event=sanitize_key($_GET['event']??'otp');$base=MessageTemplates::base($event);
-		echo '<nav>';foreach(MessageTemplates::EVENTS as $k=>$spec){echo '<a href="'.esc_url(self::url('templates',['event'=>$k])).'">'.esc_html($spec[0]).'</a> ';}echo '</nav>';
+		$event=sanitize_key($_GET['event']??'');
+		if($event===''){
+			echo '<section><h2>فهرست الگوها</h2>';
+			foreach(MessageTemplates::EVENTS as $k=>$spec){
+				$version=(int)get_option('qb_template_'.$k);echo '<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$k])).'">'.esc_html($spec[0]).'</a> '.esc_html($version?'نسخه فعال '.$version:'غیرفعال').'</p>';
+			}echo '</section>';return;
+		}
+		$base=MessageTemplates::base($event);
+		echo '<a class="button" href="'.esc_url(self::url('templates')).'">فهرست الگوها</a>';
 		$id=(int)get_option('qb_template_draft_'.$event);
 		$copy=absint($_GET['copy']??0);
 		if($copy && Cases::rows('SELECT id FROM %i WHERE id=%d AND event=%s',Cases::table('templates'),$copy,$event)){$id=$copy;}
@@ -191,8 +201,11 @@ final class ChannelAdmin {
 			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','reassigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p>';
 				if(!in_array($event,['otp','registration','deadline','overdue'],true)){self::form('in_app','rules',['event'=>$event]);self::select('enabled','نمایش در مرکز اعلان',[1=>'فعال',0=>'غیرفعال'],get_option('qb_in_app_'.$event,1));self::button('ذخیره قاعده');}echo '</section>';}return;
 		}
+		$test=get_option('qb_test_sms');if(isset(SmsAdapters::NAMES[$test]) && Channels::active($test)){echo '<section><h2>پیامک آزمایشی · '.esc_html(SmsAdapters::NAMES[$test]).'</h2>';self::form('test','overview',['provider'=>$test]);self::field('recipient','شماره مقصد آزمایشی','','tel');self::button('ارسال یک پیامک آزمایشی');echo '</section>';}
 		echo '<section><h2>ورود با پیامک</h2><p>'.esc_html(Delivery::ready()?'سرویس انتخاب‌شده پیکربندی شده است.':'سرویس ارسال کد ورود آماده نیست.').'</p><a class="button" href="'.esc_url(self::url('templates',['event'=>'otp'])).'">تنظیم مسیر ورود</a></section>';
 		$t=(int)get_option('qb_last_worker');echo '<section><h2>پردازش صف</h2><p>'.esc_html($t?PersianDate::stamp(gmdate('Y-m-d H:i:s',$t)):'در انتظار نخستین اجرا').'</p>'.(time()-$t>300?'زمان‌بندی وردپرس را بررسی کنید.':'').'</section>';
+		$failures=Cases::rows("SELECT COUNT(*) n FROM %i WHERE created>=UTC_TIMESTAMP()-INTERVAL 1 DAY AND state IN ('unknown','rejected','failed')",Cases::table('dispatch'))[0]->n;
+		if($failures){echo '<p role="status">'.esc_html($failures.' ارسال نیازمند بررسی در ۲۴ ساعت اخیر').'</p>';}
 		foreach(self::counts() as $r){echo '<p>'.esc_html(($r->channel==='sms'?'پیامک':'ایمیل').' · '.(self::STATES[$r->state]??'نامشخص').' · '.$r->n).'</p>';}self::form('export','overview');self::button('خروجی آماری CSV');
 	}
 	private static function counts(): array {return Cases::rows('SELECT channel,state,COUNT(*) n FROM %i GROUP BY channel,state',Cases::table('dispatch'));}
