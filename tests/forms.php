@@ -12,8 +12,19 @@ forms_ok(str_starts_with(PersianDate::latin(PersianDate::stamp('2024-03-19 20:30
 update_option('timezone_string',$zone);
 global $wpdb;
 $before=[$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->users}"),$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}qb_cases"),get_option('qb_otp_length'),get_theme_mod('qb_appearance')];
+// Only empty phase-005 tables may be removed from this disposable fixture.
+foreach(array_keys(Forms::tables()) as $suffix){
+	$table=Cases::table($suffix);
+	forms_ok((int)$wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i',$table))===0,'Empty disposable fixture '.$suffix);
+	$wpdb->query($wpdb->prepare('DROP TABLE %i',$table));
+}
+$wpdb->query($wpdb->prepare('ALTER TABLE %i DROP COLUMN file_limit',Cases::table('documents')));
+$store=new \Qotbimeh\Core\PrivateStorage();$fixture=$store->put(ABSPATH.'index.php');
 update_option(Schema::OPTION,4);Schema::upgrade();Schema::upgrade();
 forms_ok($before===[$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->users}"),$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}qb_cases"),get_option('qb_otp_length'),get_theme_mod('qb_appearance')] && Schema::ready(),'Repeated schema 4 upgrade preserves identity, case and configuration data');
+$stream=$store->open($fixture);
+forms_ok(stream_get_contents($stream)===file_get_contents(ABSPATH.'index.php'),'Existing private object preserved by upgrade');
+fclose($stream);$store->discard($fixture);
 wp_set_current_user(get_user_by('login','foundation-test')->ID);
 $schema=FormSchema::initial();$schema['steps'][0]['fields']=[
 	['id'=>'kind','type'=>'select','label'=>'نوع','required'=>true,'options'=>['one'=>'اول','two'=>'دوم']],

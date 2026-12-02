@@ -1,5 +1,6 @@
 (() => {
-  for(const root of document.querySelectorAll('[data-form-definition]')){
+  function initialize(container){
+  for(const root of container.querySelectorAll('[data-form-definition]')){
     const def=JSON.parse(root.dataset.formDefinition), base=JSON.parse(root.dataset.prior);
     function refresh(){
       const values={};
@@ -33,7 +34,7 @@
   const parts=d=>Object.fromEntries(format.formatToParts(d).map(p=>[p.type,Number(p.value)]));
   const fa=n=>n.toLocaleString('fa-IR',{useGrouping:false});
   const day=86400000;
-  for(const input of document.querySelectorAll('input[data-jalali]')){
+  for(const input of container.querySelectorAll('input[data-jalali]')){
     const open=document.createElement('button');open.type='button';open.className='btn secondary calendar-key';open.textContent='تقویم';
     open.setAttribute('aria-label','باز کردن تقویم شمسی');open.setAttribute('aria-haspopup','dialog');input.after(open);
     open.addEventListener('click',()=>{
@@ -59,5 +60,8 @@
       dialog.addEventListener('close',()=>{dialog.remove();open.focus();});render();dialog.showModal();
     });
   }
+  }
+  initialize(document);
+  document.addEventListener('qb-preview',event=>initialize(event.target));
   for(const form of document.querySelectorAll('.request-form'))form.addEventListener('submit',e=>{e.submitter?.setAttribute('aria-busy','true');});
 })();

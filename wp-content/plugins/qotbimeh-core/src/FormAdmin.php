@@ -16,7 +16,8 @@ final class FormAdmin {
 			if($op==='preview'){
 				$schema=FormSchema::clean($data);$raw=[];$errors=[];$files=[];$preview=true;$idx=0;
 				$template=locate_template('parts/form-fields.php');if(!$template){wp_die('قالب فرم در دسترس نیست.','',['response'=>503]);}
-				include $template;exit;
+				echo '<div data-prior="{}" data-form-definition="'.esc_attr(Forms::json($schema)).'">';
+				include $template;echo '</div>';exit;
 			}
 			$id=Forms::change($op,$id,absint(Portal::input('revision')),$data,absint(Portal::input('service')));
 			wp_safe_redirect(self::url($id),303);exit;
@@ -41,6 +42,7 @@ final class FormAdmin {
 			$f=Forms::get($id);$schema=json_decode($f->draft,true);
 			echo '<p><a href="'.esc_url(self::url()).'">فهرست فرم‌ها</a> · '.esc_html($f->archived?'بایگانی':($f->active_service?'نسخه منتشرشده فعال است':'در دست ویرایش')).'</p>';
 			if(!$f->archived){
+				if(is_file(get_theme_file_path('assets/request.js'))){wp_enqueue_script('qb-preview',get_theme_file_uri('assets/request.js'),[],'0.5.0',true);}
 				wp_enqueue_script('qb-builder',plugins_url('../assets/form-builder.js',__FILE__),[],'0.5.0',true);
 				self::action('save',$id,$f->revision);
 				echo '<input type="hidden" name="schema" value="'.esc_attr(Forms::json($schema)).'"><div id="qb-editor" data-types="'.esc_attr(Forms::json(FormSchema::TYPES)).'"></div><label>خدمت مرتبط <select name="service"><option value="0">انتخاب خدمت</option>';

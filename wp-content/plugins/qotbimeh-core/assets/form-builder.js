@@ -18,7 +18,7 @@
     const data=new FormData(form);data.set('op','preview');data.set('schema',JSON.stringify(model));
     try{const response=await fetch(form.getAttribute("action"),{method:'POST',body:data});const html=await response.text();
       if(n!==sequence)return;const box=root.querySelector('.qb-live');
-      if(response.ok)box.innerHTML=html;else box.textContent='تنظیمات ناقص است. فیلدها و شرط‌ها را بررسی کنید.';
+      if(response.ok){box.innerHTML=html;box.dispatchEvent(new Event('qb-preview',{bubbles:true}));}else box.textContent='تنظیمات ناقص است. فیلدها و شرط‌ها را بررسی کنید.';
     }catch{if(n===sequence)root.querySelector('.qb-live').textContent='پیش‌نمایش در دسترس نیست.';}
   }
   function preview(){clearTimeout(timer);const n=++sequence;timer=setTimeout(()=>renderPreview(n),400);}

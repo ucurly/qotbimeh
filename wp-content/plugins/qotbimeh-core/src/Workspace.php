@@ -97,7 +97,7 @@ final class Workspace {
 		global $wpdb;
 		$res=[];
 		// All rows describe the same creation cohort. History durations use first milestones.
-		$res['ماه ثبت']=$this->query("LEFT(c.created,7) label,COUNT(*) value",'GROUP BY label ORDER BY label');
+		$res['ماه میلادی ثبت (UTC)']=$this->query("LEFT(c.created,7) label,COUNT(*) value",'GROUP BY label ORDER BY label');
 		$res['خدمت بیمه']=$this->query("COALESCE(p.post_title,'—') label,COUNT(*) value",'GROUP BY c.service,p.post_title ORDER BY value DESC,c.service LIMIT 100',"LEFT JOIN $wpdb->posts p ON p.ID=c.service");
 		$res['وضعیت فعلی']=$this->query('c.status label,COUNT(*) value','GROUP BY c.status');
 		foreach ($res['وضعیت فعلی'] as $row) {$row->label=Cases::STATES[$row->label]??'—';}

@@ -5,7 +5,8 @@ final class CaseSchema {
 	public static function verify(): void {
 		global $wpdb;
 		$required=['cases'=>['ref'=>['ref']],'versions'=>['document'=>['document','revision'],'storage_key'=>['storage_key']],'receipts'=>['PRIMARY'=>['token']]];
-		foreach (array_keys(self::tables()) as $suffix) {
+		$required += ['forms'=>['active_service'=>['active_service']], 'requests'=>['token'=>['token'],'case_id'=>['case_id']], 'form_files'=>['storage_key'=>['storage_key']]];
+		foreach (array_keys(self::tables()+Forms::tables()) as $suffix) {
 			$table=Cases::table($suffix);
 			$engine=$wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',$table));
 			if ($engine!=='InnoDB') { throw new \RuntimeException('Case operations require transactional storage.'); }
