@@ -26,8 +26,14 @@ final class FormAdmin {
 	}
 	public static function screen(): void {
 		Forms::admin();$id=absint($_GET['id']??0);
-		wp_enqueue_style('qb-builder',plugins_url('../assets/form-builder.css',__FILE__),[],'0.5.0');
-		echo '<div class="wrap qb-builder" dir="rtl"><h1>فرم‌های خدمات</h1>';
+		$styles=[];
+		if(is_file(get_theme_file_path('assets/system.css'))){
+			wp_enqueue_style('qb-form-system',get_theme_file_uri('assets/system.css'),[],'0.5.0');
+			wp_add_inline_style('qb-form-system',"@font-face{font-family:Vazirmatn;src:url('".esc_url(get_theme_file_uri('assets/fonts/Vazirmatn.woff2'))."') format('woff2');font-weight:100 900;font-display:swap}");
+			$styles[]='qb-form-system';
+		}
+		wp_enqueue_style('qb-builder',plugins_url('../assets/form-builder.css',__FILE__),$styles,'0.5.0');
+		echo '<div class="wrap qb edition qb-builder" dir="rtl"><h1>فرم‌های خدمات</h1>';
 		if(!$id){
 			self::action('new');echo '<button class="button button-primary">ساخت فرم</button></form>';
 			$q=sanitize_text_field(wp_unslash($_GET['s']??''));$filter=sanitize_key($_GET['status']??'');$pg=max(1,absint($_GET['paged']??1));
