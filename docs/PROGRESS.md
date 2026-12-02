@@ -46,3 +46,11 @@ Verified that main at 034dd531 includes the 004B merge and the 004A and 003 foun
 GitHub-hosted WordPress ran the corporate, identity and private-document regressions plus operational checks. A fixed cohort verified three hours to first assignment and 24 hours to first completion. Tests exercised native and operational permission boundaries, revoked and suspended access, CSRF, audit restrictions, formula-safe CSV, notification read state and report isolation. Chromium exercised operational screens at 320, 390, 768, 1024 and 1440 pixels in light and dark modes. Visual review led to labelled case columns, more room for mobile references and streamlined staff navigation. Review captures are in docs/screenshots/operations.
 
 The workflow reference remains read-only. Report definitions and time bases are in DEPLOYMENT.md. Physical device and production-scale load testing remain pending. Next step is staff acceptance testing on staging after PR review.
+
+## QOTBIME-005
+
+Verified PR #6 and 97a0142 on main. Core and theme 0.5 implement the service form builder, immutable versions, owned drafts, private file staging, transactional case creation, answer corrections and shared Persian calendar. Schema 5 adds five form tables and a replacement-file size limit on existing document slots. Theme brand settings remain in the Customizer.
+
+GitHub Actions ran the WordPress corporate, identity, document and operational regression tests. Form checks exercised schema upgrades, immutable publication, conditional validation, draft ownership, private upload, review, duplicate submission and correction. ICU tests covered Nowruz, valid/invalid Esfand 30, local midnight and Persian/Arabic/Latin digits. Chromium exercised both themes and desktop, tablet, mobile and landscape viewports. Screenshot inspection led to wider fields, a sticky builder preview and role-specific review captures in docs/screenshots/forms. No physical iOS test or production release was performed.
+
+Next step is staging acceptance with approved service definitions, the production scanner and a verified paired database/private-storage restore.

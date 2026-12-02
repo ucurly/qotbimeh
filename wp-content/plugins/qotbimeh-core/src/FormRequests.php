@@ -102,7 +102,7 @@ final class FormRequests {
 		});
 	}
 	public static function submission($case): ?object {
-		Cases::one($case->ref);return Cases::rows('SELECT * FROM %i WHERE case_id=%d',Cases::table('requests'),$case->id)[0]??null;
+		$case=Cases::one($case->ref);return Cases::rows('SELECT * FROM %i WHERE case_id=%d',Cases::table('requests'),$case->id)[0]??null;
 	}
 	public static function display($field,$value): string {
 		if($field['type']==='date'){return PersianDate::date($value);}
