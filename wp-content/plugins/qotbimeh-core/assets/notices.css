@@ -17,3 +17,10 @@
 .qb-channel-admin form:has(textarea) :is(input:not([type=checkbox]),textarea,select){width:100%;max-width:34rem}
 .qb-channel-admin section:has([data-preview]) form>p{margin:0}
 .qb-channel-admin section:has([data-preview]) form>p label{display:inline}
+.qb-channel-admin{--action:#126552;--on-action:white;--tonal:#e1eee7}
+.qb-channel-admin .button{border-color:var(--line);background:var(--paper);color:var(--ink);padding-inline:.85rem}
+.qb-channel-admin .button-primary,.qb-channel-admin .button-primary:hover{background:var(--action);border-color:var(--action);color:var(--on-action)}
+.qb-channel-admin .button:hover{border-color:var(--action);background:var(--tonal);color:var(--ink)}
+.qb-channel-admin :focus-visible{outline:2px solid #bb6b06;outline-offset:3px}
+.qb-channel-admin [data-delivery-state=unknown]{border-inline-start:4px solid #a76d16}
+@media(prefers-color-scheme:dark){.qb-channel-admin{--action:#8fd8bc;--on-action:#102c23;--tonal:#29463c}}

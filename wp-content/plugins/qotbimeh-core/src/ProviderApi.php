@@ -33,4 +33,3 @@ final class ProviderApi {
 		return (string)$value;
 	}
 }
-

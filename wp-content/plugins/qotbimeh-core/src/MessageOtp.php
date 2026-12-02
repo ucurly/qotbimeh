@@ -14,4 +14,3 @@ final class MessageOtp implements OtpProvider {
 		return Messages::deliver($id,$mobile,['otp'=>$code,'expiry_minutes'=>(string)ceil(MobileAuth::ttl()/60)]);
 	}
 }
-

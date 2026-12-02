@@ -66,4 +66,3 @@ final class Channels {
 		ChannelAdmin::boot();
 	}
 }
-

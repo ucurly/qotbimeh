@@ -72,4 +72,3 @@ final class SmsAdapters {
 		return match($op){'normal'=>$r['data']['messageIds'][0]??null,'pattern'=>$r['data']['messageId']??null,'status'=>$r['data']['deliveryState']??null,default=>$r['data']??null};
 	}
 }
-

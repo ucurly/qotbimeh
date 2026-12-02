@@ -80,4 +80,3 @@ final class MessageTemplates {
 		Access::audit('message_template_saved');return $id;
 	}
 }
-
