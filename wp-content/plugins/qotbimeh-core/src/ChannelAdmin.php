@@ -91,7 +91,7 @@ final class ChannelAdmin {
 			$c=Channels::config(Channels::active($p));Cases::allowed($recipient&&$c['sender']);
 		}
 		$now=Cases::now();
-		$id=Cases::insert('dispatch',['event_key'=>bin2hex(random_bytes(32)),'event'=>'test','owner'=>0,'channel'=>$c?'sms':'email','version'=>0,'connection'=>$c['id']??0,'provider'=>$p,'state'=>'processing','attempts'=>1,'context'=>'{}','created'=>$now,'updated'=>$now,'due'=>$now]);
+		$id=Cases::insert('dispatch',['event_key'=>bin2hex(random_bytes(32)),'event'=>'test','owner'=>0,'masked'=>Messages::mask($c?'sms':'email',$recipient),'channel'=>$c?'sms':'email','version'=>0,'connection'=>$c['id']??0,'provider'=>$p,'state'=>'processing','attempts'=>1,'context'=>'{}','created'=>$now,'updated'=>$now,'due'=>$now]);
 		try{
 			$receipt='';
 			if($c){$receipt=SmsAdapters::run($p,'normal',$c,['mobile'=>$recipient,'body'=>'این یک پیام آزمایشی قطبیمه است.','ref'=>(string)$id]);}
@@ -191,8 +191,8 @@ final class ChannelAdmin {
 		$rows=Cases::rows('SELECT d.*,c.ref FROM %i d LEFT JOIN %i c ON c.id=d.case_id WHERE '.implode(' AND ',$where).' ORDER BY d.id DESC LIMIT 21 OFFSET %d',...$args);
 		if(!$rows){echo '<p>تلاش ارسالی ثبت نشده است.</p>';}
 		foreach(array_slice($rows,0,20) as $r){echo '<section data-delivery-state="'.esc_attr($r->state).'"><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]??'ارسال آزمایشی').'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',self::STATES[$r->state]??'نامشخص',$r->ref,'نسخه '.$r->version,'تلاش '.$r->attempts,'ثبت '.PersianDate::stamp($r->created),$r->receipt,$r->status_code,self::ERRORS[$r->error]??'',PersianDate::stamp($r->updated)])).'</p>';
-			$recipient=$r->channel==='sms'?(MobileAuth::identity($r->owner)->mobile??''):(get_userdata($r->owner)->user_email??'');
-			if($recipient){echo '<small>گیرنده <bdi>'.esc_html($r->channel==='sms'?'••••'.substr($recipient,-3):substr($recipient,0,1).'•••@•••').'</bdi></small>';}
+			if($r->masked){echo '<small>گیرنده <bdi>'.esc_html($r->masked).'</bdi></small>';}
+			if($r->state==='queued'){echo '<p>زمان برنامه‌ریزی‌شده '.esc_html(PersianDate::stamp($r->due)).'</p>';}
 			if($r->state==='queued' && $r->event!=='otp'){self::form('cancel','log',['id'=>$r->id]);self::button('لغو ارسال زمان‌بندی‌شده');}
 			if(!$r->receipt && in_array($r->state,['failed','rejected'],true)&&!in_array($r->event,['otp','test'],true)){self::form('retry','log',['id'=>$r->id]);self::button('تلاش مجدد');}if($r->receipt){self::form('status','log',['id'=>$r->id]);self::button('استعلام وضعیت');}echo '</section>';}self::pager($page,$rows);
 	}

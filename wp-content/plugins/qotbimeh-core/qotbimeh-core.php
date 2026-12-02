@@ -42,9 +42,9 @@ register_activation_hook( __FILE__, static function () {
 
 // Existing active installations also need the public content permalinks once.
 add_action( 'wp_loaded', static function () {
-	if ( get_option( 'qotbimeh_public_routes' ) !== '6' ) {
+	if ( get_option( 'qotbimeh_public_routes' ) !== '5' ) {
 		flush_rewrite_rules( false );
-		update_option( 'qotbimeh_public_routes', '6' );
+		update_option( 'qotbimeh_public_routes', '5' );
 	}
 } );
 

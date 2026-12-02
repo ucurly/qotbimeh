@@ -3,6 +3,10 @@ namespace Qotbimeh\Core;
 
 /** Dispatches external channels from committed application notifications. */
 final class Messages {
+	public static function mask($channel,$destination): string {
+		if(!$destination){return '';}
+		return $channel==='email'?mb_substr($destination,0,1).'•••@•••':'••••'.substr($destination,-3);
+	}
 	public static function welcome($owner): void {
 		try {self::queue('welcome-'.$owner,'registration',$owner,0,[]);}
 		catch (\Throwable $e) {Access::audit('notification_enqueue_failed',0,'failed');}
@@ -70,6 +74,8 @@ final class Messages {
 				if(isset($values['deadline'])){$values['approved_deadline']=PersianDate::stamp($values['deadline']);}
 				$mobile=MobileAuth::identity($row->owner)->mobile??'';
 			}
+			$masked=self::mask($row->channel,$row->channel==='email'?$user->user_email:$mobile);
+			Cases::update('dispatch',['masked'=>$masked],['id'=>$id]);
 			$body=MessageTemplates::render($d['body'],$values);
 			if($row->channel==='email'){
 				$from=get_option('qb_email_sender');if(!is_email($from)||!is_email($user->user_email)){throw new \RuntimeException('unconfigured');}
@@ -91,7 +97,7 @@ final class Messages {
 		}
 		if($next!==$p){Access::audit('route_'.$p.'_to_'.$next,0,$error);}
 		Cases::update('dispatch',['provider'=>$next,'connection'=>$conn,'state'=>$state,'error'=>$error,'receipt'=>$receipt,'updated'=>Cases::now(),'due'=>gmdate('Y-m-d H:i:s',time()+60*(2**min(6,(int)$row->attempts-1)))],['id'=>$id]);
-		Access::audit('sms_'.$state,(int)$row->owner,$error?:'ok');return $state==='accepted';
+		Access::audit('delivery_'.$state,(int)$row->owner,$error?:'ok');return $state==='accepted';
 	}
 	/** An authenticated read can advance acceptance to confirmed delivery, never regress it. */
 	public static function poll($id) {
