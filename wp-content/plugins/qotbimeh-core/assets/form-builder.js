@@ -8,6 +8,7 @@
   function button(text,run){const el=node('button',text);el.type='button';el.className='button';el.onclick=run;return el;}
   function control(label,obj,key,kind='text',options=null){
     const wrap=node('label',label),el=node(options?'select':kind==='area'?'textarea':'input');
+    el.setAttribute('aria-label',label);
     if(options)for(const [v,t] of Object.entries(options)){const o=node('option',t);o.value=v;el.append(o);}
     if(!options&&kind!=='area')el.type=kind;
     if(kind==='checkbox')el.checked=!!obj[key];else el.value=obj[key]??'';
