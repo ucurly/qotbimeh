@@ -1,5 +1,5 @@
 <?php
-use Qotbimeh\Core\{Forms,FormSchema,PersianDate,Cases,Schema};
+use Qotbimeh\Core\{Forms,FormSchema,FormRequests,PersianDate,Cases,Schema};
 if(PHP_SAPI!=='cli'||!getenv('QB_DISPOSABLE_TEST')){exit(1);}
 require '/var/www/html/wp-load.php';
 if(wp_get_environment_type()!=='local'||get_option('blog_public')){exit(1);}
@@ -42,10 +42,25 @@ forms_ok(rejects_form(fn()=>FormSchema::clean($bad,true)),'Self and forward cond
 $service=get_posts(['post_type'=>'qb_service','numberposts'=>1])[0]->ID;
 $id=Forms::change('new',0,0,[],0);
 Forms::change('publish',$id,1,$schema,$service);$v1=Forms::get($id)->published;
+$admin=get_current_user_id();$owner=get_user_by('login','case-fixture-other')->ID;
+wp_set_current_user($owner);
+$token=wp_generate_uuid4();$draft=FormRequests::start($service,$token);
+forms_ok($draft->version_id===$v1 && !FormRequests::edit($token,1,'save',['kind'=>'two','quantity'=>'secret'],[]),'Owned draft pins version and saves');
+forms_ok(json_decode(FormRequests::owned($token)->answers,true)['kind']==='two','Draft resumes saved answer');
+wp_set_current_user($admin);forms_ok(rejects_form(fn()=>FormRequests::owned($token)),'Staff cannot inspect private draft');
+wp_set_current_user($owner);FormRequests::edit($token,2,'next',['kind'=>'two'],[]);
+$ref=FormRequests::submit($token,3);forms_ok(FormRequests::submit($token,3)===$ref,'Duplicate final POST returns one existing case');
+$oldData=FormRequests::viewData(Cases::one($ref));
+forms_ok($oldData['v']->id===$v1 && $oldData['original']===['kind'=>'two'],'Submission linked to immutable definition and canonical answers');
+$unfinished=FormRequests::start($service,wp_generate_uuid4());
+wp_set_current_user($admin);
 $schema['title']='نسخه دوم';Forms::change('save',$id,2,$schema,$service);
 forms_ok(Forms::get($id)->published===$v1 && json_decode(Forms::version($v1)->schema_json,true)['title']!==$schema['title'],'Published version immutable during editing');
 $copy=Forms::change('duplicate',$id,0,[],0);
 forms_ok(rejects_form(fn()=>Forms::change('publish',$copy,1,$schema,$service)),'One active form per service');
-Forms::change('publish',$id,3,$schema,$service);Forms::change('archive',$id,4,[],0);
+Forms::change('publish',$id,3,$schema,$service);wp_set_current_user($owner);
+forms_ok(rejects_form(fn()=>FormRequests::edit($unfinished->token,1,'next',['kind'=>'one'],[])),'Obsolete draft requires explicit restart');
+forms_ok(FormRequests::viewData(Cases::one($ref))['original']===$oldData['original'],'New publication preserves old case answers');
+wp_set_current_user($admin);Forms::change('archive',$id,4,[],0);
 forms_ok(!Forms::available($service) && Forms::version($v1)->id===$v1,'Archive retains historical versions');
 wp_set_current_user(0);forms_ok(rejects_form(fn()=>Forms::change('new',0,0,[],0)),'Form administration denied to anonymous user');
