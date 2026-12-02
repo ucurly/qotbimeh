@@ -13,6 +13,7 @@ final class SmsAdapters {
 		if (!in_array($op,self::capabilities($provider),true)) {throw new \InvalidArgumentException('unsupported');}
 		$result=self::$provider($op,$config,$p);
 		if(in_array($op,['pattern','normal','create_template'],true)){return ProviderApi::identifier($result);}
+		if($op==='status' && is_string($result) && preg_match('/^[a-zA-Z _-]{1,32}$/D',$result)){return $result;}
 		if(in_array($op,['balance','status'],true) && !is_numeric($result)){throw new \RuntimeException('unknown');}
 		return $result;
 	}
@@ -45,7 +46,7 @@ final class SmsAdapters {
 			'normal'=>['/sms/send/webservice/single','POST',['sender'=>$c['sender'],'recipient'=>[$p['mobile']],'message'=>$p['body'],'description'=>['summary'=>'Qotbimeh','count_recipient'=>'1']]],
 			'pattern'=>['/sms/pattern/normal/send','POST',['code'=>$p['pattern'],'sender'=>$c['sender'],'recipient'=>$p['mobile'],'variable'=>$p['vars']]],
 			'balance'=>['/sms/accounting/credit/show','GET',[]],
-			'status'=>['/sms/message/show-recipient/message-id/'.rawurlencode($p['id']),'GET',['page'=>1,'per_page'=>1]],
+			'status'=>['/sms/message/show-recipient/message-id/'.rawurlencode($p['id']),'GET',['page'=>0,'per_page'=>1]],
 			'create_template'=>['/sms/pattern/normal/store','POST',['message'=>$p['body'],'delimiter'=>'%','description'=>$p['title'],'variable'=>array_map(fn($n)=>['name'=>$n,'type'=>'string'],array_keys($p['vars'])),'is_share'=>false]],
 			default=>throw new \InvalidArgumentException('unsupported')
 		};

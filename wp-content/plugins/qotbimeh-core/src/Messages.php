@@ -11,6 +11,8 @@ final class Messages {
 		$version=(int)get_option('qb_template_'.$event);
 		if (!$version) {return;}
 		$d=MessageTemplates::load($version);
+		if(isset($values['_notice_time']) && ($d['activated']??'')>$values['_notice_time']){return;}
+		unset($values['_notice_time']);
 		foreach (['sms'=>$d['provider'],'email'=>!empty($d['email'])?'wp_mail':''] as $channel=>$provider) {
 			if (!$provider || !self::consents($owner,$channel)) {continue;}
 			global $wpdb;
@@ -23,10 +25,17 @@ final class Messages {
 	private static function collect(): void {
 		global $wpdb;
 		$cursor=(int)get_option('qb_notice_cursor');
-		$rows=Cases::rows('SELECT n.id,n.recipient,n.case_id,n.event,c.ref,c.status FROM %i n JOIN %i c ON n.case_id=c.id WHERE n.id>%d ORDER BY n.id LIMIT 100',Cases::table('notifications'),Cases::table('cases'),$cursor);
+		$rows=Cases::rows('SELECT n.id,n.recipient,n.case_id,n.event,n.created,c.ref,c.status FROM %i n JOIN %i c ON n.case_id=c.id WHERE n.id>%d ORDER BY n.id LIMIT 100',Cases::table('notifications'),Cases::table('cases'),$cursor);
 		foreach($rows as $item){
 			$event=$item->event;
-			self::queue('notice-'.$item->id,$event,$item->recipient,$item->case_id,['case_number'=>$item->ref,'case_status'=>Cases::STATES[$item->status],'document_name'=>'مدرک پرونده']);
+			$status=$item->status;
+			if ($event==='status') {
+				$history=Cases::rows('SELECT status FROM %i WHERE case_id=%d AND created<=%s ORDER BY id DESC LIMIT 1',Cases::table('history'),$item->case_id,$item->created);
+				$status=$history[0]->status??$status;
+				if($status==='completed' && get_option('qb_template_completed')){$event='completed';}
+			}
+			if($event==='assigned' && get_option('qb_template_reassigned') && Cases::rows('SELECT id FROM %i WHERE case_id=%d AND expert>0 AND created<=%s ORDER BY id LIMIT 1 OFFSET 1',Cases::table('assignments'),$item->case_id,$item->created)){$event='reassigned';}
+			self::queue('notice-'.$item->id,$event,$item->recipient,$item->case_id,['_notice_time'=>$item->created,'case_number'=>$item->ref,'case_status'=>Cases::STATES[$status],'document_name'=>'مدرک پرونده']);
 			$cursor=$item->id;
 		}
 		if ($rows) {update_option('qb_notice_cursor',$cursor,false);}
@@ -44,7 +53,7 @@ final class Messages {
 		$c=Cases::rows('SELECT customer,expert,deadline,status FROM %i WHERE id=%d',Cases::table('cases'),$row->case_id)[0]??null;
 		if (!$c) {return false;}
 		if (in_array($row->event,['deadline','overdue'],true) && ($c->deadline!==($values['deadline']??'') || in_array($c->status,['completed','closed','cancelled'],true) || ($row->event==='overdue')!==($c->deadline<=Cases::now()))) {return false;}
-		return in_array($row->event,['assigned','reply','deadline','overdue'],true)
+		return in_array($row->event,['assigned','reassigned','reply','deadline','overdue'],true)
 			? (int)$c->expert===(int)$user->ID && user_can($user,'qb_staff')
 			: (int)$c->customer===(int)$user->ID && Access::customer($user);
 	}
@@ -59,6 +68,8 @@ final class Messages {
 				$user=get_userdata($row->owner);$values=json_decode($row->context,true);
 				if(!self::eligible($row,$user,$values)){throw new \RuntimeException('cancelled');}
 				$values+=['customer_name'=>$user->first_name?:'مشتری','brand'=>get_bloginfo('name'),'portal_url'=>Portal::url('account'),'persian_date'=>PersianDate::stamp(Cases::now())];
+				if($row->case_id){$case=Cases::rows('SELECT service FROM %i WHERE id=%d',Cases::table('cases'),$row->case_id)[0];$values['service_title']=get_the_title($case->service);}
+				if(isset($values['deadline'])){$values['approved_deadline']=PersianDate::stamp($values['deadline']);}
 				$mobile=MobileAuth::identity($row->owner)->mobile??'';
 			}
 			$body=MessageTemplates::render($d['body'],$values);

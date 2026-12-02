@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 final class MessageTemplates {
 	// label, description/source, synthetic preview (never a working verification code).
 	public const VARIABLES=[
-		'brand'=>['نام برند','نام سایت','قطبیمه'],'portal_url'=>['نشانی حساب','صفحه محافظت‌شده','https://example.test/'],'persian_date'=>['زمان ارسال','منطقه زمانی وردپرس','۱۴۰۵/۰۱/۰۱'],
+		'approved_deadline'=>['موعد داخلی','فقط برای کارشناس فعلی','۱۴۰۵/۰۱/۰۲'],'service_title'=>['عنوان خدمت','عنوان عمومی خدمت','بیمه نمونه'],'brand'=>['نام برند','نام سایت','قطبیمه'],'portal_url'=>['نشانی حساب','صفحه محافظت‌شده','https://example.test/'],'persian_date'=>['زمان ارسال','منطقه زمانی وردپرس','۱۴۰۵/۰۱/۰۱'],
 		'otp'=>['کد ورود','فقط از چالش جاری ورود','••••••'],'expiry_minutes'=>['اعتبار (دقیقه)','مدت اعتبار چالش','۲'],
 		'customer_name'=>['نام مشتری','نام کوچک حساب مجاز','مشتری نمونه'],'case_number'=>['شماره پرونده','شناسه عمومی پرونده','نمونه'],
 		'case_status'=>['وضعیت پرونده','عنوان فارسی وضعیت','در حال بررسی'],'document_name'=>['عنوان مدرک','شرح عمومی مدرک، بدون نام فایل','مدرک درخواستی'],
@@ -20,6 +20,7 @@ final class MessageTemplates {
 		'rejected'=>['اصلاح مدرک','مدرک پرونده {{case_number}} نیاز به اصلاح دارد.',['case_number'],[]],
 		'correction'=>['اصلاح پاسخ','پاسخ فرم پرونده {{case_number}} را بازبینی کنید.',['case_number'],[]],
 		'message'=>['پیام تازه','پیام تازه‌ای در پرونده {{case_number}} دارید.',['case_number'],[]],
+		'reassigned'=>['ارجاع مجدد','پرونده {{case_number}} به شما ارجاع شد.',['case_number'],[]],
 		'reply'=>['پاسخ مشتری','پاسخ تازه برای پرونده {{case_number}} ثبت شد.',['case_number'],[]],
 		'completed'=>['تکمیل پرونده','پرونده {{case_number}} تکمیل شد.',['case_number'],[]],
 		'deadline'=>['نزدیکی موعد داخلی','موعد داخلی پرونده {{case_number}} نزدیک است.',['case_number'],[]],
@@ -29,6 +30,8 @@ final class MessageTemplates {
 	public static function base($event): array {
 		if(!isset(self::EVENTS[$event])){throw new \InvalidArgumentException('رویداد معتبر نیست.');}
 		[$title,$body,$required,$optional]=self::EVENTS[$event];
+		if(in_array($event,['deadline','overdue'],true)){$optional[]='approved_deadline';}
+		if($event!=='otp' && $event!=='registration'){$optional[]='service_title';}
 		if($event!=='otp'){$optional=array_merge($optional,['brand','portal_url','persian_date']);}
 		return compact('title','body','required','optional')+['description'=>$title,'provider'=>'','fallback'=>'','maps'=>[],'retries'=>0];
 	}
@@ -63,8 +66,9 @@ final class MessageTemplates {
 		foreach([$d['provider'],$d['fallback']] as $p){if($p!=='' && !isset($d['maps'][$p])){throw new \InvalidArgumentException('نگاشت سرویس را تنظیم کنید.');}}
 		if($d['fallback'] && ($event==='otp'||$d['fallback']===$d['provider'])){throw new \InvalidArgumentException('جایگزین برای این تنظیم مجاز نیست.');}
 		if($publish && !$d['provider'] && !$d['email']){throw new \InvalidArgumentException('سرویس اصلی را انتخاب کنید.');}
+		$d['activated']=Cases::now();
 		$id=Cases::insert('templates',['event'=>$event,'definition'=>wp_json_encode($d),'actor'=>get_current_user_id(),'created'=>Cases::now()]);
-		
+
 		update_option('qb_template_draft_'.$event,$id,false);if($publish){update_option('qb_template_'.$event,$id,false);}
 		Access::audit('message_template_saved');return $id;
 	}

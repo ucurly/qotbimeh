@@ -42,6 +42,35 @@ update_user_meta($u,'_qb_channel_sms','0');$before=$count;
 sms_check(!Messages::deliver($id)&&$before===$count,'Pending delivery respects withdrawn consent');
 Cases::update('dispatch',['state'=>'processing','updated'=>'2020-01-01 00:00:00'],['id'=>$id]);
 Messages::work();sms_check((Cases::rows('SELECT state FROM %i WHERE id=%d',Cases::table('dispatch'),$id)[0]->state??'unknown')==='unknown','Interrupted delivery not retried');
+update_user_meta($u,'_qb_channel_sms','1');
+$d['fallback']='smsir';$d['maps']['smsir']=['mode'=>'normal'];MessageTemplates::save('registration',$d,true);
+function fixture_job($key,$user){Messages::queue($key,'registration',$user,0,[]);return Cases::rows('SELECT id FROM %i WHERE event_key=%s',Cases::table('dispatch'),hash('sha256','sms|'.$key))[0]->id;}
+$id=fixture_job('fallback',$u);$codeHttp=401;
+$http=function($pre,$args,$url)use(&$codeHttp){return ['body'=>'{}','response'=>['code'=>$codeHttp]];};add_filter('pre_http_request',$http,20,3);
+Messages::deliver($id);$r=Cases::rows('SELECT * FROM %i WHERE id=%d',Cases::table('dispatch'),$id)[0];
+sms_check($r->provider==='smsir'&&$r->state==='queued','Authentication rejection allows configured transactional fallback');
+$codeHttp=503;$id=fixture_job('uncertain',$u);Messages::deliver($id);sms_check(Cases::rows('SELECT state FROM %i WHERE id=%d',Cases::table('dispatch'),$id)[0]->state==='unknown','Unknown outcome never falls back');remove_filter('pre_http_request',$http,20);
+$d['retries']=1;$d['fallback']='';MessageTemplates::save('registration',$d,true);
+$id=fixture_job('limited',$u);$codeHttp=429;add_filter('pre_http_request',$http,20,3);Messages::deliver($id);
+Cases::update('dispatch',['due'=>Cases::now()],['id'=>$id]);Messages::deliver($id);remove_filter('pre_http_request',$http,20);
+sms_check(Cases::rows('SELECT state FROM %i WHERE id=%d',Cases::table('dispatch'),$id)[0]->state==='failed','Bounded rate-limit retry');
+$id=fixture_job('race',$u);
+$script='require "/var/www/html/wp-load.php";add_filter("pre_http_request",function(){usleep(300000);return ["response"=>["code"=>200],"body"=>json_encode(["return"=>["status"=>200],"entries"=>[["messageid"=>123456]]])];});echo \Qotbimeh\Core\Messages::deliver('.(int)$id.')?"accepted":"skipped";';
+$jobs=[];for($i=0;$i<2;$i++){$proc=proc_open([PHP_BINARY,'-r',$script],[1=>['pipe','w']],$pipes);$jobs[]=[$proc,$pipes[1]];}
+$results=[];foreach($jobs as [$proc,$pipe]){$results[]=stream_get_contents($pipe);fclose($pipe);proc_close($proc);}sort($results);sms_check($results===['accepted','skipped'],'Concurrent PHP workers dispatch once');
+$d=MessageTemplates::base('assigned');$d['email']=true;MessageTemplates::save('assigned',$d,true);
+$expert=wp_insert_user(['user_login'=>'notify_expert','role'=>'qb_expert','user_email'=>'expert@example.test','user_pass'=>wp_generate_password()]);
+update_user_meta($expert,'_qb_channel_email','1');update_option('qb_email_sender','sender@example.test');
+$case=Cases::insert('cases',['ref'=>bin2hex(random_bytes(12)),'customer'=>$u,'service'=>1,'expert'=>$expert,'title'=>'fixture','description'=>'fixture','status'=>'review','created'=>Cases::now(),'updated'=>Cases::now()]);
+$mailCount=0;add_filter('pre_wp_mail',function()use(&$mailCount){$mailCount++;return true;});
+foreach(['first','revoked','suspended'] as $step){
+	Messages::queue($step,'assigned',$expert,$case,['case_number'=>'fixture']);
+	$job=Cases::rows('SELECT id FROM %i WHERE event_key=%s',Cases::table('dispatch'),hash('sha256','email|'.$step))[0]->id;
+	if($step==='revoked'){Cases::update('cases',['expert'=>0],['id'=>$case]);}
+	if($step==='suspended'){Cases::update('cases',['expert'=>$expert],['id'=>$case]);update_user_meta($expert,'_qb_status','suspended');}
+	$accepted=Messages::deliver($job);sms_check($accepted===($step==='first'),'Email authorization '.$step);
+}
+sms_check($mailCount===1,'Only authorized mail submitted');update_option('qb_template_assigned',0);
 wp_set_current_user($u);sms_check(denied_sms(fn()=>Channels::save('kavenegar','secret','','',true)),'Unauthorized configuration denied');
 wp_set_current_user(1);update_option('qb_template_otp',0);sms_check(!$provider->configured(),'Unavailable OTP fails closed');
 foreach(array_keys(SmsAdapters::NAMES) as $p){update_option('qb_active_'.$p,0);}

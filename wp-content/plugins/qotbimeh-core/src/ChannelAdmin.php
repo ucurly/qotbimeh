@@ -25,10 +25,10 @@ final class ChannelAdmin {
 	}
 	private static function button($label,$end=true): void {echo '<button class="button button-primary">'.esc_html($label).'</button>'.($end?'</form>':'');}
 	private static function filters($input): array {
-		$f=[];foreach(['q','from','to','owner','min','max','provider','purpose','state','pg','sandbox'] as $k){$f[$k]=is_string($input[$k]??null)?sanitize_text_field(wp_unslash($input[$k])):'';}return $f;
+		$f=[];foreach(['q','from','to'] as $k){$f[$k]=is_string($input[$k]??null)?sanitize_text_field(wp_unslash($input[$k])):'';}return $f;
 	}
 	public static function post(): void {
-		Channels::admin();check_admin_referer('qb_channels');$op=Portal::input('op');$p=Portal::input('provider');$event=Portal::input('event');$tab=Portal::input('tab');
+		if(!current_user_can('manage_options')||Access::suspended(get_current_user_id())){wp_die('دسترسی مجاز نیست.','',['response'=>403]);}Channels::admin();check_admin_referer('qb_channels');$op=Portal::input('op');$p=Portal::input('provider');$event=Portal::input('event');$tab=Portal::input('tab');
 		Cases::allowed(isset(self::TABS[$tab]));$notice='ذخیره شد.';$extra=[];
 		try{
 			switch($op){
@@ -36,9 +36,8 @@ final class ChannelAdmin {
 					Channels::save($p,Portal::input('secret'),Portal::input('account'),Portal::input('sender'),Portal::input('enabled')==='1');$extra=['provider'=>$p];break;
 				case 'probe':
 					Channels::provider($p);$c=Channels::config((int)get_option('qb_last_'.$p));$extra=['provider'=>$p];
-					if(isset(SmsAdapters::NAMES[$p])){$balance=SmsAdapters::run($p,'balance',$c);$notice='پاسخ سرویس دریافت شد. اعتبار گزارش‌شده: '.$balance;}
+					$balance=SmsAdapters::run($p,'balance',$c);$notice='پاسخ سرویس دریافت شد. اعتبار گزارش‌شده: '.$balance;
 					
-					else{throw new \InvalidArgumentException('آزمون مستقل بدون تراکنش در مستندات تأیید نشده است.');}
 					update_option('qb_probe_'.$p,['id'=>$c['id'],'at'=>Cases::now()],false);Access::audit('provider_probe');break;
 				case 'default':
 					Cases::allowed(Channels::active($p));update_option('qb_default_sms',$p,false);Access::audit('default_sms');break;
@@ -79,7 +78,7 @@ final class ChannelAdmin {
 						$c=Channels::config(Channels::active($p));Cases::allowed($c['sender']);
 						SmsAdapters::run($p,'normal',$c,['mobile'=>$to,'body'=>'این یک پیام آزمایشی قطبیمه است.','ref'=>wp_generate_uuid4()]);
 					}
-					$notice='درخواست آزمایشی پذیرفته شد. تحویل به گیرنده هنوز تأیید نشده است.';Access::audit('notification_test');break;
+					$notice='درخواست آزمایشی پذیرفته شد. تحویل به گیرنده هنوز تأیید نشده است.';$now=Cases::now();Cases::insert('dispatch',['event_key'=>bin2hex(random_bytes(32)),'event'=>'test','owner'=>0,'channel'=>$p==='wp_mail'?'email':'sms','version'=>0,'provider'=>$p,'state'=>'accepted','attempts'=>1,'context'=>'{}','created'=>$now,'updated'=>$now,'due'=>$now]);Access::audit('notification_test');break;
 				case 'retry':
 					global $wpdb;
 					$ok=$wpdb->query($wpdb->prepare("UPDATE %i SET state='queued',due=UTC_TIMESTAMP() WHERE id=%d AND state IN ('failed','rejected') AND event<>'otp' AND attempts<5",Cases::table('dispatch'),absint(Portal::input('id'))));Cases::allowed($ok===1);Access::audit('notification_retry');break;
@@ -100,14 +99,17 @@ final class ChannelAdmin {
 	}
 	private static function providers($tab): void {
 		$names=SmsAdapters::NAMES;
+		$docs=['kavenegar'=>'https://kavenegar.com/rest.html','melli'=>'https://github.com/Melipayamak/melipayamak-php','ippanel'=>'https://github.com/ippanel/php-rest-sdk','smsir'=>'https://api.sms.ir/swagger/v1/swagger.json'];
+		$help=['kavenegar'=>'کلید API پنل و نام الگوی تأییدشده برای ورود.','melli'=>'نام کاربری، رمز وب‌سرویس و کد عددی متن خدماتی.','ippanel'=>'کلید سازگار با API v1، خط مجاز و کد الگو.','smsir'=>'کلید API و شناسه عددی الگوی تأییدشده.'];
 		foreach($names as $p=>$label){
 			$id=(int)get_option('qb_last_'.$p);$row=$id?(Cases::rows('SELECT account,sender FROM %i WHERE id=%d',Cases::table('connections'),$id)[0]??null):null;
 			$active=Channels::active($p);echo '<section><h2>'.esc_html($label).'</h2><p>'.esc_html(!$row?'تنظیم نشده':($active?'فعال':'غیرفعال')).'</p>';
 			echo '<details '.(($_GET['provider']??'')===$p?'open':'').'><summary>تنظیم اتصال</summary>';
+			echo '<p>'.esc_html($help[$p]).' <a href="'.esc_url($docs[$p]).'">راهنمای سرویس</a></p>';
 			self::form('config',$tab,['provider'=>$p]);
 			if($p==='melli'){self::field('account','نام کاربری',$row->account??'');}
 			self::field('secret',$row?'کلید جدید (خالی برای حفظ مقدار ذخیره‌شده)':'کلید یا رمز پذیرنده','','password');
-			if($tab==='sms'){self::field('sender','خط ارسال',$row->sender??'');}
+			self::field('sender','خط ارسال',$row->sender??'');
 			
 			self::select('enabled','وضعیت',[0=>'غیرفعال',1=>'فعال'],(int)(bool)$active);self::button('ذخیره اتصال');echo '</details>';
 			if($id){self::form('probe',$tab,['provider'=>$p]);self::button('آزمون اتصال');}
@@ -122,7 +124,10 @@ final class ChannelAdmin {
 	private static function templates(): void {
 		$event=sanitize_key($_GET['event']??'otp');$base=MessageTemplates::base($event);
 		echo '<nav>';foreach(MessageTemplates::EVENTS as $k=>$spec){echo '<a href="'.esc_url(self::url('templates',['event'=>$k])).'">'.esc_html($spec[0]).'</a> ';}echo '</nav>';
-		$id=(int)get_option('qb_template_draft_'.$event);$d=$id?MessageTemplates::load($id):$base;$allowed=array_merge($base['required'],$base['optional']);
+		$id=(int)get_option('qb_template_draft_'.$event);
+		$copy=absint($_GET['copy']??0);
+		if($copy && Cases::rows('SELECT id FROM %i WHERE id=%d AND event=%s',Cases::table('templates'),$copy,$event)){$id=$copy;}
+		$d=$id?MessageTemplates::load($id):$base;$allowed=array_merge($base['required'],$base['optional']);
 		echo '<section><h2>'.esc_html($base['title']).'</h2><p>نمونه داخلی؛ کد الگوی تأییدشده را از پنل ارائه‌دهنده بگیرید.</p>';
 		self::form('template','templates',['event'=>$event]);self::field('title','عنوان',$d['title']);self::field('description','توضیح',$d['description']);
 		echo '<label>متن پیام<textarea rows="4" name="body">'.esc_textarea($d['body']).'</textarea></label>';
@@ -143,14 +148,28 @@ final class ChannelAdmin {
 		self::form('deactivate','templates',['event'=>$event]);self::button('غیرفعال‌سازی ارسال');
 		if($event==='otp' && (new MessageOtp())->configured()){self::form('otp','templates');self::button('استفاده برای ورود مشتری');}
 		echo '</section><section><h2>نسخه‌ها</h2>';
-		foreach(Cases::rows('SELECT id,created,definition FROM %i WHERE event=%s ORDER BY id DESC LIMIT 20',Cases::table('templates'),$event) as $v){$old=json_decode($v->definition,true);echo '<details><summary>'.esc_html('#'.$v->id.' · '.PersianDate::stamp($v->created).((int)get_option('qb_template_'.$event)===(int)$v->id?' · فعال':'')).'</summary><p>'.esc_html($old['body']).'</p></details>';}
-		foreach($d['maps'] as $p=>$m){if($m['mode']!=='pattern'||!in_array($p,['ippanel','smsir','ghasedak'],true)){continue;}self::form('pattern_api','templates',['event'=>$event,'version'=>$id,'provider'=>$p]);$ops=['create_template'=>'ثبت الگو برای بررسی','template'=>'استعلام الگو','templates'=>'فهرست شناسه‌ها'];self::select('operation',SmsAdapters::NAMES[$p],$p==='smsir'?$ops:($p==='ippanel'?['create_template'=>$ops['create_template']]:['template'=>$ops['template']]));if($p==='smsir'){self::select('pattern_type','نوع الگو طبق قرارداد ارائه‌دهنده',[1=>1,2=>2,3=>3,100=>100]);}self::button('ارسال به سرویس');}echo '</section>';
+		foreach(Cases::rows('SELECT id,created,definition FROM %i WHERE event=%s ORDER BY id DESC LIMIT 20',Cases::table('templates'),$event) as $v){$old=json_decode($v->definition,true);echo '<details><summary>'.esc_html('#'.$v->id.' · '.PersianDate::stamp($v->created).((int)get_option('qb_template_'.$event)===(int)$v->id?' · فعال':'')).'</summary><p>'.esc_html($old['body']).'</p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event,'copy'=>$v->id])).'">ساخت نسخه از این الگو</a></details>';}
+		foreach($d['maps'] as $p=>$m){if($m['mode']!=='pattern'||!in_array($p,['ippanel','smsir'],true)){continue;}self::form('pattern_api','templates',['event'=>$event,'version'=>$id,'provider'=>$p]);$ops=['create_template'=>'ثبت الگو برای بررسی','template'=>'استعلام الگو','templates'=>'فهرست شناسه‌ها'];self::select('operation',SmsAdapters::NAMES[$p],$p==='smsir'?$ops:($p==='ippanel'?['create_template'=>$ops['create_template']]:['template'=>$ops['template']]));if($p==='smsir'){self::select('pattern_type','نوع الگو طبق قرارداد ارائه‌دهنده',[1=>1,2=>2,3=>3,100=>100]);}self::button('ارسال به سرویس');}echo '</section>';
 	}
+	public const STATES=['queued'=>'در صف','processing'=>'در حال ارسال','accepted'=>'پذیرفته‌شده','pending'=>'در انتظار تحویل','delivered'=>'تحویل‌شده','failed'=>'ناموفق','rejected'=>'ردشده','unknown'=>'نتیجه نامشخص','cancelled'=>'لغوشده'];
 	private static function log(): void {
 		$page=max(1,absint($_GET['pg']??1));
-		$rows=Cases::rows('SELECT id,event,provider,state,attempts,receipt,error,updated,version FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('dispatch'),20*($page-1));
+		$f=self::filters($_GET);$where=['1=1'];$args=[Cases::table('dispatch'),Cases::table('cases')];
+		echo '<form method="get"><input type="hidden" name="page" value="qb-channels"><input type="hidden" name="tab" value="log">';
+		foreach(['provider'=>SmsAdapters::NAMES,'channel'=>['sms'=>'پیامک','email'=>'ایمیل'],'state'=>self::STATES] as $col=>$opts){
+			$v=CasePortal::query($col);self::select($col,['provider'=>'سرویس','channel'=>'کانال','state'=>'وضعیت'][$col],[''=>'همه']+$opts,$v);
+			if(isset($opts[$v])){$where[]="d.$col=%s";$args[]=$v;}
+		}
+		foreach(['from'=>'از تاریخ شمسی','to'=>'تا تاریخ شمسی'] as $k=>$label){self::field($k,$label,$f[$k]);if($f[$k]){
+			$day=PersianDate::iso($f[$k]);$dt=new \DateTimeImmutable($day,wp_timezone());$where[]=$k==='from'?'d.created >= %s':'d.created < %s';$args[]=($k==='from'?$dt:$dt->modify('+1 day'))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+		}}
+		self::field('q','شماره پرونده یا رسید سرویس',$f['q']);if($f['q']){$where[]='(c.ref=%s OR d.receipt=%s)';$args[]=$f['q'];$args[]=$f['q'];}self::button('جستجو');
+		$args[]=20*min(10000,$page-1);
+		$rows=Cases::rows('SELECT d.*,c.ref FROM %i d LEFT JOIN %i c ON c.id=d.case_id WHERE '.implode(' AND ',$where).' ORDER BY d.id DESC LIMIT 21 OFFSET %d',...$args);
 		if(!$rows){echo '<p>تلاش ارسالی ثبت نشده است.</p>';}
-		foreach(array_slice($rows,0,20) as $r){echo '<section><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]).'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',$r->state,'نسخه '.$r->version,'تلاش '.$r->attempts,$r->receipt,$r->error,PersianDate::stamp($r->updated)])).'</p>';
+		foreach(array_slice($rows,0,20) as $r){echo '<section><strong>'.esc_html(MessageTemplates::EVENTS[$r->event][0]??'ارسال آزمایشی').'</strong><p>'.esc_html(implode(' · ',[SmsAdapters::NAMES[$r->provider]??'ایمیل',self::STATES[$r->state]??'نامشخص',$r->ref,'نسخه '.$r->version,'تلاش '.$r->attempts,$r->receipt,$r->error,PersianDate::stamp($r->updated)])).'</p>';
+			$recipient=$r->channel==='sms'?(MobileAuth::identity($r->owner)->mobile??''):(get_userdata($r->owner)->user_email??'');
+			if($recipient){echo '<small>گیرنده <bdi>'.esc_html($r->channel==='sms'?'••••'.substr($recipient,-3):substr($recipient,0,1).'•••@•••').'</bdi></small>';}
 			if(in_array($r->state,['failed','rejected'],true)&&$r->event!=='otp'){self::form('retry','log',['id'=>$r->id]);self::button('تلاش مجدد');}if($r->receipt){self::form('status','log',['id'=>$r->id]);self::button('استعلام وضعیت');}echo '</section>';}self::pager($page,$rows);
 	}
 	private static function pager($page,$rows): void {foreach([$page-1=>'قبلی',$page+1=>'بعدی'] as $n=>$label){if($n>0 && ($n<$page||count($rows)>20)){echo '<a class="button" href="'.esc_url(add_query_arg('pg',$n)).'">'.esc_html($label).'</a>';}}}
@@ -160,11 +179,11 @@ final class ChannelAdmin {
 			echo '<section>';self::form('test','email',['provider'=>'wp_mail']);self::field('recipient','ایمیل مقصد آزمایشی','','email');self::button('ارسال ایمیل آزمایشی');echo '</section>';return;
 		}
 		if($tab==='rules'){
-			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p></section>';}return;
+			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','reassigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p></section>';}return;
 		}
 		echo '<section><h2>ورود با پیامک</h2><p>'.esc_html(Delivery::ready()?'سرویس انتخاب‌شده پیکربندی شده است.':'سرویس ارسال کد ورود آماده نیست.').'</p><a class="button" href="'.esc_url(self::url('templates',['event'=>'otp'])).'">تنظیم مسیر ورود</a></section>';
 		$t=(int)get_option('qb_last_worker');echo '<section><h2>پردازش صف</h2><p>'.esc_html($t?PersianDate::stamp(gmdate('Y-m-d H:i:s',$t)):'در انتظار نخستین اجرا').'</p>'.(time()-$t>300?'زمان‌بندی وردپرس را بررسی کنید.':'').'</section>';
-		foreach(self::counts() as $r){echo '<p>'.esc_html($r->channel.' · '.$r->state.' · '.$r->n).'</p>';}self::form('export','overview');self::button('خروجی آماری CSV');
+		foreach(self::counts() as $r){echo '<p>'.esc_html(($r->channel==='sms'?'پیامک':'ایمیل').' · '.(self::STATES[$r->state]??'نامشخص').' · '.$r->n).'</p>';}self::form('export','overview');self::button('خروجی آماری CSV');
 	}
 	private static function counts(): array {return Cases::rows('SELECT channel,state,COUNT(*) n FROM %i GROUP BY channel,state',Cases::table('dispatch'));}
 	private static function export(): void {

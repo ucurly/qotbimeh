@@ -32,6 +32,7 @@ final class Channels {
 		$previous=(int)get_option('qb_last_'.$name,0);
 		if($secret==='' && $previous){$secret=self::config($previous)['secret'];}
 		if($secret==='' || strlen($secret)>512 || preg_match('/[\x00-\x20\x7f]/',$secret) || strlen($account)>100 || !preg_match('/^[+0-9]{0,20}$/D',$sender)){throw new \InvalidArgumentException('مشخصات اتصال معتبر نیست.');}
+		if($enabled && $name==='ippanel' && !$sender){throw new \InvalidArgumentException('خط ارسال برای این سرویس الزامی است.');}
 		if($name==='melli' && trim($account)===''){throw new \InvalidArgumentException('نام کاربری الزامی است.');}
 		$key=self::key();$nonce=random_bytes(24);$cipher=base64_encode($nonce.sodium_crypto_secretbox($secret,$nonce,$key));
 		$id=Cases::insert('connections',['provider'=>$name,'account'=>$account,'sender'=>$sender,'secret'=>$cipher,'created'=>Cases::now()]);
@@ -42,6 +43,14 @@ final class Channels {
 		add_action('qb_registration_complete',[Messages::class,'welcome']);
 		add_action('qb_message_tick',[Messages::class,'work']);
 		add_filter('cron_schedules',static function($v){$v['qb_minute']=['interval'=>60,'display'=>'هر دقیقه'];return $v;});
+		add_action('show_user_profile',static function($user){
+			if(!user_can($user,'qb_staff')){return;}wp_nonce_field('qb_staff_preferences','qb_staff_nonce');echo '<h2>اعلان‌های پرونده‌های من</h2>';
+			foreach(['sms'=>'پیامک به شماره تأییدشده','email'=>'ایمیل'] as $key=>$label){echo '<label><input type="checkbox" name="qb_staff_channels[]" value="'.esc_attr($key).'" '.checked('1',get_user_meta($user->ID,'_qb_channel_'.$key,true),false).'> '.esc_html($label).'</label> ';}
+		});
+		add_action('personal_options_update',static function($id){
+			if($id!=get_current_user_id()||Access::suspended($id)||!current_user_can('qb_staff')||!wp_verify_nonce(Portal::input('qb_staff_nonce'),'qb_staff_preferences')){return;}
+			foreach(['sms','email'] as $key){update_user_meta($id,'_qb_channel_'.$key,in_array($key,(array)($_POST['qb_staff_channels']??[]),true)?'1':'0');}
+		});
 		add_action('init',static function(){if(Schema::ready() && !wp_next_scheduled('qb_message_tick')){wp_schedule_event(time()+60,'qb_minute','qb_message_tick');}});
 		ChannelAdmin::boot();
 	}
