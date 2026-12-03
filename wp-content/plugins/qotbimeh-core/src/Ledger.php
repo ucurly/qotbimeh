@@ -55,6 +55,7 @@ final class Ledger {
 		try{Forms::tx(static function()use($ref,$r){
 			$t=self::transaction($ref,true);if($t->settled_bill){return;}
 			$state=$r['state']??'unknown';$now=Cases::now();$ticket=self::identifier($r['ticket']??null);
+			if($t->ticket && $t->ticket!==$ticket){throw new \UnexpectedValueException('ticket_conflict');}
 			if($state==='successful'){
 				$confirmation=self::identifier($r['confirmation']??null);
 				if($t->order_state!=='open'||(int)$t->active_bill!==(int)$t->bill){Cases::update('transactions',['review'=>'late_success','updated'=>$now],['id'=>$t->id]);if($t->review!=='late_success'){self::event($t,'late_success');}return;}

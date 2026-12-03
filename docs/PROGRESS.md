@@ -60,3 +60,7 @@ Next step is staging acceptance with approved service definitions, the productio
 Verified the 005 merge e5cb40d on main. Schema 6 adds protected provider connections, immutable message revisions, durable external dispatch and per-event routing metadata on existing notices. Four SMS adapters, synchronous production OTP, optional wp_mail, provider/rule administration and account preferences are implemented. See [provider contracts, routing and staging acceptance](NOTIFICATIONS.md).
 
 GitHub-hosted WordPress and MariaDB exercised provider acceptance with mocked HTTP, ambiguity, duplicate and concurrent dispatch, opt-out, staff suspension/reassignment, case preservation after transport failure and repeat migrations. The corporate, identity, document, workspace, forms and Persian date regression suites also ran. Chromium exercised actual notification administration and customer pages at 320, 390, 768, 1024 and 1440 pixels plus short landscape, in light and dark emulation. Visual review led to a two-column template editor, themed buttons and clearer error and preview captures. See [screenshots](screenshots/sms/). No physical device or live provider account was tested.
+
+## Financial subsystem
+
+QOTBIME-006B adds customer orders, quotations, itemized receipts, staff oversight, gateway connections, transaction verification, refund reservations and reconciliation. The branch includes real WordPress/MariaDB and browser regression coverage using deterministic gateways. [Finance guide](FINANCE.md)

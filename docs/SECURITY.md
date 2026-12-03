@@ -45,3 +45,7 @@ Staged uploads use the existing private store, quarantine validation, scanner an
 ## QOTBIME-006A
 
 Notification mutations require an active administrator and a nonce. Jobs must recheck current case authorization, consent and suspension. Keep provider keys separate from database backups and all secret-bearing traffic out of debug logs. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## Financial subsystem
+
+Financial mutations require current case access, the appropriate role and a scoped nonce. The signed browser return triggers independent server verification. Settlement binds the order, currency, amount and provider identifiers under transaction locks. Ambiguous attempts and refunds remain reserved for reconciliation. [Finance guide](FINANCE.md)

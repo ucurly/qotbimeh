@@ -34,7 +34,7 @@ final class PaymentConnections {
 		if(!isset($_GET['qb_payment_return'])){return;}
 		nocache_headers();header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex');
 		$ref=CasePortal::query('qb_payment_return');$proof=CasePortal::query('proof');
-		if(!Schema::ready()||!preg_match('/^[a-f0-9]{32}$/D',$ref)||!hash_equals(hash_hmac('sha256','payment|'.$ref,wp_salt('secure_auth')),$proof)){wp_die('بازگشت نامعتبر است.','',['response'=>403]);}
+		if((!is_ssl() && wp_get_environment_type()!=='local')||!Schema::ready()||!preg_match('/^[a-f0-9]{32}$/D',$ref)||!hash_equals(hash_hmac('sha256','payment|'.$ref,wp_salt('secure_auth')),$proof)){wp_die('بازگشت نامعتبر است.','',['response'=>403]);}
 		try{$b=Ledger::verify($ref);wp_safe_redirect(add_query_arg('ref',$b,Portal::url('finance')),303);exit;}
 		catch(\Throwable $e){wp_die('نتیجه پرداخت در حساب کاربری قابل پیگیری است.','',['response'=>409]);}
 	}

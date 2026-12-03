@@ -74,3 +74,9 @@ foreach(['amount','currency','ticket','order','reject','timeout','declined'] as 
 }
 wp_set_current_user($admin);$order=$issue('order',wp_generate_uuid4());Cases::update('bills',['expires'=>'2020-01-01 00:00:00'],['ref'=>$order]);FinancePortal::maintenance();
 fin_ok(Bills::scope($order)->state==='expired','Unused document expires');PaymentConnections::toggle($f,false);
+wp_set_current_user($admin);$o=$issue('order',wp_generate_uuid4());PaymentConnections::toggle($f,true);
+wp_set_current_user($owner);[$t]=Ledger::begin($o,$f,wp_generate_uuid4());Ledger::verify($t);
+$r=Ledger::requestRefund($t,250,'استعلام نمونه',wp_generate_uuid4());wp_set_current_user($admin);
+Ledger::resolveRefund($t,$r,'approve');fin_ok($get($t)->state==='refund_pending','Ambiguous refund reserves amount');
+Ledger::resolveRefund($t,$r,'reconcile');fin_ok($get($t)->state==='partially_refunded','Inquiry reconciles without resending');
+PaymentConnections::toggle($f,false);

@@ -26,3 +26,7 @@ Dynamic intake must preserve its published definition and original answers for e
 ## QOTBIME-006A
 
 Optional transactional SMS and email require explicit rules and recipient consent. Security OTP uses its own approved pattern and routing. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## Financial subsystem
+
+Customers may approve an exact quotation revision and pay an order. Managers enter negotiated amounts, assigned experts inspect status, and administrators configure gateways and authorize refunds. Issuance remains manual. [Finance guide](FINANCE.md)
