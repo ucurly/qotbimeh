@@ -10,6 +10,7 @@ if ( is_page() && have_posts() ) {
 			the_title( '<h1>', '</h1>' );
 		}
 		the_content();
+		if(!$sections&&!trim(get_the_content())&&class_exists(\Qotbimeh\Core\Destinations::class)){button(\Qotbimeh\Core\Destinations::url('services'),'خدمات بیمه');}
 		foreach ( $sections as $index => $section ) {
 			$post = $section;
 			setup_postdata( $post );

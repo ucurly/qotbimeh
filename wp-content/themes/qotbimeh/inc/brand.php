@@ -14,6 +14,8 @@ function brand_fields() {
 		'contact' => array( 'url', 'نشانی صفحه تماس', '' ),
 		'consult' => array( 'url', 'نشانی مشاوره', '' ),
 		'account' => array( 'url', 'نشانی حساب مشتری (اختیاری)', '' ),
+		'address'=>array('text','نشانی کسب‌وکار',''),
+		'hours'=>array('text','ساعت پاسخ‌گویی',''),
 		'footer' => array( 'textarea', 'متن پایین صفحه', '' ),
 	);
 }

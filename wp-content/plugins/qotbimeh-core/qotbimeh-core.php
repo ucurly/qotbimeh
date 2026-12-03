@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Qotbimeh Core
  * Description: زیرساخت خدمات قطبیمه
- * Version: 0.7.0
+ * Version: 0.8.0
  * Requires PHP: 8.3
  * Requires at least: 6.9
  * Text Domain: qotbimeh-core
@@ -55,6 +55,7 @@ ControlCenter::boot();
 Forms::boot();
 Channels::boot();
 FinancePortal::boot();
+Provisioning::boot();
 register_deactivation_hook( __FILE__, static function () {
 	wp_clear_scheduled_hook( 'qb_security_cleanup' );
 	wp_clear_scheduled_hook('qb_message_tick');

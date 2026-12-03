@@ -45,7 +45,8 @@ function qb_seed_menu( $location, $items ) {
 	$locations[ $location ] = $menu;
 	set_theme_mod( 'nav_menu_locations', $locations );
 }
-$home = qb_seed_post( 'qb-demo-home', 'page', 'قطبیمه' );
+$front=(int)get_option('page_on_front');
+$home = $front && get_post_meta($front,'_qb_system_page',true)==='home' ? $front : qb_seed_post( 'qb-demo-home', 'page', 'قطبیمه' );
 $journal = qb_seed_post( 'qb-demo-journal', 'page', 'مجله بیمه' );
 $contact = qb_seed_post( 'qb-demo-contact', 'page', 'تماس و مشاوره', 'اطلاعات تماس پس از تأیید مجموعه در این بخش منتشر می‌شود.', array(), array( '_wp_page_template' => 'contact.php' ) );
 foreach ( array( 'about' => 'درباره قطبیمه', 'history' => 'تاریخچه', 'team' => 'تیم و کارشناسان', 'advantages' => 'مزیت‌ها', 'cooperation' => 'همکاری سازمانی', 'privacy' => 'حریم خصوصی', 'terms' => 'شرایط استفاده' ) as $slug => $title ) {

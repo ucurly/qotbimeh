@@ -23,3 +23,13 @@ jobs:
           path: ${{ runner.temp }}/account-captures/finance-*.png
           if-no-files-found: error
           retention-days: 3
+      - run: python3 scripts/package.py "${{ runner.temp }}/install"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wordpress-install
+          path: ${{ runner.temp }}/install/*.zip
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: editorial-captures
+          path: ${{ runner.temp }}/account-captures/site-*.png
+          if-no-files-found: warn

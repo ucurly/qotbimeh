@@ -13,9 +13,14 @@ if ( is_post_type_archive( 'qb_service' ) ) {
 		echo '</nav>';
 	}
 }
+if(is_home()||is_category()||is_tag()){part('editorial-filters');}
+if(is_home()&&!is_paged()){
+	$featured=array_values(array_filter($GLOBALS['wp_query']->posts,static fn($p)=>is_sticky($p->ID)));
+	if($featured){part('collection',['items'=>$featured,'title'=>'منتخب سردبیر']);}
+}
 if ( have_posts() ) {
 	global $wp_query;
-	part( 'collection', array( 'items' => $wp_query->posts, 'type' => ( is_tax( 'qb_category' ) || is_post_type_archive( 'qb_service' ) ) ? 'qb_service' : 'mixed' ) );
+	part( 'collection', array( 'items' => array_filter($wp_query->posts,static fn($p)=>!in_array($p,$featured??[],true)), 'type' => ( is_tax( 'qb_category' ) || is_post_type_archive( 'qb_service' ) ) ? 'qb_service' : 'mixed' ) );
 	the_posts_pagination( array( 'prev_text' => __( 'قبلی', 'qotbimeh' ), 'next_text' => __( 'بعدی', 'qotbimeh' ) ) );
 } else {
 	part( 'empty' );
