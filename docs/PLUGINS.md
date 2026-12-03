@@ -10,7 +10,6 @@ The versions below are evaluation snapshots from the official WordPress.org plug
 | OTP | Retain native users, sessions and capabilities. Defer phone-login plugin selection to 004. | Core lacks mobile OTP. Compare free login plugins against Iranian routing, anti-enumeration, expiry, throttling and account linking. Paid SMS delivery and provider registration are external dependencies. |
 | Iranian SMS | Defer Kavenegar, Melipayamak, IPPanel and SMS.ir selection to 006. Evaluate maintained free connectors against each provider’s official template and delivery APIs. | A generic notification plugin cannot establish adapter parity. Verify credential protection, delivery receipts, retry limits and OTP template approval before implementing missing adapters. |
 | Payments | Prefer one maintained free WooCommerce gateway per approved merchant contract. Defer Zarinpal, Zibal, IDPay and Behpardakht selection to 006. | Confirm supported checkout, callbacks, amount verification, Rial/Toman conversion and idempotency in sandbox. Reconciliation and issuance separation remain application responsibilities. |
-| Academy | Provisional [Tutor LMS 4.2.3](https://wordpress.org/plugins/tutor/), minimum WP 5.3. Free course, lesson, quiz and student workflows exceed native gated pages. | Confirm free checkout integration and entitlement revocation on refund before promising paid access. Model workshops separately. Advanced LMS add-ons are outside the free baseline. |
 | SEO | Start with core titles, canonical URLs and sitemaps. Provisional [Yoast SEO 28.9](https://wordpress.org/plugins/wordpress-seo/) for editable metadata and schema. | Requires WP 7.0. Free tier excludes premium redirects. Verify Persian output and one schema owner per entity. |
 | SMTP | Provisional [FluentSMTP 2.4.5](https://wordpress.org/plugins/fluent-smtp/), minimum WP 6.5. Routes native wp_mail through an authenticated transport. | Requires an external mail account. Verify protected credentials, redact/disable message-body logs and test deliverability. |
 | Roles | Final foundation choice: native roles and capabilities. [Members 3.3.4](https://wordpress.org/plugins/members/) optionally provides free role editing; minimum WP 6.0/PHP 8.0. | Restrict privileged editing. Case ownership and assigned-expert checks belong in core regardless of editor. |
@@ -29,3 +28,7 @@ Provider choices and commercial terms require official documentation and test ac
 ## QOTBIME-006A
 
 PHP sodium protects provider credential revisions. Existing WordPress mail transport suffices for optional transactional mail. No SMS SDK, SMTP plugin or queue service was installed. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## QOTBIME-007
+
+No additional runtime dependency. Native posts, Gutenberg and WordPress taxonomies support educational publishing. [Installation, provisioning and readiness](SITE_SETUP.md)

@@ -55,3 +55,7 @@ Schema 6 routes committed case notification records to an external delivery queu
 ## Financial subsystem
 
 Core 0.7 adds versioned billing records, a payment adapter contract and a separately auditable transaction and refund ledger. The theme renders customer and staff views through the existing protected portal. [Finance guide](FINANCE.md)
+
+## QOTBIME-007
+
+Destinations resolves native Pages, archives and existing portal controllers. Provisioning version 1 uses options and owned Page metadata, independently of operational schema 7. [Installation, provisioning and readiness](SITE_SETUP.md)

@@ -66,3 +66,7 @@ GitHub-hosted WordPress and MariaDB exercised provider acceptance with mocked HT
 QOTBIME-006B adds customer orders, quotations, itemized receipts, staff oversight, gateway connections, transaction verification, refund reservations and reconciliation. The branch includes real WordPress/MariaDB and browser regression coverage using deterministic gateways. [Finance guide](FINANCE.md)
 
 The Foundation workflow passed PHP lint and the real WordPress/MariaDB regression suite, including a schema 6 upgrade, concurrent verification by two processes, mismatched and late evidence, partial and full refunds, and ambiguous refund recovery. Browser checks exercised quotation approval through refund approval in Chromium, denied unauthorized access, and checked six viewport sizes in light and dark modes. [CI run](https://github.com/ucurly/qotbimeh/actions/runs/47202994815) · [Financial screens](screenshots/finance/)
+
+## QOTBIME-007
+
+007 adds automatic site provisioning, repair, an administrator setup wizard, native editorial presentation and reproducible packages. The academy phase has been removed. [Installation, provisioning and readiness](SITE_SETUP.md)

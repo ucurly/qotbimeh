@@ -19,7 +19,7 @@ final class Provisioning {
 		$id=Destinations::page($key);
 		if(!$id){return get_page_by_path($key)?'conflict':'missing';}
 		$p=get_post($id);
-		if(!$p||$p->post_type!=='page'){return 'missing';}
+		if(!$p||$p->post_type!=='page'){return get_page_by_path($key)?'conflict':'missing';}
 		if($p->post_status==='trash'){return 'trash';}
 		if(!in_array($p->post_status,['publish','draft','pending'],true)||$p->post_password){return 'private';}
 		if($p->post_status!=='publish'){return 'draft';}
@@ -28,7 +28,7 @@ final class Provisioning {
 	}
 	private static function fresh():bool {
 		global $wpdb;
-		return get_option('fresh_site') && !get_option('page_on_front') && !get_option('page_for_posts') && get_option('show_on_front')==='posts' && !wp_get_nav_menus() &&
+		return get_option('qb_setup_new_core') && get_option('fresh_site') && !get_option('page_on_front') && !get_option('page_for_posts') && get_option('show_on_front')==='posts' && !wp_get_nav_menus() &&
 			!(int)$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->posts WHERE post_type IN ('page','post','attachment') AND ID>3");
 	}
 	public static function run(string $repair=''):void {

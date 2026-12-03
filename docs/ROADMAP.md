@@ -7,7 +7,11 @@ Each phase requires a separate implementation task. Module details are in REQUIR
 - 004 — Administration, authentication and customer portal
 - 005 — Consultation, case management and private documents
 - 006 — Commerce, payment, SMS and notifications
-- 007 — Academy and education
+- 007 — Automatic site provisioning, editorial experience and platform polish
 - 008 — Insurance pricing engine and Excel imports
 - 009 — Actual insurance products and campaigns
 - 010 — Security review, integration testing, optimization and deployment
+
+## QOTBIME-007
+
+007 replaces the academy phase. Educational material is published through the native WordPress editorial system. [Installation, provisioning and readiness](SITE_SETUP.md)

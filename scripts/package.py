@@ -13,6 +13,8 @@ for component in ("themes/qotbimeh","plugins/qotbimeh-core"):
     archive = output / (component.split("/")[-1] + ".zip")
     with ZipFile(archive,"w") as bundle:
         for path in sorted(filter(None,files)):
+            if path.endswith("/FixtureGateway.php"):
+                continue
             info = ZipInfo(path.removeprefix("wp-content/"+component.split("/")[0]+"/"))
             info.create_system=3
             info.external_attr=0o100644 << 16

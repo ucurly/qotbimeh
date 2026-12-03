@@ -128,7 +128,7 @@ add_filter( 'wp_sitemaps_posts_query_args', static function ( $args, $type ) {
 
 function public_date($post=null): string {
 	$date=get_the_date('Y-m-d',$post);
-	return class_exists('Qotbimeh\Core\PersianDate')?\Qotbimeh\Core\PersianDate::date($date):get_the_date('',$post);
+	return class_exists('IntlDateFormatter') && class_exists('Qotbimeh\Core\PersianDate')?\Qotbimeh\Core\PersianDate::date($date):get_the_date('',$post);
 }
 
 /** Support a rolling theme upgrade on the previous operational core. */

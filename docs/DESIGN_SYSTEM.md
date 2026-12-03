@@ -34,3 +34,7 @@ Use persistent Persian labels, field-specific errors and a review step. Calendar
 ## QOTBIME-006A
 
 Use persistent Persian labels, synthetic message previews and explicit acceptance versus delivery states. Reuse normal-flow account settings for transactional channel consent. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## QOTBIME-007
+
+Use readable editorial line lengths, native block layouts, scrollable wide tables, recognizable inline links, Persian dates and shared action styling. Keep role-specific navigation and the mobile dock clear of the reading surface. [Installation, provisioning and readiness](SITE_SETUP.md)

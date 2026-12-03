@@ -34,6 +34,7 @@ final class SetupAdmin {
 		return ['وردپرس ۶٫۹ یا جدیدتر'=>version_compare(get_bloginfo('version'),'6.9','>='),'PHP 8.3+'=>PHP_VERSION_ID>=80300,'InnoDB'=>in_array($engine,['DEFAULT','YES'],true),
 			'Intl / Sodium / mbstring / fileinfo'=>extension_loaded('intl')&&extension_loaded('sodium')&&extension_loaded('mbstring')&&extension_loaded('fileinfo'),
 			'HTTPS'=>is_ssl(),'منطقه زمانی تهران'=>wp_timezone_string()==='Asia/Tehran','ساختار پایگاه داده'=>Schema::ready(),'سازگاری پوسته'=>Provisioning::compatible(),
+			'نگاشت صفحه‌های الزامی'=>!array_diff(array_map([Provisioning::class,'state'],array_diff(array_keys(Destinations::PAGES),['refund-policy'])),['ok','draft']),
 			'مسیر حساب (پیوند ساده یا بازنویسی)'=>!get_option('permalink_structure')||isset($rules["^account/($paths)/?$"]),
 			'فضای خصوصی و مجوز مسیر'=> $private,'اتصال اسکنر (نیازمند آزمون مستقل)'=>has_filter('qb_scan_private_upload')!==false,
 			'زمان‌بندی و اجرای اخیر صف'=>wp_next_scheduled('qb_message_tick') && time()-(int)get_option('qb_last_worker')<300,
@@ -49,7 +50,7 @@ final class SetupAdmin {
 		self::guard();$op=sanitize_key($_POST['op']??'');$key=sanitize_key($_POST['key']??'');check_admin_referer('qb_setup|'.$op.'|'.$key);
 		$step=min(10,max(1,absint($_POST['step']??1)));$ok=true;
 		if($op==='next'){update_user_meta(get_current_user_id(),'qb_setup_step',$step);}
-		elseif($op==='finish'){update_option('qb_setup_completed',time());}
+		elseif($op==='finish'){update_option('qb_setup_completed',time());update_user_meta(get_current_user_id(),'qb_setup_step',10);}
 		elseif($op==='category' && in_array($key,['education','news'],true)){
 			$id=absint($_POST['page_id']??0);$ok=!$id||term_exists($id,'category');if($ok){update_option('qb_category_'.$key,$id);}
 		}elseif(isset(Destinations::PAGES[$key]) && Provisioning::compatible()){
@@ -65,7 +66,7 @@ final class SetupAdmin {
 	private static function registry():void{
 		foreach(Destinations::PAGES as $key=>$label){
 			$id=Destinations::page($key);$state=Provisioning::state($key);
-			echo '<section><h3>'.esc_html($label).'</h3><p>'.esc_html(self::STATES[$state]).'</p>';
+			echo '<section><h3>'.esc_html($label.($key==='refund-policy'?' (اختیاری)':'')).'</h3><p>'.esc_html(self::STATES[$state]).'</p>';
 			if($id && get_post($id)){edit_post_link('ویرایش صفحه','', '',$id);$url=Destinations::url($key);if($url){echo ' · <a href="'.esc_url($url).'">مشاهده</a>';}}
 			$ops=['missing'=>['repair','ساخت صفحه'],'trash'=>['restore','بازیابی از زباله‌دان'],'template'=>['template','اعمال قالب پیشنهادی']];
 			if(isset($ops[$state])){[$op,$title]=$ops[$state];self::form($op,3,$key);submit_button($title,'secondary','submit',false);echo '</form>';}
@@ -83,8 +84,9 @@ final class SetupAdmin {
 		if(isset($_GET['saved'])){echo '<p role="status">'.(($_GET['saved']==='yes')?'تغییر ثبت شد.':'عملیات انجام نشد. وضعیت، قالب و شناسه صفحه را بررسی کنید.').'</p>';}
 		if($step===3){self::registry();}
 		elseif(in_array($step,[2,9,10],true)){
-			echo '<p>زمان بررسی: '.esc_html(PersianDate::stamp(gmdate('Y-m-d H:i:s'))).'</p>';
+			echo '<p>زمان بررسی: '.esc_html((class_exists('IntlDateFormatter')?PersianDate::stamp(gmdate('Y-m-d H:i:s')):'نمایش تاریخ نیازمند Intl است')).'</p>';
 			foreach(self::checks() as $label=>$ok){echo '<p><strong>'.esc_html($label).'</strong> · '.($ok?'پیکربندی شناسایی شد':'نیازمند بررسی').'</p>';}
+			if($step===10){echo '<p>وضعیت نصب: '.(Provisioning::compatible()&&Schema::ready()?'اجزای سازگار نصب شده‌اند.':'بررسی اجزا لازم است.').'</p><p>آمادگی محیط آزمایشی: مسیرهای دارای هشدار را بررسی و سناریوهای عملیاتی را اجرا کنید. تأیید زنده پیامک، پرداخت، استرداد و آمادگی تولید مستلزم آزمون مستقل است.</p>';}
 			echo '<p><a href="'.esc_url(self::link(3)).'">بررسی نگاشت صفحه‌ها</a> · <a href="'.esc_url(admin_url('site-health.php')).'">سلامت سایت</a></p>';
 		}else{
 			$links=[1=>['options-reading.php','بررسی صفحه نخست و صفحه نوشته‌ها'],4=>['customize.php','تنظیم نشان و ظاهر'],5=>['customize.php?autofocus%5Bsection%5D=qb_brand','اطلاعات کسب‌وکار'],6=>['nav-menus.php','ویرایش فهرست‌ها'],7=>['admin.php?page=qb-channels','مرکز اعلان و اتصال‌های پیامک'],8=>['admin.php?page=qb-finance','مدیریت درگاه‌های پرداخت']];

@@ -24,6 +24,9 @@ spl_autoload_register(
 	}
 );
 
+register_activation_hook(__FILE__,static function(){
+	if(!get_option(Schema::OPTION)){add_option('qb_setup_new_core',1,'','no');}
+});
 register_activation_hook( __FILE__, array( Schema::class, 'upgrade' ) );
 add_action( 'plugins_loaded', array( Schema::class, 'ensure' ) );
 add_action( 'admin_notices', static function () {

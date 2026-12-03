@@ -69,3 +69,7 @@ Before enabling external delivery, configure the encryption key, scheduler, appr
 ## Financial subsystem
 
 Release 0.7 requires a schema 6 to 7 staging rehearsal, a coordinated backup, HTTPS and scheduler verification. A separate merchant integration and live acceptance are required before enabling real payments. [Finance guide](FINANCE.md)
+
+## QOTBIME-007
+
+Theme and core 0.8.0 support either activation order. Build the two WordPress installation ZIPs from the release commit and verify setup on staging. [Installation, provisioning and readiness](SITE_SETUP.md)
