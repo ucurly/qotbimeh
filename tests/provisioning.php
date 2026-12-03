@@ -27,3 +27,8 @@ provision_ok(D::page('terms')!==$terms && P::state('terms')==='draft' && !D::url
 provision_ok(get_option('page_on_front')===$home && get_option('page_for_posts')===$journal,'Reading settings preserved');
 $links=D::ids();foreach(['file','verify','receipts','expert','payment-return','service'] as $required){provision_ok(in_array($required,$links,true),'Registry '.$required);}
 provision_ok(!D::url('file') && !D::url('campaign'),'Context required for specific record links');
+$mode=get_option('show_on_front');
+update_option('show_on_front','posts');update_option('page_on_front',0);
+delete_option('qb_setup_version');P::run();
+provision_ok(get_option('show_on_front')==='posts' && !get_option('page_on_front'),'Preserved deliberate latest-posts homepage');
+update_option('page_on_front',$home);update_option('show_on_front',$mode);

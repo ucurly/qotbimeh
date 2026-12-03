@@ -28,8 +28,17 @@ final class Provisioning {
 	}
 	private static function fresh():bool {
 		global $wpdb;
-		return get_option('qb_setup_new_core') && get_option('fresh_site') && !get_option('page_on_front') && !get_option('page_for_posts') && get_option('show_on_front')==='posts' && !wp_get_nav_menus() &&
-			!(int)$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->posts WHERE post_type IN ('page','post','attachment') AND ID>3");
+		if(!get_option('qb_setup_new_core') || !get_option('fresh_site') || get_option('page_on_front') || get_option('page_for_posts') || get_option('show_on_front')!=='posts' || wp_get_nav_menus()){
+			return false;
+		}
+		// Respect sites using the latest-posts homepage, even with very little content.
+		$posts=$wpdb->get_results($wpdb->prepare("SELECT post_type,post_title,post_date_gmt,post_modified_gmt FROM %i WHERE post_type IN ('page','post','attachment') AND ID<>%d LIMIT 3",$wpdb->posts,(int)get_option('wp_page_for_privacy_policy')));
+		if(count($posts)>2){return false;}
+		foreach($posts as $post){
+			$starter=match($post->post_type){'page'=>[__('Sample Page'),'Sample Page'],'post'=>[__('Hello world!'),'Hello world!'],default=>[]};
+			if(!in_array($post->post_title,$starter,true)||$post->post_date_gmt!==$post->post_modified_gmt){return false;}
+		}
+		return true;
 	}
 	public static function run(string $repair=''):void {
 		global $wpdb;
@@ -53,11 +62,11 @@ final class Provisioning {
 				if(is_wp_error($id)){return;}
 				update_option('qb_page_'.$key,$id);
 			}
-			if(!$repair && get_option('qb_setup_clean') && get_option('show_on_front')==='posts' && !get_option('page_on_front') && self::state('home')==='ok'){
+			if(!$repair && !get_option('qb_setup_reading_done') && get_option('qb_setup_clean') && get_option('show_on_front')==='posts' && !get_option('page_on_front') && self::state('home')==='ok'){
 				update_option('page_on_front',Destinations::page('home'));update_option('show_on_front','page');
 			}
-			if(!$repair && get_option('qb_setup_clean') && !get_option('page_for_posts') && Destinations::page('journal')){update_option('page_for_posts',Destinations::page('journal'));}
-			if(!$repair){update_option('qb_setup_version',self::VERSION);}
+			if(!$repair && !get_option('qb_setup_reading_done') && get_option('qb_setup_clean') && !get_option('page_for_posts') && Destinations::page('journal')){update_option('page_for_posts',Destinations::page('journal'));}
+			if(!$repair){add_option('qb_setup_reading_done',1,'','no');update_option('qb_setup_version',self::VERSION);}
 		}finally{$wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$lock));}
 	}
 	public static function map($key,$id):bool {

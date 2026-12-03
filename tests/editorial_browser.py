@@ -34,6 +34,12 @@ def exercise(customer, admin, manager, cli, route, out):
         $id=wp_insert_post(['post_type'=>'post','post_status'=>'publish','post_title'=>'راهنمای مرور درخواست بیمه','post_content'=>$content,'post_excerpt'=>'آشنایی با مراحل بررسی و پیگیری درخواست','post_category'=>[$cat]]);
         wp_set_post_tags($id,'راهنما');stick_post($id);
         foreach(['private','draft'] as $status){wp_insert_post(['post_title'=>'never-public-editorial-'.$status,'post_status'=>$status,'post_category'=>[$cat]]);}
+        $image=get_posts(['post_type'=>'attachment','post_status'=>'inherit','numberposts'=>1])[0];
+        $download=wp_upload_bits('editorial-example.txt',null,'Public editorial fixture');
+        $extra='<p><a download href="'.esc_url($download['url']).'">دریافت نمونه عمومی</a></p>';
+        wp_update_post(['ID'=>$id,'post_content'=>$content.$extra]);
+        foreach(range(1,4) as $n){$peer=wp_insert_post(['post_type'=>'post','post_status'=>'publish','post_title'=>'یادداشت تحریریه '.$n,'post_category'=>[$cat]]);set_post_thumbnail($peer,$image->ID);}
+        update_option('posts_per_page',2);
         echo $id;
     """)
     public=admin.context.browser.new_context(reduced_motion="reduce")
@@ -43,6 +49,17 @@ def exercise(customer, admin, manager, cli, route, out):
     cat=cli("echo get_category_link(get_cat_ID('راهنماهای نمونه'));")
     for url,name in [(base,"homepage"),*zip(urls,["about","contact","archive","faq"]),(cat,"category"),(base+"/?s=راهنمای","search"),(base+"/?p=999999999","404")]:
         page.goto(url);shot(page,name);assert "never-public-editorial" not in page.locator("body").inner_text()
+    page.goto(cat)
+    assert page.locator("a.next.page-numbers").count()==1
+    page.locator("a.next.page-numbers").click()
+    assert page.locator(".entry-card").count()>0
+    tag=cli("echo get_tag_link(get_term_by('name','راهنما','post_tag')->term_id);")
+    page.goto(tag);assert page.get_by_text("راهنمای مرور درخواست بیمه",exact=True).count()>0
+    page.goto(base+"/?s=unpublished-empty-007");assert page.locator(".empty-state").is_visible()
+    page.goto(article_url)
+    assert page.get_by_role("heading",name="مطالب مرتبط").count()==1
+    assert page.request.get(page.get_by_text("دریافت نمونه عمومی").get_attribute("href")).body()==b"Public editorial fixture"
+    assert any("۰"<=c<="۹" for c in page.locator(".byline time").inner_text())
     legal=cli(r"""$id=\Qotbimeh\Core\Destinations::page('terms');wp_update_post(['ID'=>$id,'post_status'=>'publish','post_content'=>'این صفحه فقط نمونهٔ نمایشی در محیط آزمون است.']);echo get_permalink($id);""")
     page.goto(legal);shot(page,"legal")
     for width,height in [(320,640),(390,844),(768,1024),(1024,768),(1440,900),(844,390)]:
