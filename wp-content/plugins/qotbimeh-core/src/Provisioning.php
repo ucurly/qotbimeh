@@ -42,6 +42,7 @@ final class Provisioning {
 			foreach($repair?[$repair]:array_keys(Destinations::PAGES) as $key){
 				$id=Destinations::page($key);
 				if($id && get_post($id)){continue;}
+				if(!$repair && $key==='refund-policy' && $id){continue;}
 				// Recover a page whose insert committed before its option was saved.
 				$owned=get_posts(['post_type'=>'page','post_status'=>array_keys(get_post_stati()),'meta_key'=>'_qb_system_page','meta_value'=>$key,'fields'=>'ids','numberposts'=>1]);
 				if($owned){update_option('qb_page_'.$key,$owned[0]);continue;}

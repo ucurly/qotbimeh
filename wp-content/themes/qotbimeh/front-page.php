@@ -1,4 +1,7 @@
 <?php namespace Qotbimeh\Theme;
+if(is_home() && get_option('show_on_front')==='posts' && class_exists(\Qotbimeh\Core\Provisioning::class) && !get_option('qb_setup_clean')){
+	require __DIR__.'/index.php';return;
+}
 get_header();
 if ( is_page() && have_posts() ) {
 	the_post();

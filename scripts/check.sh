@@ -26,6 +26,7 @@ docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/workspace.p
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/forms.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/sms.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/finance.php
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/setup-upgrade.php
 if [[ -n "${QB_SCREENSHOT_DIR:-}" ]]; then
     python3 tests/account_browser.py
 fi

@@ -4,7 +4,7 @@ def exercise(customer, admin, manager, cli, route, out):
     setup=base+"/wp-admin/options-general.php?page=qb-setup"
     admin.set_viewport_size({"width":1280,"height":850})
     def shot(page,name):
-        page.evaluate("document.fonts.ready")
+        page.evaluate("document.fonts.ready");page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
         page.screenshot(path=out/("site-"+name+".jpg"),quality=66)
     assert manager.request.get(setup).status==403
     assert admin.request.post(base+"/wp-admin/admin-post.php",form={"action":"qb_setup","op":"finish"}).status==403
@@ -23,8 +23,8 @@ def exercise(customer, admin, manager, cli, route, out):
     for path,name in [("themes.php?page=qb-brand","appearance"),("nav-menus.php","menus")]:
         admin.goto(base+"/wp-admin/"+path);shot(admin,name)
     # Personal identifiers are confined to synthetic accounts and fixtures.
-    customer.goto(route("account"));shot(customer,"account")
-    manager.goto(route("staff"));shot(manager,"workspace")
+    customer.set_viewport_size({"width":1280,"height":850});customer.goto(route("account"));shot(customer,"account")
+    manager.set_viewport_size({"width":1280,"height":850});manager.goto(route("staff"));shot(manager,"workspace")
     article=cli(r"""
         $cat=wp_insert_term('راهنماهای نمونه','category')['term_id'];
         $content='<!-- wp:paragraph --><p>پرسش‌های خود را پیش از مشاوره یادداشت کنید.</p><!-- /wp:paragraph -->';

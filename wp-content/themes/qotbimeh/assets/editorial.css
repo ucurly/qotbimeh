@@ -12,3 +12,10 @@
 .reading-page [hidden],.article-actions [hidden]{display:none}
 .article-actions{max-inline-size:48rem;margin:1.5rem auto;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
 .entry-card p{line-height:1.7}
+.article-actions{justify-content:flex-start}
+.editor-styles-wrapper{direction:rtl}
+:where(.prose,.editor-styles-wrapper) :is(pre,code,[lang=en]){direction:ltr;unicode-bidi:isolate}
+:where(.prose,.editor-styles-wrapper) .wp-block-gallery{gap:.65rem}
+:where(.prose,.editor-styles-wrapper) .wp-block-columns{gap:clamp(.8rem,2vw,2rem)}
+:where(.prose,.editor-styles-wrapper) hr{margin-block:2rem}
+:where(.prose,.editor-styles-wrapper) .wp-block-cover__inner-container{max-inline-size:46rem}

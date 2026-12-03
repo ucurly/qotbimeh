@@ -10,13 +10,14 @@ final class SetupAdmin {
 	public static function boot():void{
 		add_action('admin_menu',static function(){add_options_page('راه‌اندازی قطبیمه','راه‌اندازی قطبیمه','manage_options','qb-setup',[self::class,'screen']);});
 		add_action('admin_enqueue_scripts',static function($screen){
-			if($screen==='settings_page_qb-setup'){wp_enqueue_style('qb-setup',plugins_url('../assets/setup.css',__FILE__),[],'0.8.0');}
+			if($screen==='settings_page_qb-setup'){if(Provisioning::compatible()){wp_enqueue_style('qb-setup-font',get_template_directory_uri().'/assets/setup-font.css',[],'0.8.0');}wp_enqueue_style('qb-setup',plugins_url('../assets/setup.css',__FILE__),[],'0.8.0');}
 		});
 		add_action('admin_post_qb_setup',[self::class,'save']);
 		add_action('admin_notices',static function(){
 			if(self::allowed()&&!get_option('qb_setup_completed')&&($_GET['page']??'')!=='qb-setup'){echo '<div class="notice notice-info"><p><a href="'.esc_url(self::link()).'">ادامه راه‌اندازی قطبیمه</a></p></div>';}
 		});
 		add_filter('site_status_tests',static function($tests){
+			if(!self::allowed()){return $tests;}
 			$tests['direct']['qb_site']=['label'=>'پیکربندی قطبیمه','test'=>static function(){
 				self::guard();$ok=!in_array(false,self::checks(),true);
 				return ['label'=>$ok?'بررسی‌های پیکربندی قطبیمه انجام شد':'پیکربندی قطبیمه نیازمند بررسی است','status'=>$ok?'good':'recommended','badge'=>['label'=>'قطبیمه','color'=>'blue'],'description'=>'<p>وضعیت نصب و اتصال‌ها در راه‌اندازی نمایش داده می‌شود.</p>','actions'=>'<a href="'.esc_url(self::link(2)).'">بررسی محیط</a>','test'=>'qb_site'];
@@ -31,7 +32,7 @@ final class SetupAdmin {
 		$commercial=false;
 		if(Schema::ready()){foreach(Cases::rows('SELECT id FROM %i WHERE test_mode=0 AND enabled=1 LIMIT 100',Cases::table('gateways')) as $g){try{PaymentConnections::get($g->id,true);$commercial=true;break;}catch(\Throwable $e){continue;}}}
 		$rules=get_option('rewrite_rules',[]);$paths=implode('|',Portal::ROUTES);
-		return ['وردپرس ۶٫۹ یا جدیدتر'=>version_compare(get_bloginfo('version'),'6.9','>='),'PHP 8.3+'=>PHP_VERSION_ID>=80300,'InnoDB'=>in_array($engine,['DEFAULT','YES'],true),
+		return ['وردپرس ۶٫۹ یا جدیدتر'=>version_compare(get_bloginfo('version'),'6.9','>='),'PHP 8.3+'=>PHP_VERSION_ID>=80300,'نسخه پایگاه داده'=>version_compare($wpdb->db_version(),str_contains($wpdb->db_server_info(),'MariaDB')?'10.6':'8.0','>='),'InnoDB'=>in_array($engine,['DEFAULT','YES'],true),
 			'Intl / Sodium / mbstring / fileinfo'=>extension_loaded('intl')&&extension_loaded('sodium')&&extension_loaded('mbstring')&&extension_loaded('fileinfo'),
 			'HTTPS'=>is_ssl(),'منطقه زمانی تهران'=>wp_timezone_string()==='Asia/Tehran','ساختار پایگاه داده'=>Schema::ready(),'سازگاری پوسته'=>Provisioning::compatible(),
 			'نگاشت صفحه‌های الزامی'=>!array_diff(array_map([Provisioning::class,'state'],array_diff(array_keys(Destinations::PAGES),['refund-policy'])),['ok','draft']),

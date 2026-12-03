@@ -1,6 +1,6 @@
 <?php namespace Qotbimeh\Theme;
 get_header();
-$title = is_search() ? sprintf( __( 'نتایج جستجو برای «%s»', 'qotbimeh' ), get_search_query( false ) ) : ( is_archive() ? get_the_archive_title() : get_the_title( get_option( 'page_for_posts' ) ) );
+$title = is_search() ? sprintf( __( 'نتایج جستجو برای «%s»', 'qotbimeh' ), get_search_query( false ) ) : ( is_archive() ? get_the_archive_title() : (get_option('page_for_posts')?get_the_title(get_option('page_for_posts')):'') );
 echo '<h1>' . esc_html( wp_strip_all_tags( $title ) ?: __( 'مجله بیمه', 'qotbimeh' ) ) . '</h1>';
 if ( is_archive() ) { the_archive_description( '<div class="prose">', '</div>' ); }
 if ( is_post_type_archive( 'qb_service' ) ) {
