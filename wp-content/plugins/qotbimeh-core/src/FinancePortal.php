@@ -1,0 +1,70 @@
+<?php
+namespace Qotbimeh\Core;
+
+final class FinancePortal {
+	public const STATES=['open'=>'قابل اقدام','approved'=>'پذیرفته‌شده','rejected'=>'ردشده','paid'=>'پرداخت‌شده','created'=>'ایجادشده','pending'=>'در انتظار پرداخت','authorized'=>'در انتظار تأیید','successful'=>'موفق','failed'=>'ناموفق','expired'=>'منقضی','cancelled'=>'لغوشده','refund_pending'=>'درخواست استرداد','partially_refunded'=>'استرداد بخشی','refunded'=>'مستردشده','requested'=>'درخواست‌شده','processing'=>'در حال پردازش','review'=>'نیازمند تطبیق'];
+	public static function url($args=[]):string{return add_query_arg($args,Portal::url('finance'));}
+	public static function boot():void{
+		add_action('template_redirect',[PaymentConnections::class,'callback'],-1);
+		add_action('qb_message_tick',[self::class,'maintenance']);
+		add_action('admin_menu',static function(){add_submenu_page('qb-operations','امور مالی','امور مالی','manage_options','qb-finance',static function(){echo '<div class="wrap"><h1>امور مالی</h1><a class="button button-primary" href="'.esc_url(FinancePortal::url()).'">ورود به مدیریت مالی</a></div>';});});
+	}
+	public static function maintenance():void{
+		if(!Schema::ready()){return;}
+		foreach(Cases::rows("SELECT b.id FROM %i b WHERE b.state='open' AND b.expires<=UTC_TIMESTAMP() AND NOT EXISTS (SELECT 1 FROM %i t WHERE t.active_bill=b.id) ORDER BY b.expires LIMIT 50",Cases::table('bills'),Cases::table('transactions')) as $candidate){
+			Forms::tx(static function()use($candidate){
+				$b=Cases::rows('SELECT * FROM %i WHERE id=%d FOR UPDATE',Cases::table('bills'),$candidate->id)[0];
+				if($b->state==='open' && $b->expires<=Cases::now() && !Cases::rows('SELECT id FROM %i WHERE active_bill=%d',Cases::table('transactions'),$b->id)){
+					Cases::update('bills',['state'=>'expired'],['id'=>$b->id]);Bills::event($b,'expired');
+				}
+			});
+		}
+		global $wpdb;
+		$wpdb->query($wpdb->prepare("UPDATE %i SET review='stale_attempt' WHERE active_bill IS NOT NULL AND review='' AND updated<UTC_TIMESTAMP()-INTERVAL 30 MINUTE LIMIT 50",Cases::table('transactions')));
+	}
+	private static function lines():array{
+		$lines=wp_unslash($_POST['lines']??[]);if(!is_array($lines)||count($lines)>30){throw new \InvalidArgumentException('ردیف‌ها معتبر نیستند.');}
+		return array_values(array_filter($lines,static fn($l)=>is_array($l)&&($l['label']??'')!==''));
+	}
+	private static function post():string{
+		$read=[Portal::class,'input'];$ref=$read('ref');$op=$read('op');
+		Cases::allowed(wp_verify_nonce($read('_wpnonce'),Portal::nonce_action().'|'.$op.'|'.$ref));
+		switch($op){
+			case 'issue':return self::url(['ref'=>Bills::issue($read('case'),$read('kind'),self::lines(),$read('terms'),$read('expires'),$read('token'))]);
+			case 'revise':Bills::revise($ref,absint($read('version')),self::lines(),$read('terms'),$read('expires'));break;
+			case 'approve_quote':case 'reject_quote':return self::url(['ref'=>Bills::decide($ref,absint($read('version')),$op==='approve_quote')]);
+			case 'cancel':Bills::cancel($ref);break;
+			case 'pay':
+				[, $redirect]=Ledger::begin($ref,absint($read('connection')),$read('token'));
+				if($redirect){wp_redirect($redirect,303);exit;}break;
+			case 'verify':Channels::admin();$ref=Ledger::verify($read('txn'));break;
+			case 'refund':Ledger::requestRefund($read('txn'),$read('amount'),$read('reason'),$read('token'));break;
+			case 'approve':case 'reject':case 'reconcile':Ledger::resolveRefund($read('txn'),$read('refund'),$op);break;
+			case 'add_gateway':PaymentConnections::add($read('adapter'),$read('label'),$read('credential'));break;
+			case 'toggle':PaymentConnections::toggle(absint($read('connection')),$read('enabled')==='1');break;
+			default:Cases::allowed(false);
+		}
+		return self::url($ref?['ref'=>$ref]:[]);
+	}
+	public static function dispatch():void{
+		try{
+			Cases::actor();$notice='';
+			if($_SERVER['REQUEST_METHOD']==='POST'){
+				try{$url=self::post();wp_safe_redirect($url,303);exit;}
+				catch(\InvalidArgumentException $e){$notice=$e->getMessage();}
+			}
+			$ref=CasePortal::query('ref');$b=$ref?Bills::scope($ref):null;
+			$caseRef=CasePortal::query('case');if($caseRef){Cases::one($caseRef);}
+			$page=max(1,min(10000,absint($_GET['pg']??1)));$rows=$b?[]:Bills::listing($page);
+			$version=$b?max(1,absint($_GET['revision']??$b->revision)):0;
+			if($b){
+				$snapshot=Cases::rows('SELECT * FROM %i WHERE bill=%d AND revision=%d',Cases::table('bill_revisions'),$b->id,$version)[0]??null;Cases::allowed($snapshot);
+				$items=Bills::items($b->id,$version);
+				$txns=Cases::rows('SELECT * FROM %i WHERE bill=%d ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('transactions'),$b->id,20*($page-1));
+			}
+			global $wp_query;$wp_query->is_404=false;status_header(200);$template=locate_template('finance.php');
+			if(!$template){wp_die('قالب امور مالی در دسترس نیست.','',['response'=>503]);}include $template;exit;
+		}catch(\DomainException $e){wp_die('این اقدام مجاز نیست یا وضعیت سند تغییر کرده است.','',['response'=>403]);}
+		catch(\Throwable $e){wp_die('دسترسی به اطلاعات مالی موقتاً امکان‌پذیر نیست.','',['response'=>503]);}
+	}
+}
