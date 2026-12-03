@@ -136,3 +136,9 @@ function display_instant($utc): string {
 	if (!$utc) { return '—'; }
 	return class_exists(\Qotbimeh\Core\PersianDate::class) ? \Qotbimeh\Core\PersianDate::stamp($utc) : wp_date('Y-m-d H:i', strtotime($utc.' UTC'));
 }
+
+add_action('wp_enqueue_scripts',static function(){
+	if(get_query_var('qb_app')==='finance'){
+		wp_enqueue_script('qb-finance',get_template_directory_uri().'/assets/finance.js',[],'0.7.0',true);
+	}
+});

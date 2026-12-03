@@ -51,3 +51,7 @@ FormRequests validates the pinned schema, then uses the existing Cases creation 
 ## QOTBIME-006A
 
 Schema 6 routes committed case notification records to an external delivery queue. OTP delivery remains synchronous through the existing provider interface. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## Financial subsystem
+
+Core 0.7 adds versioned billing records, a payment adapter contract and a separately auditable transaction and refund ledger. The theme renders customer and staff views through the existing protected portal. [Finance guide](FINANCE.md)

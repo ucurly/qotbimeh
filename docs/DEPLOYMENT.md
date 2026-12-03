@@ -65,3 +65,7 @@ Monthly volume uses UTC creation month within the selected cohort. Average first
 ## QOTBIME-006A
 
 Before enabling external delivery, configure the encryption key, scheduler, approved sender and patterns and perform controlled live acceptance in staging. Rehearse a coordinated restore with the separate encryption key. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## Financial subsystem
+
+Release 0.7 requires a schema 6 to 7 staging rehearsal, a coordinated backup, HTTPS and scheduler verification. A separate merchant integration and live acceptance are required before enabling real payments. [Finance guide](FINANCE.md)

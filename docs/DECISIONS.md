@@ -28,3 +28,7 @@ Use PHP intl/ICU and browser Intl for the Persian calendar. Date-only values nev
 ## QOTBIME-006A
 
 Use the native WordPress HTTP, mail and cron services. An ambiguous external outcome terminates automatic delivery. Polling is preferred over unauthenticated callbacks. [Notification integration and provider matrix](NOTIFICATIONS.md)
+
+## Financial subsystem
+
+Use integer IRR and negotiated line prices pending approved tariffs and tax requirements. Preserve quotation revisions and the original settlement after refunds. Keep sandbox totals separate from live receipts. [Finance guide](FINANCE.md)

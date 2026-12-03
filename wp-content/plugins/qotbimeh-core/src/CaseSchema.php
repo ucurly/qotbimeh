@@ -7,7 +7,8 @@ final class CaseSchema {
 		$required=['cases'=>['ref'=>['ref']],'versions'=>['document'=>['document','revision'],'storage_key'=>['storage_key']],'receipts'=>['PRIMARY'=>['token']]];
 		$required += ['forms'=>['active_service'=>['active_service']], 'requests'=>['token'=>['token'],'case_id'=>['case_id']], 'form_files'=>['storage_key'=>['storage_key']]];
 		$required += ['dispatch'=>['event_key'=>['event_key']]];
-		foreach (array_keys(self::tables()+Forms::tables()+Channels::tables()) as $suffix) {
+		$required += ['bills'=>['issue_key'=>['issue_key'],'quote_id'=>['quote_id']],'bill_revisions'=>['revision'=>['bill','revision']],'transactions'=>['active_bill'=>['active_bill'],'settled_bill'=>['settled_bill'],'ticket'=>['processor','ticket'],'confirmation'=>['processor','confirmation']],'refunds'=>['request_key'=>['request_key']]];
+		foreach (array_keys(self::tables()+Forms::tables()+Channels::tables()+FinanceSchema::tables()) as $suffix) {
 			$table=Cases::table($suffix);
 			$engine=$wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',$table));
 			if ($engine!=='InnoDB') { throw new \RuntimeException('Case operations require transactional storage.'); }

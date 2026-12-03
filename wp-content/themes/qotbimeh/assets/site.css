@@ -89,3 +89,10 @@ body.corporate>main.canvas{flex:1 0 auto}.corporate .canvas:has(.identity-panel)
 .corporate .request-section{display:block;border:0;padding:0}
 .corporate .request-grid{width:100%;margin-block-start:var(--space-1)}
 .request-field .field-error:not(:empty){margin-block-start:.25rem}
+.finance-shell,.finance-form{display:grid;gap:1rem}
+.finance-shell .case-panel,.finance-shell .case-row{min-inline-size:0;overflow-wrap:anywhere}
+.finance-form label{display:grid;gap:.3rem}
+.finance-form .btn{justify-self:start}
+.finance-line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;border:1px solid var(--line);border-radius:1rem;padding:1rem;min-inline-size:0}
+.finance-form :is(input,select){max-inline-size:100%;min-inline-size:0}
+@media(max-width:540px){.finance-line{grid-template-columns:minmax(0,1fr)}}

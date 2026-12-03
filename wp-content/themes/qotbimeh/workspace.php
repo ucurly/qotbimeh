@@ -41,7 +41,7 @@ get_header(); ?>
 <div class="work-shell">
 <nav class="work-nav" aria-label="ناوبری عملیات"><strong><?php echo esc_html($role); ?></strong>
 <?php $icons=['overview'=>'home','queue'=>'folder','review'=>'documents','assign'=>'layers','people'=>'user','customers'=>'user','reports'=>'services','activity'=>'clock','notices'=>'notifications','workflow'=>'settings','system'=>'shield'];
-foreach ($nav as $key=>$label): ?><a href="<?php echo esc_url($key==='customers'?admin_url('admin.php?page=qb-customers'):ControlCenter::url($key)); ?>" <?php echo $view===$key?'aria-current="page"':''; ?>><?php icon($icons[$key]); echo esc_html($label); ?></a><?php endforeach; ?></nav>
+foreach ($nav as $key=>$label): ?><a href="<?php echo esc_url($key==='customers'?admin_url('admin.php?page=qb-customers'):ControlCenter::url($key)); ?>" <?php echo $view===$key?'aria-current="page"':''; ?>><?php icon($icons[$key]); echo esc_html($label); ?></a><?php endforeach; if(class_exists(\Qotbimeh\Core\FinancePortal::class)){button(Portal::url('finance'),'امور مالی','secondary');} ?></nav>
 <section class="work-body"><header class="work-heading"><h1><?php echo esc_html($view==='overview'?$role:$nav[$view]); ?></h1>
 <?php if ($view==='overview' || $view==='queue') {button($manager?Portal::url('intake'):ControlCenter::url('review'),$manager?'ثبت پرونده':'بررسی مدارک','primary');} ?></header>
 <?php if ($notice): ?><p role="status" class="notice"><?php echo esc_html($notice); ?></p><?php endif;

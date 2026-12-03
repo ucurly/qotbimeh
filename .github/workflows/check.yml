@@ -17,3 +17,9 @@ jobs:
           path: ${{ runner.temp }}/account-captures
           if-no-files-found: error
           retention-days: 3
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: finance-captures
+          path: ${{ runner.temp }}/account-captures/finance-*.png
+          if-no-files-found: error
+          retention-days: 3
