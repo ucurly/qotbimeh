@@ -55,7 +55,7 @@ final class FinancePortal {
 			}
 			$ref=CasePortal::query('ref');$b=$ref?Bills::scope($ref):null;
 			$caseRef=CasePortal::query('case');if($caseRef){Cases::one($caseRef);}
-			$page=max(1,min(10000,absint($_GET['pg']??1)));$rows=$b?[]:Bills::listing($page);
+			$page=max(1,min(10000,absint($_GET['pg']??1)));$rows=$b?[]:Bills::listing($page,$caseRef);
 			$version=$b?max(1,absint($_GET['revision']??$b->revision)):0;
 			if($b){
 				$snapshot=Cases::rows('SELECT * FROM %i WHERE bill=%d AND revision=%d',Cases::table('bill_revisions'),$b->id,$version)[0]??null;Cases::allowed($snapshot);

@@ -25,13 +25,18 @@ final class Ledger {
 			$b=Bills::scope($billRef,true);Cases::allowed($b->kind==='order' && $b->state==='open' && $b->expires>Cases::now());
 			$prior=Cases::rows('SELECT ref,bill FROM %i WHERE attempt_key=%s OR active_bill=%d LIMIT 1',Cases::table('transactions'),$key,$b->id)[0]??null;
 			if($prior){Cases::allowed($prior->bill==$b->id);return [false,$prior->ref];}
-			$ref=bin2hex(random_bytes(16));$now=Cases::now();$t=Cases::insert('transactions',['ref'=>$ref,'attempt_key'=>$key,'bill'=>$b->id,'active_bill'=>$b->id,'connection'=>$c->id,'amount'=>$b->amount,'currency'=>$b->currency,'state'=>'created','review'=>'','test_mode'=>$c->test_mode,'created'=>$now,'updated'=>$now]);
+			$ref=bin2hex(random_bytes(16));$now=Cases::now();$t=Cases::insert('transactions',['ref'=>$ref,'attempt_key'=>$key,'bill'=>$b->id,'active_bill'=>$b->id,'connection'=>$c->id,'processor'=>$c->adapter,'amount'=>$b->amount,'currency'=>$b->currency,'state'=>'created','review'=>'','test_mode'=>$c->test_mode,'created'=>$now,'updated'=>$now]);
 			Bills::event($b,'txn_created',$t);return [true,$ref];
 		});
 		if(!$fresh){return [$ref,''];}
 		$t=self::transaction($ref);$callback=PaymentConnections::returnUrl($ref);
 		try{
-			$r=$a->initialize($c,$t,$callback);$ticket=self::identifier($r['ticket']??null);$url=PaymentConnections::redirect($r['redirect']??null,$a,$callback);
+			$r=$a->initialize($c,$t,$callback);
+			if(($r['state']??'')==='rejected'){
+				Forms::tx(static function()use($ref){$row=self::transaction($ref,true);Cases::allowed($row->state==='created');Cases::update('transactions',['state'=>'failed','active_bill'=>null,'updated'=>Cases::now()],['id'=>$row->id]);self::event($row,'payment_failed');});
+				return [$ref,''];
+			}
+			$ticket=self::identifier($r['ticket']??null);$url=PaymentConnections::redirect($r['redirect']??null,$a,$callback);
 			Forms::tx(static function()use($ref,$ticket){$t=self::transaction($ref,true);Cases::allowed($t->state==='created');Cases::update('transactions',['ticket'=>$ticket,'state'=>'pending','updated'=>Cases::now()],['id'=>$t->id]);self::event($t,'txn_pending');});
 			return [$ref,$url];
 		}catch(\Throwable $e){self::flag($ref,'init_unknown');return [$ref,''];}

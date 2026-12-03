@@ -87,9 +87,9 @@ final class Bills {
 			Cases::update('bills',['state'=>'cancelled'],['id'=>$b->id]);self::event($b,'order_cancelled');
 		});
 	}
-	public static function listing($page): array {
+	public static function listing($page,$caseRef=''): array {
 		$id=Cases::actor();$where=Cases::manager()?'1=1':(Cases::staff()?'c.expert=%d':'c.customer=%d');$args=[Cases::table('bills'),Cases::table('cases')];
-		if(!Cases::manager()){$args[]=$id;}$args[]=20*min(10000,max(0,$page-1));
+		if(!Cases::manager()){$args[]=$id;}if($caseRef){$where.=' AND c.ref=%s';$args[]=$caseRef;}$args[]=20*min(10000,max(0,$page-1));
 		return Cases::rows("SELECT b.* FROM %i b JOIN %i c ON c.id=b.case_id AND c.customer=b.owner WHERE $where ORDER BY b.id DESC LIMIT 21 OFFSET %d",...$args);
 	}
 }

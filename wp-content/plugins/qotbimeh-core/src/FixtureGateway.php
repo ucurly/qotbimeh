@@ -10,7 +10,7 @@ final class FixtureGateway implements PaymentAdapter {
 		return ['ticket'=>'test-'.$transaction->ref,'redirect'=>$callback];
 	}
 	public function verify(object $connection,object $transaction):array{
-		return ['state'=>'successful','order'=>$transaction->order_ref,'amount'=>(string)$transaction->amount,'currency'=>$transaction->currency,'ticket'=>'test-'.$transaction->ref,'confirmation'=>'receipt-'.$transaction->ref];
+		return ['state'=>'successful','attempt'=>$transaction->ref,'order'=>$transaction->order_ref,'amount'=>(string)$transaction->amount,'currency'=>$transaction->currency,'ticket'=>'test-'.$transaction->ref,'confirmation'=>'receipt-'.$transaction->ref];
 	}
 	public function refund(object $connection,object $transaction,object $refund):array{return $this->lookupRefund($connection,$transaction,$refund);}
 	public function lookupRefund(object $connection,object $transaction,object $refund):array{
