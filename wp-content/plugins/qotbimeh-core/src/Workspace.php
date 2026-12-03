@@ -129,7 +129,7 @@ final class Workspace {
 	}
 	public function notices(bool $count=false,int $page=1): array {
 		$cols=$count?'COUNT(*) total':'n.id,n.event,n.created,n.unread,c.ref,c.priority,c.title';
-		return Cases::rows("SELECT $cols FROM %i n JOIN %i c ON c.id=n.case_id AND c.expert=n.recipient WHERE n.recipient=%d AND n.event IN ('assigned','planned','reply','submission')".($count?' AND unread=1':' ORDER BY n.id DESC LIMIT 21 OFFSET '.(20*min(10000,max(0,$page-1)))),Cases::table('notifications'),Cases::table('cases'),$this->actor);
+		return Cases::rows("SELECT $cols FROM %i n JOIN %i c ON c.id=n.case_id AND c.expert=n.recipient WHERE n.recipient=%d AND n.in_app=1 AND n.event IN ('assigned','planned','reply','submission')".($count?' AND unread=1':' ORDER BY n.id DESC LIMIT 21 OFFSET '.(20*min(10000,max(0,$page-1)))),Cases::table('notifications'),Cases::table('cases'),$this->actor);
 	}
 	public function readNotice(int $id,int $read): void {
 		global $wpdb;

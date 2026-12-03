@@ -6,7 +6,8 @@ final class CaseSchema {
 		global $wpdb;
 		$required=['cases'=>['ref'=>['ref']],'versions'=>['document'=>['document','revision'],'storage_key'=>['storage_key']],'receipts'=>['PRIMARY'=>['token']]];
 		$required += ['forms'=>['active_service'=>['active_service']], 'requests'=>['token'=>['token'],'case_id'=>['case_id']], 'form_files'=>['storage_key'=>['storage_key']]];
-		foreach (array_keys(self::tables()+Forms::tables()) as $suffix) {
+		$required += ['dispatch'=>['event_key'=>['event_key']]];
+		foreach (array_keys(self::tables()+Forms::tables()+Channels::tables()) as $suffix) {
 			$table=Cases::table($suffix);
 			$engine=$wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',$table));
 			if ($engine!=='InnoDB') { throw new \RuntimeException('Case operations require transactional storage.'); }
@@ -36,7 +37,7 @@ final class CaseSchema {
 			'documents' => [$id,$case,'title varchar(160) NOT NULL','instructions text NOT NULL','required tinyint NOT NULL','formats varchar(32) NOT NULL','file_limit int unsigned NOT NULL DEFAULT 0','visibility varchar(16) NOT NULL','state varchar(24) NOT NULL','revision int unsigned NOT NULL DEFAULT 0','reason text NOT NULL',$pk,'KEY review (case_id,state)',$index],
 			'versions' => [$id,'document bigint unsigned NOT NULL','revision int unsigned NOT NULL','storage_key char(64) NOT NULL','filename varchar(220) NOT NULL','mime varchar(32) NOT NULL','bytes bigint unsigned NOT NULL','state varchar(24) NOT NULL','reason text NOT NULL',$user,$time,$pk,'UNIQUE KEY document (document,revision)','UNIQUE KEY storage_key (storage_key)'],
 			'messages' => [$id,$case,$user,'internal tinyint NOT NULL','body text NOT NULL',$time,$pk,'KEY audience (case_id,internal,id)'],
-			'notifications' => [$id,$case,'recipient bigint unsigned NOT NULL','event varchar(32) NOT NULL','unread tinyint NOT NULL DEFAULT 1',$time,$pk,'KEY recipient (recipient,unread,id)'],
+			'notifications' => [$id,$case,'recipient bigint unsigned NOT NULL','event varchar(32) NOT NULL','unread tinyint NOT NULL DEFAULT 1','in_app tinyint NOT NULL DEFAULT 1','routed tinyint NOT NULL DEFAULT 1',"variant varchar(20) NOT NULL DEFAULT ''","case_status varchar(24) NOT NULL DEFAULT ''",'KEY external_queue (routed,id)',$time,$pk,'KEY recipient (recipient,unread,id)'],
 			'receipts' => ['token char(64) NOT NULL',$case,$user,$time,"operation varchar(24) NOT NULL DEFAULT ''","detail varchar(60) NOT NULL DEFAULT ''",'KEY activity (case_id,created)','KEY created (created)','PRIMARY KEY  (token)'],
 		];
 		return array_map( fn($columns) => implode(",\n",$columns), $tables );

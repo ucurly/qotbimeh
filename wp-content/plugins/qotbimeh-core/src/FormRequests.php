@@ -149,7 +149,7 @@ final class FormRequests {
 				}Cases::update('corrections',$changes,['id'=>$row->id]);
 			}
 			Cases::write(Access::audit($op,$case->customer,'ok',null,$case->ref));
-			if(Cases::staff()){Cases::insert('notifications',['recipient'=>$case->customer,'case_id'=>$case->id,'event'=>'correction','created'=>Cases::now()]);}
+			if(Cases::staff()){Cases::notice($case,'correction',$case->customer);}
 		});
 	}
 	public static function cleanup(): void {

@@ -30,3 +30,7 @@ The staff route uses the shared RTL header, Solar symbols, local font and theme 
 Keep short pages in a flexible viewport-height shell with a normal-flow footer. Let long pages scroll. Use dynamic viewport units with a fallback, logical gutters and one allowance for the mobile dock and safe area. Keep validation, consent and primary actions beside their inputs. Focused inputs and modal dialogs take precedence over floating navigation. Test landscape and short viewports, keyboard focus, 320–1440px widths and both themes.
 
 Use persistent Persian labels, field-specific errors and a review step. Calendar fields accept keyboard input as well as the dialog picker. Format human-readable dates through PersianDate. Keep HTML datetime attributes and machine interfaces canonical.
+
+## QOTBIME-006A
+
+Use persistent Persian labels, synthetic message previews and explicit acceptance versus delivery states. Reuse normal-flow account settings for transactional channel consent. [Notification integration and provider matrix](NOTIFICATIONS.md)

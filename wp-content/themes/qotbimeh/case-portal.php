@@ -62,8 +62,9 @@ elseif ($route==='cases'):
 <?php $rows=Cases::listing($filter,$page); if (!$rows): ?><p class="case-panel">پرونده‌ای برای نمایش وجود ندارد.</p><?php endif;
 	foreach (array_slice($rows,0,20) as $row): ?><article class="case-row"><div><small><?php echo esc_html(Cases::STATES[$row->status]); ?></small><h2><?php echo esc_html($row->title); ?></h2></div><?php button(CasePortal::url('case',['ref'=>$row->ref]),'مشاهده پرونده','secondary'); ?></article><?php endforeach; $pager($rows);
 elseif ($route==='alerts'):
+	button(CasePortal::url('settings'),'تنظیم کانال‌های اطلاع‌رسانی','secondary');
 	$rows=Cases::notices($page); if (!$rows): ?><p>اعلانی ندارید.</p><?php endif;
-	foreach (array_slice($rows,0,20) as $row): ?><article class="case-row"><div><small><?php echo esc_html($time($row->created)); ?></small><h2><?php echo esc_html(Cases::EVENTS[$row->event]); ?></h2></div><?php button(CasePortal::url('case',['ref'=>$row->ref]),'مشاهده','secondary'); if ($row->unread) { $form('read',['notification'=>$row->id]); $submit('خواندم'); } ?></article><?php endforeach; $pager($rows);
+	foreach (array_slice($rows,0,20) as $row): ?><article class="case-row"><div><small><?php echo esc_html(($row->unread?'خوانده‌نشده':'خوانده‌شده').' · '.$time($row->created)); ?></small><h2><?php echo esc_html(Cases::EVENTS[$row->event]); ?></h2></div><?php button(CasePortal::url('case',['ref'=>$row->ref]),'مشاهده','secondary'); if ($row->unread) { $form('read',['notification'=>$row->id]); $submit('خواندم'); } ?></article><?php endforeach; $pager($rows);
 elseif ($c): ?>
 <div class="case-columns"><section class="case-panel"><small><?php echo esc_html(get_the_title($c->service)); ?></small><h2><?php echo esc_html(Cases::STATES[$c->status]); ?></h2><p><?php echo nl2br(esc_html($c->description)); ?></p>
 <?php if ($staff): $owner=get_userdata($c->customer); ?><p>مشتری · <?php echo esc_html($owner?trim($owner->first_name.' '.$owner->last_name):'—'); ?></p><?php elseif ($c->expert): $assigned=get_userdata($c->expert); ?><p>کارشناس پرونده · <?php echo esc_html($assigned?(trim($assigned->first_name.' '.$assigned->last_name) ?: 'کارشناس بیمه'):'—'); ?></p><?php endif;

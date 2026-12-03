@@ -47,3 +47,7 @@ The core plugin owns schemas, rules, normalization, authorization and submission
 | qb_corrections | Field-specific instructions, revised value, state, actors and UTC timestamps. The original answer remains in the submission. |
 
 FormRequests validates the pinned schema, then uses the existing Cases creation transaction. A successful creation callback links the submission and transfers private object metadata to case document versions. The existing receipt makes retries idempotent. Future intake behavior can be implemented at this boundary. Assignment, review and manual issuance remain independent. Services without a published dynamic form retain basic intake.
+
+## QOTBIME-006A
+
+Schema 6 routes committed case notification records to an external delivery queue. OTP delivery remains synchronous through the existing provider interface. [Notification integration and provider matrix](NOTIFICATIONS.md)

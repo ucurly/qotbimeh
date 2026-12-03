@@ -58,8 +58,10 @@ final class Cases {
 	private static function customerEventsSql(): string {
 		return "'".implode("','",array_keys(self::EVENTS))."'";
 	}
-	private static function notify($case,$event): int {
-		return self::insert('notifications',['case_id'=>$case->id,'recipient'=>$case->customer,'event'=>$event,'created'=>self::now()]);
+	public static function notice($case,$event,$recipient,$variant='',$status=''): int {
+		$enabled=(int)get_option('qb_in_app_'.($variant?:$event),1);
+
+		return self::insert('notifications',['case_id'=>$case->id,'recipient'=>$recipient,'routed'=>0,'in_app'=>$enabled,'variant'=>$variant,'case_status'=>$status,'event'=>$event,'created'=>self::now()]);
 	}
 	public static function mutate(string $ref,string $op,array $data,array $file=[],?callable $onCreate=null): string {
 		global $wpdb;
@@ -128,9 +130,9 @@ final class Cases {
 				$op==='message' && !self::staff()=>'reply', $op==='upload'=>'submission', default=>'',
 			};
 			if ($staff_event && $recipient) {
-				$staff_notice=self::insert('notifications',['recipient'=>$recipient,'case_id'=>$case->id,'event'=>$staff_event,'created'=>self::now()]);
+				$staff_notice=self::notice($case,$staff_event,$recipient,$staff_event==='assigned' && (int)$case->expert?'reassigned':'');
 			}
-			if ($event) { $notification=self::notify($case,$event); }
+			if ($event) { $notification=self::notice($case,$event,$case->customer,$event==='status' && $next==='completed'?'completed':'',$event==='status'?$next:$case->status); }
 			self::write(Access::audit('case_'.$op,$case->customer,'ok',null,$ref));
 			self::write($wpdb->query('COMMIT'));
 		} catch (\Throwable $e) {
@@ -159,11 +161,11 @@ final class Cases {
 		$actions=self::rows("SELECT ref,title FROM %i WHERE customer=%d AND status IN ('documents','response') ORDER BY updated DESC LIMIT 4",self::table('cases'),$id);
 		$summary=self::rows("SELECT COUNT(*) AS total FROM %i WHERE customer=%d AND status NOT IN ('closed','completed','cancelled')",self::table('cases'),$id)[0];
 		$pending=self::rows("SELECT c.ref,d.title FROM %i d JOIN %i c ON c.id=d.case_id WHERE c.customer=%d AND d.visibility='request' AND d.state IN ('requested','rejected') ORDER BY d.id DESC LIMIT 4",self::table('documents'),self::table('cases'),$id);
-		$unread=self::rows('SELECT COUNT(*) AS total FROM %i WHERE recipient=%d AND unread=1 AND event IN ('.self::customerEventsSql().')',self::table('notifications'),$id)[0];
+		$unread=self::rows('SELECT COUNT(*) AS total FROM %i WHERE recipient=%d AND in_app=1 AND unread=1 AND event IN ('.self::customerEventsSql().')',self::table('notifications'),$id)[0];
 		return [$summary,$actions,$pending,$unread];
 	}
 	public static function notices($page=1): array {
-		return self::rows('SELECT n.*,c.ref FROM %i n JOIN %i c ON c.id=n.case_id AND c.customer=n.recipient WHERE recipient=%d AND n.event IN ('.self::customerEventsSql().') ORDER BY n.id DESC LIMIT 21 OFFSET %d',self::table('notifications'),self::table('cases'),self::actor(),max(0,$page-1)*20);
+		return self::rows('SELECT n.*,c.ref FROM %i n JOIN %i c ON c.id=n.case_id AND c.customer=n.recipient WHERE recipient=%d AND n.in_app=1 AND n.event IN ('.self::customerEventsSql().') ORDER BY n.id DESC LIMIT 21 OFFSET %d',self::table('notifications'),self::table('cases'),self::actor(),max(0,$page-1)*20);
 	}
 	public static function markRead($id): void {
 		self::update('notifications',['unread'=>0],['recipient'=>self::actor(),'id'=>$id]);

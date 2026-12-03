@@ -22,3 +22,7 @@ All customer flows must be responsive, Persian and RTL. Design requirements live
 004C delivers administrator, manager and expert workspaces over production records. Managers direct work, experts act on current assignments and administrators retain infrastructure and audit authority. Workflow rules are read-only in this release. Priority and deadlines are internal planning data. Sales, issuance and external messaging remain outside this phase.
 
 Dynamic intake must preserve its published definition and original answers for each submission. Only active, configured fields may enter a case. Request-specific corrections require explicit staff review. Basic consultation remains available without a form. Individual service workflows and production field lists await business approval. Persian display dates, canonical storage, accessible short-page layouts, mobile safe-area clearance and non-destructive independent releases apply to future modules.
+
+## QOTBIME-006A
+
+Optional transactional SMS and email require explicit rules and recipient consent. Security OTP uses its own approved pattern and routing. [Notification integration and provider matrix](NOTIFICATIONS.md)
