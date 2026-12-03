@@ -167,6 +167,8 @@ with sync_playwright() as pw:
     from finance_browser import exercise as financial_checks
     expert=staff_login(browser,"qb_expert_fixture")
     financial_checks(page,admin,manager,expert,cli,route,capture)
+    from editorial_browser import exercise as site_checks
+    site_checks(page,admin,manager,cli,route,OUT)
     assert not errors,errors
     browser.close()
 receiver.terminate()

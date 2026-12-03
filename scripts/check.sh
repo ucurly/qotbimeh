@@ -14,6 +14,7 @@ page=$(curl -fsS http://127.0.0.1:3000/)
 curl -fsS http://127.0.0.1:3000/wp-content/themes/qotbimeh/assets/fonts/Vazirmatn.woff2 >/dev/null
 docker compose exec -T -e QOTBIMEH_SEED=1 wordpress php < scripts/seed.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/corporate.php
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/provisioning.php
 page=$(curl -fsS http://127.0.0.1:3000/)
 [[ "$page" == *'class="cover-copy"'* && "$page" == *'بیمه خودرو'* ]]
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/identity.php
