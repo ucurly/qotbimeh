@@ -64,25 +64,25 @@ final class FinancePortal {
 				$txns=Cases::rows('SELECT * FROM %i WHERE bill=%d ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('transactions'),$b->id,20*($page-1));
 			}
 
-            $manager=Cases::manager();$staff=Cases::staff();$admin=current_user_can('manage_options');$expert=$staff&&!$manager;
-            if(!$b && $manager){
-                $totals=Cases::rows("SELECT test_mode,currency,COUNT(*) n,SUM(amount) gross FROM %i WHERE settled_bill IS NOT NULL GROUP BY test_mode,currency",Cases::table('transactions'));
-                $refundTotals=Cases::rows("SELECT t.test_mode,t.currency,SUM(r.amount) returned FROM %i r JOIN %i t ON t.id=r.txn WHERE r.state='successful' GROUP BY t.test_mode,t.currency",Cases::table('refunds'),Cases::table('transactions'));
-            }
-            if(!$b && $admin){
-                $pending=Cases::rows("SELECT b.ref,t.review,t.ref txn_ref FROM %i t JOIN %i b ON b.id=t.bill WHERE t.review<>'' ORDER BY t.id DESC LIMIT 20",Cases::table('transactions'),Cases::table('bills'));
-                $gates=Cases::rows('SELECT * FROM %i ORDER BY id DESC LIMIT 100',Cases::table('gateways'));
-                $reviewRefunds=Cases::rows("SELECT b.ref,r.ref refund_ref FROM %i r JOIN %i t ON t.id=r.txn JOIN %i b ON b.id=t.bill WHERE r.state IN ('processing','review') ORDER BY r.id DESC LIMIT 20",Cases::table('refunds'),Cases::table('transactions'),Cases::table('bills'));
-            }
-            if($b){
-                $active=Cases::rows('SELECT id FROM %i WHERE active_bill=%d',Cases::table('transactions'),$b->id);
-                $connections=[];
-                if(!$staff && !$active && $b->kind==='order' && $b->state==='open'){$connections=Cases::rows('SELECT id,label,test_mode FROM %i WHERE enabled=1 ORDER BY id LIMIT 100',Cases::table('gateways'));}
-                if($manager){$history=Cases::rows('SELECT event,actor,created FROM %i WHERE bill=%d ORDER BY id DESC LIMIT 100',Cases::table('finance_events'),$b->id);}
-			    $refunds=[];
-			    foreach($expert?[]:array_slice($txns,0,20) as $t){
-			        $refunds[$t->id]=Cases::rows('SELECT ref,amount,reason,state FROM %i WHERE txn=%d ORDER BY id DESC LIMIT 50',Cases::table('refunds'),$t->id);
-			    }
+			$manager=Cases::manager();$staff=Cases::staff();$admin=current_user_can('manage_options');$expert=$staff&&!$manager;
+			if(!$b && $manager){
+				$totals=Cases::rows("SELECT test_mode,currency,COUNT(*) n,SUM(amount) gross FROM %i WHERE settled_bill IS NOT NULL GROUP BY test_mode,currency",Cases::table('transactions'));
+				$refundTotals=Cases::rows("SELECT t.test_mode,t.currency,SUM(r.amount) returned FROM %i r JOIN %i t ON t.id=r.txn WHERE r.state='successful' GROUP BY t.test_mode,t.currency",Cases::table('refunds'),Cases::table('transactions'));
+			}
+			if(!$b && $admin){
+				$pending=Cases::rows("SELECT b.ref,t.review,t.ref txn_ref FROM %i t JOIN %i b ON b.id=t.bill WHERE t.review<>'' ORDER BY t.id DESC LIMIT 20",Cases::table('transactions'),Cases::table('bills'));
+				$gates=Cases::rows('SELECT * FROM %i ORDER BY id DESC LIMIT 100',Cases::table('gateways'));
+				$reviewRefunds=Cases::rows("SELECT b.ref,r.ref refund_ref FROM %i r JOIN %i t ON t.id=r.txn JOIN %i b ON b.id=t.bill WHERE r.state IN ('processing','review') ORDER BY r.id DESC LIMIT 20",Cases::table('refunds'),Cases::table('transactions'),Cases::table('bills'));
+			}
+			if($b){
+				$active=Cases::rows('SELECT id FROM %i WHERE active_bill=%d',Cases::table('transactions'),$b->id);
+				$connections=[];
+				if(!$staff && !$active && $b->kind==='order' && $b->state==='open'){$connections=Cases::rows('SELECT id,label,test_mode FROM %i WHERE enabled=1 ORDER BY id LIMIT 100',Cases::table('gateways'));}
+				if($manager){$history=Cases::rows('SELECT event,actor,created FROM %i WHERE bill=%d ORDER BY id DESC LIMIT 100',Cases::table('finance_events'),$b->id);}
+				$refunds=[];
+				foreach($expert?[]:array_slice($txns,0,20) as $t){
+					$refunds[$t->id]=Cases::rows('SELECT ref,amount,reason,state FROM %i WHERE txn=%d ORDER BY id DESC LIMIT 50',Cases::table('refunds'),$t->id);
+				}
 			}
 			global $wp_query;$wp_query->is_404=false;status_header(200);$template=locate_template('finance.php');
 			if(!$template){wp_die('قالب امور مالی در دسترس نیست.','',['response'=>503]);}include $template;exit;
