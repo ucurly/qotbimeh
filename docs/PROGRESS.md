@@ -70,3 +70,5 @@ The Foundation workflow passed PHP lint and the real WordPress/MariaDB regressio
 ## QOTBIME-007
 
 007 adds automatic site provisioning, repair, an administrator setup wizard, native editorial presentation and reproducible packages. The academy phase has been removed. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+The schema 7 preservation test, provisioning and repair checks, full WordPress/MariaDB regressions and Chromium editorial checks passed. The browser exercised six viewport sizes with light and dark article rendering. [CI run](https://github.com/ucurly/qotbimeh/actions/runs/47213075698) · [22 inspected screens](screenshots/editorial/). Two independent package builds from the same commit produced byte-identical theme and plugin ZIPs.
