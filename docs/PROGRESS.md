@@ -80,3 +80,7 @@ Targeted native destination repair now rebinds stale WordPress Reading and Priva
 Added schema 8 tariff drafts, immutable published rules, worksheet inspection/mapping/preview, transactional import, publication conflict checks, simulations and immutable quotation calculation snapshots. No real product configuration is bundled. Synthetic workbook, pricing, upgrade, concurrent publication and browser coverage run alongside the existing WordPress suites. Operational instructions and supported formats are in [PRICING.md](PRICING.md).
 
 The full disposable WordPress/MariaDB and browser workflow passed on commit 93b2d5f. Verified paired installations build byte-identical ZIPs. [Desktop workbook preview](screenshots/pricing/pricing-preview-1440-light.jpg) · [Mobile workbook preview](screenshots/pricing/pricing-preview-390-dark.jpg) · [Calculation history](screenshots/pricing/pricing-calculation.jpg).
+
+## QOTBIME-008-R1
+
+Extended PR #11 with versioned typed facts and form mappings, grouped predicates, multidimensional table imports, tier charges, fixed precision and atomic successor publication. Existing tariff arrays continue through engine 1, and engine 2 writes immutable financial breakdowns to the same schema 8 tables. [Configuration and supported workbook limits](PRICING.md)

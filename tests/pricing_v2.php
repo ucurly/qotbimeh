@@ -31,6 +31,10 @@ foreach([['units'=>'2.50'],['plan'=>'alpha','units'=>'2.501'],['plan'=>'beta','u
 }
 $fallback=$def;$fallback['tables']['matrix']['fallback']=['cost'=>'4','rate'=>'10000'];
 r1($calc($fallback,['plan'=>'beta','units'=>'2.5'])['steps'][0]['match']['fallback'],'Explicit fallback');
+$decimal=$def;$decimal['rounding']=['mode'=>'half_up','quantum'=>1,'precision'=>2];
+$decimal['rules']=[['code'=>'base','label'=>'پایه','type'=>'base','value'=>1],['code'=>'first','label'=>'ضریب','type'=>'factor_bp','value'=>15000],['code'=>'second','label'=>'ضریب','type'=>'factor_bp','value'=>15000]];
+PremiumV2::check($decimal);$precise=$calc($decimal,$facts);
+r1($precise['steps'][1]['after']==='1.50'&&$precise['steps'][2]['after']==='2.25'&&$precise['amount']===2,'Configurable fixed working precision, integer settlement');
 $overlap=$table;$overlap['rows'][0]['units']='[0,2.50]';r1(isset(PricingLookup::inspect($overlap,$inputs)[1]),'Overlapping matrix rows report index');
 $bad=$def;$bad['rules'][1]['when']['items'][0]['input']='unknown';r1(invalid_r1(fn()=>PremiumV2::check($bad)),'Unknown condition reference');
 $node=$conds;for($i=0;$i<5;$i++){$node=['mode'=>'all','items'=>[$node]];}$bad['rules'][1]['when']=$node;r1(invalid_r1(fn()=>PremiumV2::check($bad)),'Condition budget');
@@ -61,3 +65,12 @@ r1(invalid_r1(fn()=>Bills::issue($case->ref,'quote',[],'',$expiry,wp_generate_uu
 Cases::insert('requests',['token'=>wp_generate_uuid4(),'owner'=>$case->customer,'state'=>'submitted','version_id'=>$version,'answers'=>Forms::json(['units'=>'2.50']),'case_id'=>$case->id,'updated'=>Cases::now()]);
 $ref=Bills::issue($case->ref,'quote',[],'',$expiry,wp_generate_uuid4(),['tariff'=>$m,'facts'=>['plan'=>'alpha']]);
 r1((int)Bills::scope($ref)->amount===630,'Server reads pinned case submission');
+
+// Two successors compete for the same predecessor revision in separate WP processes.
+$admin=get_current_user_id();$candidates=[Tariffs::draft($data,$def),Tariffs::draft($data,$def)];$jobs=[];
+foreach($candidates as $candidate){
+	$script='require "/var/www/html/wp-load.php";wp_set_current_user('.$admin.');try{\\Qotbimeh\\Core\\Tariffs::publish('.$candidate.',1,true,'.$new.',2);echo "active";}catch(DomainException|InvalidArgumentException $e){echo "conflict";}';
+	$proc=proc_open([PHP_BINARY,'-r',$script],[1=>['pipe','w']],$pipes);$jobs[]=[$proc,$pipes[1]];
+}
+$out=[];foreach($jobs as [$proc,$pipe]){$out[]=trim(stream_get_contents($pipe));fclose($pipe);proc_close($proc);}
+sort($out);r1($out===['active','conflict']&&$snap()===$before,'Concurrent replacement has one winner and preserves old quote');

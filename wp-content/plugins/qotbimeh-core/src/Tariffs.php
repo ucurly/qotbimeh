@@ -80,6 +80,7 @@ final class Tariffs {
 	}
 	public static function compute(object $r,array $inputs,string $day):array {
 		$def=json_decode($r->rules,true,512,JSON_THROW_ON_ERROR);
+		PricingInputs::require(!isset($def['engine'])||$def['engine']===2,'نسخه محاسبه پشتیبانی نمی‌شود.');
 		$result=isset($def['engine'])?PremiumV2::calculate($def,$inputs):Premium::calculate($def,$inputs);
 		return $result+['engine'=>1,'date'=>$day,'tariff'=>(int)$r->id,'version'=>(int)$r->version,'service'=>(int)$r->service,'scope'=>$r->scope,'title'=>$r->title,'starts'=>$r->starts,'ends'=>$r->ends];
 	}

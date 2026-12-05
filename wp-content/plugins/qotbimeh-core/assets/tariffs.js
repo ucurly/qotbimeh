@@ -19,7 +19,6 @@ document.addEventListener('click', event => {
 for (const root of document.querySelectorAll('[data-contract]')) {
     const source = root.querySelector('[name=definition]');
     const model = JSON.parse(source.value);
-    const objectMap = value => Object.fromEntries(Object.entries(value || {}));
     const inputRows = Object.entries(model.inputs).map(([id, data]) => ({id, ...data}));
     const tables = Object.entries(model.tables).map(([id, data]) => ({id, ...data}));
     const types = {integer:'صحیح', decimal:'اعشاری', boolean:'بله یا خیر', enum:'انتخابی'};
@@ -130,12 +129,14 @@ for (const root of document.querySelectorAll('[data-contract]')) {
         action(body,'افزودن قاعده',()=>model.rules.push({type:model.rules.length?'add':'base',code:'',label:'',value:'0'}));
         el(body,'h2','گردکردن');
         field(body,'روش',model.rounding,'mode',{choices:{half_up:'نزدیک‌ترین، نیم به بالا',up:'رو به بالا',down:'رو به پایین'}});
+        model.rounding.precision ??= 0;
+        field(body,'ارقام اعشار در محاسبه',model.rounding,'precision',{choices:{0:'۰',1:'۱',2:'۲',3:'۳',4:'۴'},number:true});
         field(body,'گام نهایی (ریال)',model.rounding,'quantum',{choices:{1:'۱',10:'۱۰',100:'۱۰۰',1000:'۱۰۰۰'},number:true});
     }
     root.closest('form').addEventListener('submit',event=>{
         for(const [key,items] of [['inputs',inputRows],['tables',tables]]){
             if(new Set(items.map(x=>x.id)).size!==items.length){event.preventDefault();alert('شناسه تکراری است.');return;}
-            model[key]=objectMap(Object.fromEntries(items.map(({id,...data})=>[id,data])));
+            model[key]=Object.fromEntries(items.map(({id,...data})=>[id,data]));
         }
         source.value=JSON.stringify(model);
     });

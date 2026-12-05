@@ -119,8 +119,7 @@ final class TariffAdmin {
 				if($isRules){
 					try{
 						$code=Premium::key($row['code']??null);PricingInputs::require(!isset($codes[$code]),'شناسه قاعده تکراری است.');$codes[$code]=true;
-						$sample=$rows?[['code'=>'placeholder_'.$code,'label'=>'پایه','type'=>'base','value'=>0],$row]:[$row];
-						$sample[0]['code']=$rows?($code==='base'?'base_other':'base'):$code;
+						$sample=$rows?[['code'=>($code==='base'?'base_other':'base'),'label'=>'پایه','type'=>'base','value'=>0],$row]:[$row];
 						PremiumV2::checkRules($sample,$def['inputs'],$def['tables']);
 					}catch(\InvalidArgumentException $e){$errors[$line]=$e->getMessage();}
 				}

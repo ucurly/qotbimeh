@@ -66,6 +66,7 @@ final class PricingInputs {
 		foreach($inputs as $d){
 			if(!isset($d['field'])){continue;}
 			$id=$d['version'];
+			self::require(!$versions||isset($versions[$id]),'ورودی‌های فرم باید به یک نسخه مشترک اشاره کنند.');
 			if(!isset($versions[$id])){
 				$v=Forms::version($id);
 				self::require($v&&(int)$v->service===$service,'نسخه فرم متعلق به این خدمت نیست.');

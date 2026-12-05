@@ -61,3 +61,5 @@ Core 0.7 adds versioned billing records, a payment adapter contract and a separa
 Destinations resolves native Pages, archives and existing portal controllers. Provisioning version 1 uses options and owned Page metadata, independently of operational schema 7. [Installation, provisioning and readiness](SITE_SETUP.md)
 
 QOTBIME-008 separates pure ordered premium arithmetic from private workbook parsing, transactional tariff storage and quotation issuance. The three additive schema 8 tables, locking boundaries and snapshot contract are documented in [PRICING.md](PRICING.md).
+
+R1 dispatches list-shaped definitions to the original engine and explicit engine-2 objects to the multidimensional evaluator. Input normalization, bounded predicates and table validation are separate from quotation creation. The existing tariff row and financial transaction hold the full version and its result. Atomic replacement checks the named predecessor and both revisions within the existing service lock. No schema migration is required. [Contracts and arithmetic](PRICING.md)

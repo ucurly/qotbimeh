@@ -55,7 +55,8 @@ def exercise(admin, manager, cli, base, out):
         editor.locator(f"[name={k}]").fill(str(v))
     editor.get_by_role("button",name="ذخیره تعرفه پیشرفته").click()
     assert admin.locator("summary",has_text="ورود جدول از اکسل · matrix").count()==1
-    draft=admin.url
+    for actor,op in [(manager,"lookup_commit"),(admin,"replace"),(admin,"advanced")]:
+        assert actor.request.post(base+"/wp-admin/admin-post.php",form={"action":"qb_tariffs","op":op,"id":"1"}).status==403
     for width,height in [(320,640),(390,844),(768,1024),(1024,768),(1440,900),(844,390)]:
         admin.set_viewport_size({"width":width,"height":height})
         for theme in ("light","dark"):

@@ -9,6 +9,7 @@ final class PremiumV2 {
 		PricingInputs::require(is_array($inputs)&&is_array($tables)&&count($tables)<=8&&is_array($rules)&&array_is_list($rules)&&count($rules)>0&&count($rules)<=100,'ساختار تعرفه پیشرفته معتبر نیست.');
 		PricingInputs::definitions($inputs);
 		$round=$def['rounding']??[];
+		PricingInputs::require(is_array($round)&&!array_diff(array_keys($round),['mode','quantum','precision'])&&in_array($round['precision']??0,[0,1,2,3,4],true),'دقت محاسبه معتبر نیست.');
 		PricingInputs::require(in_array($round['mode']??'', ['half_up','down','up'],true)&&in_array($round['quantum']??0,[1,10,100,1000],true),'تنظیم گردکردن معتبر نیست.');
 		$total=0;
 		foreach($tables as $key=>$table){
@@ -66,10 +67,16 @@ final class PremiumV2 {
 		$q=intdiv($numerator,$denominator);$rem=$numerator%$denominator;
 		return $q+(($mode==='up'&&$rem>0)||($mode==='half_up'&&$rem>=intdiv($denominator+1,2))?1:0);
 	}
+	private static function display(int $scaled,int $precision):int|string {
+		if(!$precision){return $scaled;}
+		$unit=10**$precision;
+		return intdiv($scaled,$unit).'.'.str_pad((string)($scaled%$unit),$precision,'0',STR_PAD_LEFT);
+	}
 	public static function calculate(array $def,array $raw):array {
 		// The stored contract was validated at draft save and publication.
 		[$facts,$snapshot]=PricingInputs::resolve($def['inputs'],$raw);
-		$round=$def['rounding'];$mode=$round['mode'];$balance=0;$steps=[];$eligible=true;
+		$round=$def['rounding'];$mode=$round['mode'];$precision=$round['precision']??0;$moneyScale=10**$precision;
+		$balance=0;$steps=[];$eligible=true;
 		$bounds=[];$normal=[];
 		foreach($def['rules'] as $rule){
 			if(in_array($rule['type'],['minimum','maximum'],true)){$bounds[]=$rule;}else{$normal[]=$rule;}
@@ -85,12 +92,12 @@ final class PremiumV2 {
 					$extra['match']=$cache[$key];$v=PricingInputs::number($cache[$key]['row'][$r['output']]);
 				}
 				switch($op){
-					case 'round':$balance=self::product(self::rounded($balance,$round['quantum'],$mode),$round['quantum']);break;
-					case 'base':case 'lookup_base':$balance=$v;break;
-					case 'add':case 'lookup_add':$balance+=$v;break;
-					case 'subtract':$balance=max(0,$balance-$v);break;
-					case 'minimum':$balance=max($v,$balance);break;
-					case 'maximum':$balance=min($v,$balance);break;
+					case 'round':$unit=$round['quantum']*$moneyScale;$balance=self::product(self::rounded($balance,$unit,$mode),$unit);break;
+					case 'base':case 'lookup_base':$balance=$v*$moneyScale;break;
+					case 'add':case 'lookup_add':$balance+=$v*$moneyScale;break;
+					case 'subtract':$balance=max(0,$balance-$v*$moneyScale);break;
+					case 'minimum':$balance=max($v*$moneyScale,$balance);break;
+					case 'maximum':$balance=min($v*$moneyScale,$balance);break;
 					case 'reject':$eligible=false;break;
 					case 'lookup_factor':case 'factor_bp':case 'discount_bp':case 'surcharge_bp':
 						$amount=self::rounded(self::product($balance,$v),10000,$mode);
@@ -104,7 +111,7 @@ final class PremiumV2 {
 							$hi=PricingInputs::number($tier['to'],$def['inputs'][$key]['precision']??0);
 							if($op==='progressive'||$n<=$hi){
 								$units=$op==='progressive'?min($n,$hi)-$lo:$n;
-								$cost=self::product($units,PricingInputs::number($tier['rate']));
+								$cost=self::product($units,PricingInputs::number($tier['rate'])*$moneyScale);
 								PricingInputs::require($sum<=PHP_INT_MAX-$cost,'جمع پله‌ها بیش از ظرفیت است.');
 								$sum+=$cost;$extra['tiers'][]=['units_scaled'=>$units,'rate'=>$tier['rate']];
 							}
@@ -112,13 +119,13 @@ final class PremiumV2 {
 						}
 						PricingInputs::require($hit,'ورودی بیرون از آخرین پله است.');
 						$increment=self::rounded($sum,$scale,$mode);
-						PricingInputs::require($increment<=Premium::LIMIT,'مبلغ پله از محدوده خارج است.');$balance+=$increment;break;
+						PricingInputs::require($increment<=Premium::LIMIT*$moneyScale,'مبلغ پله از محدوده خارج است.');$balance+=$increment;break;
 				}
-				PricingInputs::require($balance<=Premium::LIMIT,'مبلغ از سقف مالی تجاوز می‌کند.');
+				PricingInputs::require($balance<=Premium::LIMIT*$moneyScale,'مبلغ از سقف مالی تجاوز می‌کند.');
 			}
-			$steps[]=['rule'=>$r,'before'=>$before,'after'=>$balance,'applied'=>$apply]+$extra;
+			$steps[]=['rule'=>$r,'before'=>self::display($before,$precision),'after'=>self::display($balance,$precision),'applied'=>$apply]+$extra;
 			if(!$eligible){break;}
 		}
-		return ['engine'=>2,'eligible'=>$eligible,'amount'=>$eligible?$balance:null,'currency'=>'IRR','rounding'=>$round,'inputs'=>$def['inputs'],'facts'=>$snapshot,'steps'=>$steps];
+		return ['engine'=>2,'eligible'=>$eligible,'amount'=>$eligible?intdiv($balance,$moneyScale):null,'currency'=>'IRR','rounding'=>$round,'inputs'=>$def['inputs'],'facts'=>$snapshot,'steps'=>$steps];
 	}
 }
