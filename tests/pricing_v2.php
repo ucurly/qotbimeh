@@ -29,6 +29,9 @@ r1($calc($def,['plan'=>'alpha','units'=>'2.49'])['steps'][0]['match']['index']==
 foreach([['units'=>'2.50'],['plan'=>'alpha','units'=>'2.501'],['plan'=>'beta','units'=>'2.50'],['plan'=>'alpha','units'=>'99']] as $bad){
 	r1(invalid_r1(fn()=>$calc($def,$bad)),'Missing, invalid or unmatched fact denied');
 }
+$reject=$def;
+$reject['rules'][]=['type'=>'reject','code'=>'reject','label'=>'رد نمونه','when'=>['input'=>'flag','op'=>'eq','value'=>true]];
+PremiumV2::check($reject);$blocked=$calc($reject,$facts+['flag'=>true]);r1(!$blocked['eligible']&&$blocked['amount']===null,'Conditional eligibility rejection');
 $fallback=$def;$fallback['tables']['matrix']['fallback']=['cost'=>'4','rate'=>'10000'];
 r1($calc($fallback,['plan'=>'beta','units'=>'2.5'])['steps'][0]['match']['fallback'],'Explicit fallback');
 $decimal=$def;$decimal['rounding']=['mode'=>'half_up','quantum'=>1,'precision'=>2];
@@ -74,3 +77,10 @@ foreach($candidates as $candidate){
 }
 $out=[];foreach($jobs as [$proc,$pipe]){$out[]=trim(stream_get_contents($pipe));fclose($pipe);proc_close($proc);}
 sort($out);r1($out===['active','conflict']&&$snap()===$before,'Concurrent replacement has one winner and preserves old quote');
+
+$tomorrow=current_datetime()->modify('+1 day')->format('Y-m-d');
+$future=Tariffs::draft(['starts'=>$tomorrow,'ends'=>$tomorrow,'scope'=>'rollback_r1']+$data,$def);
+$active=Tariffs::draft(['scope'=>'rollback_r1']+$data,$def);
+Tariffs::publish($future,1,true);Tariffs::publish($active,1,true);
+$wide=Tariffs::draft(['scope'=>'rollback_r1','ends'=>$tomorrow]+$data,$def);
+r1(invalid_r1(fn()=>Tariffs::publish($wide,1,true,$active,2))&&Tariffs::row($active)->state==='active'&&Tariffs::row($wide)->state==='draft','Third-version conflict rolls retirement back');

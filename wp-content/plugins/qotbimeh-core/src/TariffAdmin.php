@@ -169,8 +169,7 @@ final class TariffAdmin {
 					if(!$s['errors']){self::begin('lookup_commit',$r->id,$r->revision);echo '<input type="hidden" name="kind" value="'.esc_attr($kind).'"><input name="lookup" type="hidden" value="'.esc_attr($name).'"><input name="token" type="hidden" value="'.esc_attr($s['token']).'">';self::end('جایگزینی ردیف‌های پیش‌نویس');}
 				}
 			}
-			
-echo '</details>';
+			echo '</details>';
 		}
 	}
 	private static function advanced($r,array $def):void {
@@ -238,9 +237,9 @@ echo '</details>';
 		if($previous && ($advanced||isset(json_decode($previous->rules,true)['engine']))){
 			echo '<details><summary>مقایسه تعریف نسخه‌ها</summary>';
 			foreach(['قبلی'=>json_decode($previous->rules,true),'فعلی'=>$rules] as $label=>$data){echo '<h3>'.esc_html($label).'</h3><pre dir="ltr">'.esc_html(wp_json_encode($data,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)).'</pre>';}
-echo '</details>';
+			echo '</details>';
 		}elseif($previous){echo '<details><summary>مقایسه با نسخه '.esc_html($previous->version).'</summary><h3>قبل</h3><p>'.esc_html(PersianDate::date($previous->starts).' – '.PersianDate::date($previous->ends)).'</p>';self::table(self::LABELS,json_decode($previous->rules,true));echo '<h3>اکنون</h3>';self::table(self::LABELS,$rules);
-echo '</details>';}
+			echo '</details>';}
 	}
 	public static function screen():void{
 		if(!current_user_can('manage_options')||Access::suspended(get_current_user_id())||!Schema::ready()){wp_die('دسترسی مجاز نیست.','',['response'=>403]);}
@@ -256,7 +255,7 @@ echo '</details>';}
 				foreach($v['facts'] as $key=>$value){echo '<p>'.esc_html($key.' = '.$value).'</p>';}
 				if(($v['engine']??1)===2){foreach($v['steps'] as $step){if(isset($step['match'])||isset($step['tiers'])){echo '<p>'.esc_html($step['rule']['label']).'</p><pre dir="ltr">'.esc_html(wp_json_encode($step['match']??$step['tiers'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)).'</pre>';}}}
 				self::table(['قاعده','نتیجه','قبل','بعد'],array_map(static fn($s)=>[$s['rule']['label'],$s['applied']?'اعمال شد':'اعمال نشد',$s['before'],$s['after']],$v['steps']));
-echo '</details>';
+			echo '</details>';
 			}
 			$imports=Cases::rows('SELECT tariff,sheet,row_count,actor,created FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('tariff_imports'),20*($page-1));
 			self::table(['نسخه تعرفه','کاربرگ','ردیف‌ها','کاربر','زمان'],array_map(static fn($v)=>[$v->tariff,$v->sheet,$v->row_count,$v->actor,PersianDate::stamp($v->created)],array_slice($imports,0,20)));

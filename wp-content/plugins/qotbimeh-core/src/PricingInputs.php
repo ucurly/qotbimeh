@@ -28,6 +28,7 @@ final class PricingInputs {
 			}
 			return $v;
 		}
+		if($d['type']==='boolean'&&is_bool($raw)){$raw=$raw?'yes':'no';}
 		$options=$d['type']==='boolean'?['yes','no']:$d['options'];
 		self::require(in_array($raw,$options,true),'گزینه معتبر لازم است: '.$d['label']);
 		return $raw;
@@ -90,7 +91,7 @@ final class PricingInputs {
 				if(!isset($d['default'])){continue;}
 				$v=$d['default'];
 			}
-			$values[$id]=self::value($d,$v);$snapshot[$id]=(string)$v;
+			$values[$id]=self::value($d,$v);$snapshot[$id]=$d['type']==='boolean'?$values[$id]:(string)$v;
 		}
 		return [$values,$snapshot];
 	}

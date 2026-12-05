@@ -47,7 +47,7 @@ final class PricingLookup {
 				if(in_array($d['type'],['integer','decimal'],true)){
 					[$lo,$hi]=PricingInputs::interval($d,$row[$key]);
 					if($v<$lo||$v>$hi){continue 2;}
-				}elseif($v!==$row[$key]){continue 2;}
+				}elseif($v!==PricingInputs::value($d,$row[$key])){continue 2;}
 			}
 			return ['index'=>$i+1,'row'=>$row];
 		}
