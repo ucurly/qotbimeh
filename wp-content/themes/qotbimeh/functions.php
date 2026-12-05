@@ -3,6 +3,7 @@ namespace Qotbimeh\Theme;
 defined( 'ABSPATH' ) || exit;
 require __DIR__ . '/inc/brand.php';
 require __DIR__ . '/inc/sections.php';
+require __DIR__ . '/inc/editorial.php';
 
 add_action( 'after_setup_theme', static function () {
 	foreach ( array( 'title-tag', 'responsive-embeds', 'post-thumbnails', 'custom-logo', 'align-wide' ) as $feature ) {
@@ -65,7 +66,7 @@ add_filter( 'wp_robots', static function ( $robots ) {
 	return $robots;
 } );
 add_action( 'wp_head', static function () {
-	if ( is_singular() && ! post_password_required() && has_excerpt() ) {
+	if ( !defined('WPSEO_VERSION') && !defined('RANK_MATH_VERSION') && !defined('AIOSEO_VERSION') && !is_preview() && !get_query_var('qb_app') && is_singular() && ! post_password_required() && has_excerpt() ) {
 		printf( '<meta property="og:title" content="%s"><meta name="description" content="%s">', esc_attr( get_the_title() ), esc_attr( wp_strip_all_tags( get_the_excerpt() ) ) );
 	}
 } );
@@ -87,6 +88,7 @@ function channels() {
 	$links = array();
 	foreach ( array( 'phone' => 'تماس تلفنی', 'email' => 'ایمیل', 'message' => 'پیام‌رسان', 'contact' => 'صفحه تماس', 'consult' => 'مشاوره' ) as $key => $label ) {
 		$v = get_theme_mod( 'qb_' . $key );
+		if(!$v && $key==='contact' && class_exists(\Qotbimeh\Core\Destinations::class)){$v=\Qotbimeh\Core\Destinations::url('contact');}
 		if ( $v ) {
 			$url = match ( $key ) {
 				'phone' => 'tel:' . preg_replace( '/[^+0-9]/', '', $v ),
@@ -99,6 +101,7 @@ function channels() {
 	return $links;
 }
 function campaign_label( $id ) {
+	if(!class_exists(\Qotbimeh\Core\PublicContent::class)){return '';}
 	$status = \Qotbimeh\Core\PublicContent::campaign_status( $id );
 	return match ( $status ) {
 		'ended' => __( 'پایان یافته', 'qotbimeh' ),
@@ -125,7 +128,7 @@ add_filter( 'wp_sitemaps_posts_query_args', static function ( $args, $type ) {
 
 function public_date($post=null): string {
 	$date=get_the_date('Y-m-d',$post);
-	return class_exists('Qotbimeh\Core\PersianDate')?\Qotbimeh\Core\PersianDate::date($date):get_the_date('',$post);
+	return class_exists('IntlDateFormatter') && class_exists('Qotbimeh\Core\PersianDate')?\Qotbimeh\Core\PersianDate::date($date):get_the_date('',$post);
 }
 
 /** Support a rolling theme upgrade on the previous operational core. */

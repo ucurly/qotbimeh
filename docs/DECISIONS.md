@@ -32,3 +32,7 @@ Use the native WordPress HTTP, mail and cron services. An ambiguous external out
 ## Financial subsystem
 
 Use integer IRR and negotiated line prices pending approved tariffs and tax requirements. Preserve quotation revisions and the original settlement after refunds. Keep sandbox totals separate from live receipts. [Finance guide](FINANCE.md)
+
+## QOTBIME-007
+
+The owner removed the dedicated academy and LMS. Use native publishing for educational material. Render defaults for unassigned navigation locations to avoid creating or overwriting administrator menus. [Installation, provisioning and readiness](SITE_SETUP.md)

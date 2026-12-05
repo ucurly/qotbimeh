@@ -1,0 +1,21 @@
+:where(.prose,.editor-styles-wrapper){line-height:1.95;overflow-wrap:anywhere;min-inline-size:0}
+:where(.prose,.editor-styles-wrapper) :is(h2,h3,h4){line-height:1.45;margin-block:1.5em .55em}
+:where(.prose,.editor-styles-wrapper) a:not(.wp-element-button){text-decoration:underline;text-underline-offset:.2em}
+:where(.prose,.editor-styles-wrapper) :is(figure,video,audio,iframe,img){max-inline-size:100%}
+:where(.prose,.editor-styles-wrapper) .wp-block-table{display:block;overflow-x:auto;margin-inline:0}
+:where(.prose,.editor-styles-wrapper) table{border-collapse:collapse;min-inline-size:100%}
+:where(.prose,.editor-styles-wrapper) :is(td,th){border:1px solid var(--line,#aaa);padding:.5em .8em}
+:where(.prose,.editor-styles-wrapper) blockquote{margin-inline:0;border-inline-start:.25em solid var(--accent,#465a45);padding-inline-start:1em}
+:where(.prose,.editor-styles-wrapper) :is(figcaption,cite){font-size:.875em}
+:where(.prose,.editor-styles-wrapper) .wp-block-file__button,.wp-block-button__link{border-radius:1.5rem;padding:.65em 1.2em}
+.reading-page [data-article-toc]{margin-block:1rem}
+.reading-page [hidden],.article-actions [hidden]{display:none}
+.article-actions{max-inline-size:48rem;margin:1.5rem auto;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.entry-card p{line-height:1.7}
+.article-actions{justify-content:flex-start}
+.editor-styles-wrapper{direction:rtl}
+:where(.prose,.editor-styles-wrapper) :is(pre,code,[lang=en]){direction:ltr;unicode-bidi:isolate}
+:where(.prose,.editor-styles-wrapper) .wp-block-gallery{gap:.65rem}
+:where(.prose,.editor-styles-wrapper) .wp-block-columns{gap:clamp(.8rem,2vw,2rem)}
+:where(.prose,.editor-styles-wrapper) hr{margin-block:2rem}
+:where(.prose,.editor-styles-wrapper) .wp-block-cover__inner-container{max-inline-size:46rem}

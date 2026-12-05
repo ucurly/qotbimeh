@@ -2,6 +2,7 @@
 namespace Qotbimeh\Theme;
 $location = $args['location'];
 if ( ! has_nav_menu( $location ) ) {
+	default_navigation($location);
 	return;
 }
 $classes = array( 'primary' => 'nav-island island', 'mobile' => 'dock-pill', 'footer' => 'footer-nav', 'social' => 'footer-nav' );

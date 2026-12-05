@@ -1,4 +1,7 @@
 <?php namespace Qotbimeh\Theme;
+if(is_home() && get_option('show_on_front')==='posts' && class_exists(\Qotbimeh\Core\Provisioning::class) && !get_option('qb_setup_clean')){
+	require __DIR__.'/index.php';return;
+}
 get_header();
 if ( is_page() && have_posts() ) {
 	the_post();
@@ -10,6 +13,7 @@ if ( is_page() && have_posts() ) {
 			the_title( '<h1>', '</h1>' );
 		}
 		the_content();
+		if(!$sections&&!trim(get_the_content())&&class_exists(\Qotbimeh\Core\Destinations::class)){button(\Qotbimeh\Core\Destinations::url('services'),'خدمات بیمه');}
 		foreach ( $sections as $index => $section ) {
 			$post = $section;
 			setup_postdata( $post );

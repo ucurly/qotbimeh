@@ -49,3 +49,7 @@ Notification mutations require an active administrator and a nonce. Jobs must re
 ## Financial subsystem
 
 Financial mutations require current case access, the appropriate role and a scoped nonce. The signed browser return triggers independent server verification. Settlement binds the order, currency, amount and provider identifiers under transaction locks. Ambiguous attempts and refunds remain reserved for reconciliation. [Finance guide](FINANCE.md)
+
+## QOTBIME-007
+
+Setup and repair require an active administrator, operation-scoped nonce and valid target. Public editorial queries only list published, unprotected content. No account or payment callback receives a public Page record. [Installation, provisioning and readiness](SITE_SETUP.md)

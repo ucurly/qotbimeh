@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 final class PaymentConnections {
 	public static function adapters():array {
 		$list=apply_filters('qb_payment_adapters',[]);
-		if(wp_get_environment_type()==='local' && defined('QB_PAYMENT_FIXTURE') && QB_PAYMENT_FIXTURE===true){$list['fixture']=new FixtureGateway();}
+		if(wp_get_environment_type()==='local' && defined('QB_PAYMENT_FIXTURE') && QB_PAYMENT_FIXTURE===true && class_exists(FixtureGateway::class)){$list['fixture']=new FixtureGateway();}
 		return array_filter($list,static fn($a,$id)=>is_string($id)&&preg_match('/^[a-z][a-z0-9_]{0,39}$/D',$id)&&$a instanceof PaymentAdapter,ARRAY_FILTER_USE_BOTH);
 	}
 	public static function add($adapter,$label,$credential):int{

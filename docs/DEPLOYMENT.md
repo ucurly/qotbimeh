@@ -2,16 +2,15 @@
 For development follow README.md. Compose is local-only. For staging, install compatible WordPress, PHP 8.3 and MariaDB 11.4 on the host. Enable HTTPS and Persian site language. From the repository root create two conventional installable archives:
 
 ```sh
-(cd wp-content/themes && zip -qr ../../qotbimeh.zip qotbimeh)
-(cd wp-content/plugins && zip -qr ../../qotbimeh-core.zip qotbimeh-core)
+python3 scripts/package.py dist
 ```
 
 Upload each through its corresponding WordPress installer and activate. Verify the RTL page, local font and schema option. Before updates, back up database and files together and verify restoration on staging. Roll back code and matching database backup together when a migration changes data. Require explicit approval for production.
 
 ## Configure the corporate website
-1. Activate Qotbimeh Core and the قطبیمه theme. Set فارسی in Settings → General and choose the Post name permalink structure. Save permalinks once after an existing installation upgrades. Configure the site timezone; campaign dates use that timezone.
+1. Activate Qotbimeh Core and the قطبیمه theme. Set فارسی in Settings → General and choose the Post name permalink structure. The versioned route registration refreshes rewrites on upgrade when required. Configure the site timezone; campaign dates use that timezone.
 2. In Appearance → Customize → Site Identity set the site name, logo and site icon. In «هویت بصری و راه‌های ارتباطی» set light/dark accents, appearance preference, optional dark logo, footer text, telephone, email, messaging, consultation and account URLs. Leave unavailable destinations empty. Colors with insufficient tonal-text contrast fall back to approved defaults. Appearance → «تنظیمات قطبیمه» links to the panel and resets its appearance/contact settings.
-3. Create a homepage and a separate empty posts page; assign both in Settings → Reading. Create child pages under the homepage. Choose the section type in «تنظیمات بخش صفحه اصلی». Publish/draft sections to enable/disable, and set Page Attributes → Order to arrange them. Title, blocks, featured image, button label and destination are editable. Hero uses the featured image; trust accepts one item per line or a list. Service, campaign and article sections accept ordered post IDs or select current content automatically. Free-content sections support columns, logos/galleries, partner links, advantages, organization/cooperation copy and native Details FAQ blocks. Publish partner marks and corporate claims only after approval.
+3. Inspect the automatic homepage and posts page mappings in Settings → راه‌اندازی قطبیمه. Explicitly map existing content when required. Create child pages under the homepage. Choose the section type in «تنظیمات بخش صفحه اصلی». Publish/draft sections to enable/disable, and set Page Attributes → Order to arrange them. Title, blocks, featured image, button label and destination are editable. Hero uses the featured image; trust accepts one item per line or a list. Service, campaign and article sections accept ordered post IDs or select current content automatically. Free-content sections support columns, logos/galleries, partner links, advantages, organization/cooperation copy and native Details FAQ blocks. Publish partner marks and corporate claims only after approval.
 4. Use خدمات بیمه to create services. Set title, excerpt, category, featured image, menu order and details. The optional dedicated artwork picker overrides the detail image. Add FAQs as Details blocks and group related services in a common category. Use native Posts for articles, guides, news and circulars. Category peers supply related articles. Manage featured articles through the homepage section.
 5. Use کمپین‌ها to create a campaign. Set artwork, description, related service, promotional label, terms, action URL and optional inclusive start/end dates (Gregorian YYYY-MM-DD). Use WordPress Schedule for delayed publication. Upcoming and ended campaigns remain informational on their own pages; only active campaigns appear in homepage slots or show a participation CTA. Exclude campaign/landing pages from long-lived caches or purge at date boundaries.
 6. Use ordinary Pages for company, history, experts, cooperation and legal material. Keep unapproved copy in Draft. Use Details blocks for FAQ pages and the «تماس و مشاوره» template for the contact destination. Define actual contact channels before launch.
@@ -69,3 +68,7 @@ Before enabling external delivery, configure the encryption key, scheduler, appr
 ## Financial subsystem
 
 Release 0.7 requires a schema 6 to 7 staging rehearsal, a coordinated backup, HTTPS and scheduler verification. A separate merchant integration and live acceptance are required before enabling real payments. [Finance guide](FINANCE.md)
+
+## QOTBIME-007
+
+Theme and core 0.8.0 support either activation order. Build the two WordPress installation ZIPs from the release commit and verify setup on staging. [Installation, provisioning and readiness](SITE_SETUP.md)
