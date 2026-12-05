@@ -72,3 +72,5 @@ Release 0.7 requires a schema 6 to 7 staging rehearsal, a coordinated backup, HT
 ## QOTBIME-007
 
 Theme and core 0.8.0 support either activation order. Build the two WordPress installation ZIPs from the release commit and verify setup on staging. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+For schema 8 and 0.9.0 packages, enable PHP ZipArchive and SimpleXML and use 64-bit PHP. Build using python3 scripts/package.py dist and upload dist/qotbimeh-core.zip and dist/qotbimeh.zip through WordPress. Back up before activation and verify both a historical quotation and a staging tariff quote after migration. See [Upgrade and rollback](PRICING.md).

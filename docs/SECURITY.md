@@ -53,3 +53,5 @@ Financial mutations require current case access, the appropriate role and a scop
 ## QOTBIME-007
 
 Setup and repair require an active administrator, operation-scoped nonce and valid target. Public editorial queries only list published, unprotected content. No account or payment callback receives a public Page record. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+Tariff administration checks active administrator access and operation-specific WordPress nonces. Workbook contents are untrusted data. The reader bounds ZIP/XML resource consumption, rejects formulas, disallows DTD declarations and uses network-disabled XML parsing without archive extraction. The server binds each preview token to the administrator and validates rules again on commit. Managers can issue case-scoped quotations only through finance authorization. Changing browser-side amounts cannot change tariff calculations. See [Tariff boundaries](PRICING.md).

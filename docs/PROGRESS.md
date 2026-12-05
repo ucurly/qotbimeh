@@ -74,3 +74,7 @@ The Foundation workflow passed PHP lint and the real WordPress/MariaDB regressio
 The schema 7 preservation test, provisioning and repair checks, full WordPress/MariaDB regressions and Chromium editorial checks passed. The browser exercised six viewport sizes with light and dark article rendering. [CI run](https://github.com/ucurly/qotbimeh/actions/runs/47213075698) · [22 inspected screens](screenshots/editorial/). Two independent package builds from the same commit produced byte-identical theme and plugin ZIPs.
 
 Targeted native destination repair now rebinds stale WordPress Reading and Privacy options. A deleted static front page can be restored when WordPress clears its settings during deletion. Replacement legal pages start in draft.
+
+## QOTBIME-008
+
+Added schema 8 tariff drafts, immutable published rules, worksheet inspection/mapping/preview, transactional import, publication conflict checks, simulations and immutable quotation calculation snapshots. No real product configuration is bundled. Synthetic workbook, pricing, upgrade, concurrent publication and browser coverage run alongside the existing WordPress suites. Operational instructions and supported formats are in [PRICING.md](PRICING.md).
