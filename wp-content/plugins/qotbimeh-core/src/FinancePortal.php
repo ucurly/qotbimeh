@@ -71,7 +71,7 @@ final class FinancePortal {
 			$activeTariffs=[];
 			if(!$b && $manager && $caseRef){
 				$case=Cases::one($caseRef);$today=current_datetime()->format('Y-m-d');
-				$activeTariffs=Cases::rows("SELECT id,title,scope,version,rules FROM %i WHERE service=%d AND state='active' AND starts<=%s AND ends>=%s ORDER BY scope LIMIT 100",Cases::table('tariffs'),$case->service,$today,$today);
+				$activeTariffs=Cases::rows("SELECT id,title,scope,version,CASE WHEN JSON_TYPE(rules)='OBJECT' THEN JSON_OBJECT('engine',2,'inputs',JSON_EXTRACT(rules,'$.inputs')) ELSE rules END AS rules FROM %i WHERE service=%d AND state='active' AND starts<=%s AND ends>=%s ORDER BY scope LIMIT 100",Cases::table('tariffs'),$case->service,$today,$today);
 			}
 			if(!$b && $manager){
 				$totals=Cases::rows("SELECT test_mode,currency,COUNT(*) n,SUM(amount) gross FROM %i WHERE settled_bill IS NOT NULL GROUP BY test_mode,currency",Cases::table('transactions'));

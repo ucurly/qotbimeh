@@ -63,7 +63,8 @@ def exercise(admin, manager, cli, base, out):
             admin.emulate_media(color_scheme=theme)
             assert admin.locator(".qb-rates").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1"),(width,theme)
             if (width,theme) in [(390,"dark"),(768,"light"),(1440,"light")]:
-                builder.scroll_into_view_if_needed()
+                builder.get_by_role("heading",name="ورودی‌های قیمت‌گذاری").evaluate("(el) => el.scrollIntoView({block:'start'})")
+                admin.evaluate("window.scrollBy(0,-60)")
                 admin.screenshot(path=out / f"pricing-r1-editor-{width}-{theme}.jpg",quality=65)
     admin.set_viewport_size({"width":1440,"height":900})
     admin.locator("summary",has_text="ورود جدول از اکسل · matrix").click()
@@ -73,7 +74,7 @@ def exercise(admin, manager, cli, base, out):
     lookup.get_by_role("link",name="Rules",exact=True).click()
     lookup.get_by_role("button",name="پیش‌نمایش جدول").click()
     lookup.get_by_text("تعداد ردیف: 800").wait_for()
-    lookup.get_by_role("button",name="جایگزینی ردیف‌های پیش‌نویس").scroll_into_view_if_needed()
+    lookup.get_by_text("تعداد ردیف: 800").evaluate("(el) => el.scrollIntoView({block:'center'})")
     admin.screenshot(path=out/"pricing-r1-lookup.jpg",quality=65)
     lookup.get_by_role("button",name="جایگزینی ردیف‌های پیش‌نویس").click()
     admin.get_by_role("button",name="فعال‌سازی",exact=True).click()
@@ -109,3 +110,11 @@ def exercise(admin, manager, cli, base, out):
     detail=admin.locator(".qb-rates details").first
     detail.locator("summary").click()
     assert detail.locator("tbody tr").last.locator("td").last.inner_text()=="1502"
+    case_ref=cli(r"""global $wpdb;echo $wpdb->get_var($wpdb->prepare("SELECT ref FROM {$wpdb->prefix}qb_cases WHERE service=%d AND status='submitted' ORDER BY id DESC LIMIT 1",get_posts(['post_type'=>'qb_service','numberposts'=>1])[0]->ID));""")
+    manager.goto(base+"/?qb_app=finance&case="+case_ref)
+    quote=manager.locator("details").filter(has=manager.locator("summary",has_text="visual_lookup"))
+    quote.locator("summary").click()
+    quote.locator("[name='facts[units]']").fill("5")
+    quote.locator("[name=expires]").fill(cli(r"echo \Qotbimeh\Core\PersianDate::date(gmdate('Y-m-d',time()+7*DAY_IN_SECONDS));"))
+    quote.get_by_role("button",name="صدور پیشنهاد با تعرفه").click()
+    manager.get_by_text("نمونه آزمون جدول",exact=True).wait_for()
