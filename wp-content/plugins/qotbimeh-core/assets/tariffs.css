@@ -7,3 +7,5 @@
 .qb-rates label input{box-sizing:border-box;min-width:0}.qb-rates .button{min-height:44px;align-content:center}.qb-rates input[type=file]{width:100%}
 .qb-contract,.qb-contract-body{width:100%;min-width:0}.qb-contract-body fieldset{flex:1 1 100%;align-items:start}.qb-contract-body fieldset fieldset{background:rgba(127,127,127,.06)}.qb-rates pre{max-height:24rem;overflow:auto;text-align:left}.qb-contract-body textarea{width:min(28rem,100%);min-height:6rem;direction:ltr}
 @media(max-width:600px){.qb-contract-body fieldset{padding:.55rem}.qb-contract-body fieldset label{width:100%}.qb-contract-body input,.qb-contract-body select{width:100%}.qb-rates{padding-bottom:max(1rem,env(safe-area-inset-bottom))}}
+
+.qb-rates,.qb-rates input,.qb-rates select,.qb-rates textarea,.qb-rates .button{font-family:Vazirmatn,sans-serif}

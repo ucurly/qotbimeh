@@ -20,6 +20,7 @@ for (const root of document.querySelectorAll('[data-contract]')) {
     const source = root.querySelector('[name=definition]');
     const model = JSON.parse(source.value);
     const inputRows = Object.entries(model.inputs).map(([id, data]) => ({id, ...data}));
+    const pages = new WeakMap();
     const tables = Object.entries(model.tables).map(([id, data]) => ({id, ...data}));
     const types = {integer:'صحیح', decimal:'اعشاری', boolean:'بله یا خیر', enum:'انتخابی'};
     const ops = {base:'مبلغ پایه', add:'افزایش ثابت', subtract:'کاهش ثابت', factor_bp:'ضریب نسبی', discount_bp:'تخفیف نسبی', surcharge_bp:'افزایش نسبی',minimum:'کف',maximum:'سقف',reject:'رد درخواست', multiply:'ضرب در ورودی', lookup_base:'پایه از جدول',lookup_add:'افزایش از جدول',lookup_factor:'ضریب از جدول',progressive:'نرخ پلکانی تجمعی',single_bracket:'نرخ یک پله برای کل مقدار'};
@@ -99,9 +100,24 @@ for (const root of document.querySelectorAll('[data-contract]')) {
             field(box,'شناسه جدول',t,'id');
             field(box,'ابعاد (شناسه ورودی‌ها با کاما)',t,'dimensions',{list:true});
             field(box,'ستون‌های خروجی با کاما',t,'outputs',{list:true});
-            field(box,'ردیف‌ها (JSON) یا پس از ذخیره از اکسل وارد کنید',t,'rows',{json:true});
-            field(box,'خروجی جایگزین مصوب (JSON، اختیاری)',t,'fallback',{optional:true,json:true});
-            if(!t.fallback)box.lastElementChild.querySelector('textarea').value='';
+            action(box,'نمایش ستون‌ها',()=>{});
+            const columns=[...t.dimensions,...t.outputs];
+            const page=Math.min(pages.get(t)||0,Math.max(0,Math.ceil(t.rows.length/10)-1));
+            const offset=page*10;
+            if(columns.length){
+                t.rows.slice(offset,offset+10).forEach((row,j)=>{
+                    const line=group(box,'ردیف جدول',t.rows,j+offset);
+                    for(const k of columns)field(line,k,row,k);
+                });
+                if(page)action(box,'ده ردیف قبلی',()=>pages.set(t,page-1));
+                if(offset+10<t.rows.length)action(box,'ده ردیف بعدی',()=>pages.set(t,page+1));
+                action(box,'افزودن ردیف جدول',()=>{if(t.rows.length<1000){t.rows.push({});pages.set(t,Math.floor((t.rows.length-1)/10));}});
+                if(t.fallback){
+                    const fallback=el(box,'fieldset');el(fallback,'legend','مقادیر جایگزین مصوب');
+                    for(const k of t.outputs)field(fallback,k,t.fallback,k);
+                    action(fallback,'حذف جایگزین',()=>delete t.fallback);
+                }else{action(box,'تعریف جایگزین برای نبود تطبیق',()=>{t.fallback={};});}
+            }
         });
         action(body,'افزودن جدول',()=>tables.push({id:'',dimensions:[],outputs:[],rows:[]}));
         el(body,'h2','قواعد محاسبه');

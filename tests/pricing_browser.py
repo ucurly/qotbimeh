@@ -83,3 +83,29 @@ def exercise(admin, manager, cli, base, out):
     detail.locator("summary").click()
     assert detail.locator("tbody tr").last.locator("td").last.inner_text()=="800"
     print("R1 visual builder, XLSX lookup commit, simulation and twelve responsive/theme combinations passed.")
+    # Import the rule sequence into a successor without touching the live table.
+    admin.goto(url)
+    admin.locator(".qb-rates a").filter(has_text="visual_lookup").first.click()
+    admin.get_by_role("button",name="ساخت نسخه جدید",exact=True).click()
+    admin.locator("summary",has_text="ورود قواعد از اکسل").click()
+    rule_import=admin.locator("details").filter(has=admin.get_by_text("ورود قواعد از اکسل",exact=True))
+    rule_import.locator("[name=workbook]").set_input_files({"name":"rules.xlsx","mimeType":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","buffer":workbook()})
+    rule_import.get_by_role("button",name="بررسی کاربرگ‌ها").click()
+    rule_import.get_by_role("link",name="Rules",exact=True).click()
+    rule_import.get_by_role("button",name="پیش‌نمایش جدول").click()
+    rule_import.get_by_text("تعداد ردیف: 2",exact=True).wait_for()
+    rule_import.get_by_role("button",name="جایگزینی ردیف‌های پیش‌نویس").click()
+    admin.get_by_role("button",name="تعریف شرط",exact=True).first.click()
+    box=builder.locator("fieldset").filter(has=admin.get_by_label("شناسه ورودی شرط",exact=True)).last
+    box.get_by_label("شناسه ورودی شرط").fill("units")
+    box.get_by_label("عملگر شرط").select_option("ge")
+    box.get_by_label("مقدار شرط").fill("0")
+    box.scroll_into_view_if_needed()
+    admin.screenshot(path=out/"pricing-r1-conditions.jpg",quality=65)
+    admin.get_by_role("button",name="ذخیره تعرفه پیشرفته").click()
+    admin.get_by_role("button",name="جایگزینی اتمی نسخه فعال 1").click()
+    admin.locator("[name='facts[units]']").fill("5")
+    admin.get_by_role("button",name="محاسبه و ثبت جزئیات").click()
+    detail=admin.locator(".qb-rates details").first
+    detail.locator("summary").click()
+    assert detail.locator("tbody tr").last.locator("td").last.inner_text()=="1502"

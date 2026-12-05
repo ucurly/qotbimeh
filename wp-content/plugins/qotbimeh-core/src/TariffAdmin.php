@@ -9,8 +9,9 @@ final class TariffAdmin {
 		add_action('admin_menu',static function(){add_submenu_page('qb-operations','تعرفه و نرخ‌گذاری','تعرفه و نرخ‌گذاری','manage_options','qb-tariffs',[self::class,'screen']);});
 		add_action('admin_post_qb_tariffs',[self::class,'save']);
 		add_action('admin_enqueue_scripts',static function(){if(($_GET['page']??'')==='qb-tariffs'){
-			wp_enqueue_style('qb-tariffs',plugins_url('../assets/tariffs.css',__FILE__),[],'0.9.0');
-			wp_enqueue_script('qb-tariffs',plugins_url('../assets/tariffs.js',__FILE__),[],'0.9.0',true);
+			if(Provisioning::compatible()){wp_enqueue_style('qb-setup-font',get_template_directory_uri().'/assets/setup-font.css',[],'0.9.1');}
+			wp_enqueue_style('qb-tariffs',plugins_url('../assets/tariffs.css',__FILE__),[],'0.9.1');
+			wp_enqueue_script('qb-tariffs',plugins_url('../assets/tariffs.js',__FILE__),[],'0.9.1',true);
 		}});
 	}
 	private static function url($args=[]):string{return add_query_arg(['page'=>'qb-tariffs']+$args,admin_url('admin.php'));}
