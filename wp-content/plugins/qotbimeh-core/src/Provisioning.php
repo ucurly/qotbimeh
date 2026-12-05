@@ -52,9 +52,11 @@ final class Provisioning {
 	}
 	public static function state($key):string {
 		$id=Destinations::page($key);
-		if(!$id){return get_page_by_path($key)?'conflict':'missing';}
+		if(!$id){
+			$existing=get_page_by_path($key);
+			return $existing && get_post_meta($existing->ID,'_qb_system_page',true)!==$key ? 'conflict' : 'missing';
+		}
 		$p=get_post($id);
-		if(!$p||$p->post_type!=='page'){return get_page_by_path($key)?'conflict':'missing';}
 		if($p->post_status==='trash'){return 'trash';}
 		if(self::nativeNeedsRepair($key)){return 'missing';}
 		if(!in_array($p->post_status,['publish','draft','pending'],true)||$p->post_password){return 'private';}
