@@ -72,3 +72,9 @@ Release 0.7 requires a schema 6 to 7 staging rehearsal, a coordinated backup, HT
 ## QOTBIME-007
 
 Theme and core 0.8.0 support either activation order. Build the two WordPress installation ZIPs from the release commit and verify setup on staging. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+For schema 8 and 0.9.0 packages, enable PHP ZipArchive and SimpleXML and use 64-bit PHP. Build using python3 scripts/package.py dist and upload dist/qotbimeh-core.zip and dist/qotbimeh.zip through WordPress. Back up before activation and verify both a historical quotation and a staging tariff quote after migration. See [Upgrade and rollback](PRICING.md).
+
+R1 retains schema 8 and the same PHP extensions. Ship its matching theme and core packages before creating engine-2 drafts. Test representative company-approved workbook layouts and boundary examples on staging. An older plugin cannot evaluate engine-2 definitions. After R1 data has been written use a forward fix or a coordinated pre-upgrade restore; keep historical quotes and snapshots in backups.
+
+Use the matching 0.9.1 packages for the typed staff input controls and local Vazirmatn administration styling. No additional PHP extension or database migration is needed for R1.

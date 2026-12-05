@@ -33,3 +33,8 @@ jobs:
           name: editorial-captures
           path: ${{ runner.temp }}/account-captures/site-*.jpg
           if-no-files-found: warn
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pricing-captures
+          path: ${{ runner.temp }}/account-captures/pricing-*.jpg
+          if-no-files-found: error

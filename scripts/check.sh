@@ -27,6 +27,10 @@ docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/forms.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/sms.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/finance.php
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/setup-upgrade.php
+python3 tests/tariff_fixture.py | docker compose exec -T wordpress sh -c "cat > /tmp/qb-tariff.xlsx"
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/pricing.php
+python3 tests/tariff_fixture.py --large | docker compose exec -T wordpress sh -c "cat > /tmp/qb-tariff-large.xlsx"
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/pricing_v2.php
 if [[ -n "${QB_SCREENSHOT_DIR:-}" ]]; then
     python3 tests/account_browser.py
 fi

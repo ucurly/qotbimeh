@@ -31,6 +31,9 @@ final class FinancePortal {
 		$read=[Portal::class,'input'];$ref=$read('ref');$op=$read('op');
 		Cases::allowed(wp_verify_nonce($read('_wpnonce'),Portal::nonce_action().'|'.$op.'|'.$ref));
 		switch($op){
+			case 'tariff_quote':
+				$facts=wp_unslash($_POST['facts']??[]);Cases::allowed(is_array($facts));
+				return self::url(['ref'=>Bills::issue($read('case'),'quote',[],$read('terms'),$read('expires'),$read('token'),['tariff'=>absint($read('tariff')),'facts'=>$facts])]);
 			case 'issue':return self::url(['ref'=>Bills::issue($read('case'),$read('kind'),self::lines(),$read('terms'),$read('expires'),$read('token'))]);
 			case 'revise':Bills::revise($ref,absint($read('version')),self::lines(),$read('terms'),$read('expires'));break;
 			case 'approve_quote':case 'reject_quote':return self::url(['ref'=>Bills::decide($ref,absint($read('version')),$op==='approve_quote')]);
@@ -65,6 +68,11 @@ final class FinancePortal {
 			}
 
 			$manager=Cases::manager();$staff=Cases::staff();$admin=current_user_can('manage_options');$expert=$staff&&!$manager;
+			$activeTariffs=[];
+			if(!$b && $manager && $caseRef){
+				$case=Cases::one($caseRef);$today=current_datetime()->format('Y-m-d');
+				$activeTariffs=Cases::rows("SELECT id,title,scope,version,CASE WHEN JSON_TYPE(rules)='OBJECT' THEN JSON_OBJECT('engine',2,'inputs',JSON_EXTRACT(rules,'$.inputs')) ELSE rules END AS rules FROM %i WHERE service=%d AND state='active' AND starts<=%s AND ends>=%s ORDER BY scope LIMIT 100",Cases::table('tariffs'),$case->service,$today,$today);
+			}
 			if(!$b && $manager){
 				$totals=Cases::rows("SELECT test_mode,currency,COUNT(*) n,SUM(amount) gross FROM %i WHERE settled_bill IS NOT NULL GROUP BY test_mode,currency",Cases::table('transactions'));
 				$refundTotals=Cases::rows("SELECT t.test_mode,t.currency,SUM(r.amount) returned FROM %i r JOIN %i t ON t.id=r.txn WHERE r.state='successful' GROUP BY t.test_mode,t.currency",Cases::table('refunds'),Cases::table('transactions'));

@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 final class Schema {
 	public const OPTION = 'qotbimeh_schema_version';
-	public const VERSION = 7;
+	public const VERSION = 8;
 
 	public static function ready(): bool {
 		return (int) get_option( self::OPTION ) === self::VERSION;
@@ -39,7 +39,7 @@ final class Schema {
 				'limit' => "bucket char(64) NOT NULL,\nhits int unsigned NOT NULL,\nexpires bigint unsigned NOT NULL,\nPRIMARY KEY  (bucket),\nKEY expires (expires)",
 				'audit' => "id bigint unsigned NOT NULL AUTO_INCREMENT,\nevent varchar(40) NOT NULL,\ncase_ref char(24) NOT NULL DEFAULT '',\nactor bigint unsigned NOT NULL DEFAULT 0,\ntarget bigint unsigned NOT NULL DEFAULT 0,\noutcome varchar(12) NOT NULL,\ncreated datetime NOT NULL,\nPRIMARY KEY  (id),\nKEY created (created),\nKEY target (target),\nKEY case_ref (case_ref,created)",
 			);
-			$tables += CaseSchema::tables() + Forms::tables() + Channels::tables() + FinanceSchema::tables();
+			$tables += CaseSchema::tables() + Forms::tables() + Channels::tables() + FinanceSchema::tables()+Tariffs::tables();
 			foreach ( $tables as $suffix => $columns ) {
 				$table = $wpdb->prefix . 'qb_' . $suffix;
 				dbDelta( "CREATE TABLE $table (\n$columns\n) ENGINE=InnoDB " . $wpdb->get_charset_collate() . ';' );
