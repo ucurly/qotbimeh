@@ -30,3 +30,4 @@ docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/setup-upgra
 if [[ -n "${QB_SCREENSHOT_DIR:-}" ]]; then
     python3 tests/account_browser.py
 fi
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/native-recovery.php
