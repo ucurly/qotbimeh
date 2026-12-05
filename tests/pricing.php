@@ -24,7 +24,8 @@ $preview=TariffWorkbook::preview($sheet,$map);$rules=$preview['rules'];
 expect_price(!$preview['errors']&&count($rules)===2,'Mapped synthetic rule rows');
 $bad=$sheet;$bad[3]['A']=$bad[2]['A'];$bad[4]=['A'=>'missing'];$bad[5]=$sheet[3];$bad[5]['D']='1.3';
 expect_price(array_keys(TariffWorkbook::preview($bad,$map)['errors'])===[3,4,5],'Row-level duplicate, missing and numeric validation');
-expect_price(denied_price(fn()=>TariffWorkbook::preview($sheet,['code'=>'A']+$map+[]))===false,'Explicit column mapping');
+$mapped=$sheet;foreach($mapped as &$row){[$row['A'],$row['D']]=[$row['D'],$row['A']];}unset($row);
+expect_price(TariffWorkbook::preview($mapped,['code'=>'D','value'=>'A']+$map)===$preview,'Mapping works independently of column order');
 expect_price(denied_price(fn()=>TariffWorkbook::preview($sheet,['code'=>'B']+$map)),'Ambiguous mapping rejected');
 $tmp=tempnam(sys_get_temp_dir(),'qbt');file_put_contents($tmp,'bad');
 expect_price(denied_price(fn()=>TariffWorkbook::read($tmp)),'Malformed archive rejected');
@@ -57,6 +58,13 @@ $b=Bills::scope($quote);$snapshot=fn()=>Cases::rows('SELECT result FROM %i WHERE
 $original=$snapshot();expect_price((int)$b->amount===1502&&json_decode($original,true)['steps']===$result['steps'],'Quotation and full breakdown persist at both inclusive date boundaries');
 wp_set_current_user($admin);Tariffs::publish($id,2,false);Tariffs::publish($new,1,true);
 expect_price($snapshot()===$original&&(int)Bills::scope($quote)->amount===1502,'Replacement tariff preserves historical quotation');
+$past=current_datetime()->modify('-1 day')->format('Y-m-d');
+$future=current_datetime()->modify('+1 day')->format('Y-m-d');
+foreach([$past,$future] as $date){
+    $outside=Tariffs::draft(['scope'=>'boundary','starts'=>$date,'ends'=>$date]+$data,$rules);
+    Tariffs::publish($outside,1,true);
+    expect_price(denied_price(fn()=>Forms::tx(fn()=>Tariffs::quoteResult((int)$case->service,$outside,[]))),'Outside effective dates denied');
+}
 $jobs=[];$data['scope']='parallel';
 foreach([1,2] as $i){$candidate=Tariffs::draft($data,$rules);
     $script='require "/var/www/html/wp-load.php";wp_set_current_user('.(int)$admin.');try{\Qotbimeh\Core\Tariffs::publish('.$candidate.',1,true);echo "active";}catch(InvalidArgumentException $e){echo "conflict";}';

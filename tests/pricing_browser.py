@@ -27,5 +27,7 @@ def exercise(admin, manager, cli, base, out):
     admin.get_by_role("button",name="فعال‌سازی",exact=True).click()
     admin.get_by_role("button",name="محاسبه و ثبت جزئیات").click()
     admin.locator(".qb-rates details summary").first.click()
-    assert "1,502" in admin.locator(".qb-rates details").first.inner_text() or "ریال" in admin.locator(".qb-rates details").first.inner_text()
+    detail = admin.locator(".qb-rates details").first
+    assert detail.locator("tbody tr").count() == 2
+    assert detail.locator("tbody tr").last.locator("td").last.inner_text() == "1502"
     admin.screenshot(path=out/"pricing-calculation.jpg",quality=65)
