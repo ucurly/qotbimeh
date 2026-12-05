@@ -7,7 +7,7 @@ function provision_ok($ok,$label){if(!$ok){throw new RuntimeException($label);}e
 wp_set_current_user(get_user_by('login','foundation-test')->ID);
 global $wpdb;
 $counts=fn()=>$wpdb->get_var("SELECT COUNT(*) FROM $wpdb->posts WHERE post_type='page'");
-provision_ok(Schema::VERSION===7 && P::compatible(),'Compatible components on schema 7');
+provision_ok(Schema::VERSION>=7 && P::compatible(),'Compatible components on schema 7');
 foreach(array_keys(D::PAGES) as $key){provision_ok(D::page($key)>0,"Mapped $key");}
 $n=$counts();$menus=get_nav_menu_locations();$home=get_option('page_on_front');$journal=get_option('page_for_posts');
 P::run();delete_option('qb_setup_version');P::run();

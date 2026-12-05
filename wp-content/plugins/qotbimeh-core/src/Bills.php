@@ -47,16 +47,24 @@ final class Bills {
 		$id=Cases::insert('bill_revisions',$fields+['bill'=>$bill,'revision'=>$version,'actor'=>get_current_user_id(),'created'=>Cases::now()]);
 		foreach($lines as $line){Cases::insert('bill_items',['revision_id'=>$id]+array_intersect_key((array)$line,array_flip(['label','quantity','unit_price','discount','amount'])));}
 	}
-	public static function issue($caseRef,$kind,$items,$terms,$expires,$token): string {
+	public static function issue($caseRef,$kind,$items,$terms,$expires,$token,?array $pricing=null): string {
 		Cases::allowed(Cases::manager()&&in_array($kind,['order','quote'],true));
-		[$lines,$fields]=self::details($items,$terms,$expires);$key=self::key($token);
-		return Forms::tx(static function()use($caseRef,$kind,$lines,$fields,$key){
+		$key=self::key($token);
+		return Forms::tx(static function()use($caseRef,$kind,$items,$terms,$expires,$key,$pricing){
 			$c=Cases::one($caseRef,true);Cases::allowed(!in_array($c->status,['cancelled','closed'],true));
 			$prior=Cases::rows('SELECT ref,case_id,kind FROM %i WHERE issue_key=%s',Cases::table('bills'),$key)[0]??null;
 			if($prior){Cases::allowed($prior->case_id==$c->id && $prior->kind===$kind);return $prior->ref;}
+			$result=null;
+			if($pricing!==null){
+				Cases::allowed($kind==='quote');
+				$result=Tariffs::quoteResult((int)$c->service,(int)$pricing['tariff'],$pricing['facts']);
+				$items=[['label'=>$result['title'],'quantity'=>1,'unit_price'=>$result['amount'],'discount'=>0]];
+			}
+			[$lines,$fields]=self::details($items,$terms,$expires);
 			$ref=bin2hex(random_bytes(16));
 			$id=Cases::insert('bills',$fields+['ref'=>$ref,'issue_key'=>$key,'kind'=>$kind,'case_id'=>$c->id,'owner'=>$c->customer,'service'=>$c->service,'service_title'=>wp_html_excerpt(get_the_title($c->service),250),'revision'=>1,'currency'=>'IRR','state'=>'open','created'=>Cases::now()]);
-			self::revision($id,1,$fields,$lines);self::event(self::scope($ref),$kind==='order'?'order_created':'quote_issued');return $ref;
+			self::revision($id,1,$fields,$lines);if($result!==null){Tariffs::record($result,$id);}
+			self::event(self::scope($ref),$kind==='order'?'order_created':'quote_issued');return $ref;
 		});
 	}
 	public static function revise($ref,$expected,$items,$terms,$expires): void {
