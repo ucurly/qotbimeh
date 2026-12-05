@@ -12,7 +12,7 @@ def exercise(customer, admin, manager, expert, cli, route, capture):
     manager.goto(base+"&case="+case)
     manager.locator('[name="lines[0][label]"]').fill("مشاوره نمونه")
     manager.locator('[name="lines[0][unit_price]"]').fill("250000")
-    manager.locator('[name=expires]').fill(expiry)
+    manager.locator('form').filter(has=manager.locator('[name=op][value=issue]')).locator('[name=expires]').fill(expiry)
     manager.get_by_role("button", name="ثبت سند").click()
     manager.get_by_text("مشاوره نمونه",exact=True).wait_for()
     quote = manager.url
