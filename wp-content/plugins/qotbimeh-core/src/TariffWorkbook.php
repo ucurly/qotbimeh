@@ -9,7 +9,7 @@ final class TariffWorkbook {
 		$data=$zip->getFromName($name,524289);
 		if(!$data||strlen($data)>524288||str_contains($data,"\0")||!preg_match('//u',$data)||preg_match('/<!DOCTYPE|<!ENTITY|<\?xml[^?]*encoding\s*=\s*["\x27](?!UTF-8["\x27])/i',$data)){Premium::fail('بخش XML نامعتبر یا بیش از حد بزرگ است.');}
 		$x=@simplexml_load_string($data,'SimpleXMLElement',LIBXML_NONET);
-		if(!$x){Premium::fail('ساختار XML معتبر نیست.');}return $x;
+		if($x===false){Premium::fail('ساختار XML معتبر نیست.');}return $x;
 	}
 	private static function strings($node):string {
 		$text=(string)$node->t;
@@ -29,12 +29,18 @@ final class TariffWorkbook {
 				if(isset($seen[strtolower($name)])||str_contains($name,'..')||str_contains($name,'\\')||str_starts_with($name,'/')||$total>8388608||$s['size']>2097152||($s['encryption_method']??0)!==0||preg_match('~vbaProject|activeX|externalLinks|embeddings~i',$name)){Premium::fail('بسته اکسل پشتیبانی نمی‌شود.');}
 				$seen[strtolower($name)]=true;
 			}
+			$types=self::xml($zip,'[Content_Types].xml');$xlsx=false;
+			foreach($types->children('http://schemas.openxmlformats.org/package/2006/content-types')->Override as $part){
+				$a=$part->attributes();
+				if((string)$a['PartName']==='/xl/workbook.xml' && (string)$a['ContentType']==='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml'){$xlsx=true;}
+			}
+			if(!$xlsx){Premium::fail('قالب XLSX استاندارد لازم است.');}
 			$book=self::xml($zip,'xl/workbook.xml');
 			$rels=self::xml($zip,'xl/_rels/workbook.xml.rels');$paths=[];
 			foreach($rels->children('http://schemas.openxmlformats.org/package/2006/relationships')->Relationship as $r){
-				if((string)$r['Type']!==self::REL.'/worksheet'){continue;}
-				$target=(string)$r['Target'];$id=(string)$r['Id'];
-				if(isset($paths[$id])||isset($r['TargetMode'])||!preg_match('~^(?:/xl/)?worksheets/[a-zA-Z0-9_-]+\.xml$~D',$target)){Premium::fail('ارجاع کاربرگ معتبر نیست.');}
+				if((string)$r->attributes()['Type']!==self::REL.'/worksheet'){continue;}
+				$target=(string)$r->attributes()['Target'];$id=(string)$r->attributes()['Id'];
+				if(isset($paths[$id])||isset($r->attributes()['TargetMode'])||!preg_match('~^(?:/xl/)?worksheets/[a-zA-Z0-9_-]+\.xml$~D',$target)){Premium::fail('ارجاع کاربرگ معتبر نیست.');}
 				$paths[$id]=str_starts_with($target,'/')?substr($target,1):'xl/'.$target;
 			}
 			$strings=[];
@@ -43,16 +49,16 @@ final class TariffWorkbook {
 			}
 			$sheets=[];
 			foreach($book->children(self::NS)->sheets->sheet as $sheet){
-				$name=(string)$sheet['name'];$id=(string)$sheet->attributes(self::REL)['id'];
+				$name=(string)$sheet->attributes()['name'];$id=(string)$sheet->attributes(self::REL)['id'];
 				if(!$name||mb_strlen($name)>31||isset($sheets[$name])||count($sheets)>=8||!isset($paths[$id])){Premium::fail('کاربرگ معتبر نیست.');}
 				$xml=self::xml($zip,$paths[$id]);$rows=[];
 				foreach($xml->children(self::NS)->sheetData->row as $row){
-					$n=(int)$row['r'];if($n<1||$n>201||isset($rows[$n])){Premium::fail('شماره ردیف معتبر نیست.');}
+					$n=(int)$row->attributes()['r'];if($n<1||$n>201||isset($rows[$n])){Premium::fail('شماره ردیف معتبر نیست.');}
 					$cells=[];
 					foreach($row->c as $cell){
-						if(!preg_match('/^([A-P])([1-9][0-9]*)$/D',(string)$cell['r'],$m)||(int)$m[2]!==$n||isset($cells[$m[1]])||isset($cell->f)){Premium::fail('سلول یا فرمول غیرمجاز در ردیف '.$n);}
+						if(!preg_match('/^([A-P])([1-9][0-9]*)$/D',(string)$cell->attributes()['r'],$m)||(int)$m[2]!==$n||isset($cells[$m[1]])||isset($cell->f)){Premium::fail('سلول یا فرمول غیرمجاز در ردیف '.$n);}
 						$v=(string)$cell->v;
-						$cells[$m[1]]=match((string)$cell['t']){
+						$cells[$m[1]]=match((string)$cell->attributes()['t']){
 							's'=>ctype_digit($v)&&isset($strings[(int)$v])?$strings[(int)$v]:throw new \InvalidArgumentException('ارجاع متن معتبر نیست.'),
 							'inlineStr'=>self::strings($cell->is),'','n','str'=>$v,default=>throw new \InvalidArgumentException('نوع سلول پشتیبانی نمی‌شود.')
 						};

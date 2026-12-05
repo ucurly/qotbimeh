@@ -36,6 +36,7 @@ final class TariffAdmin {
 		try{
 			switch($op){
 				case 'draft':
+					if(($p['complete']??'')!=='1'){Premium::fail('فرم ناقص دریافت شد. محدودیت شمار ورودی PHP را بررسی کنید.');}
 					$rows=$p['rules']??[];if(!is_array($rows)){Premium::fail('ردیف نامعتبر است.');}
 					$args['id']=Tariffs::draft($p,array_values($rows),$id,$rev);break;
 				case 'copy':
@@ -115,7 +116,7 @@ final class TariffAdmin {
 						foreach($options as $key=>$text){echo '<option value="'.esc_attr($key).'" '.selected($v,$key,false).'>'.esc_html($text).'</option>';}echo '</select></label>';
 					}else{self::field($name,$label,$v,!in_array($field,['fact','threshold'],true));}
 				}echo '<button type="button" class="button" data-remove>حذف ردیف</button></fieldset>';
-			}echo '</div><button type="button" class="button" data-add>افزودن قاعده</button> ';self::end('ذخیره پیش‌نویس');
+			}echo '</div><button type="button" class="button" data-add>افزودن قاعده</button><input type="hidden" name="complete" value="1"> ';self::end('ذخیره پیش‌نویس');
 		}else{self::table(self::LABELS,$rules);}
 		if(!$r){return;}
 		foreach(['copy'=>'ساخت نسخه جدید',($r->state==='active'?'deactivate':'activate')=>($r->state==='active'?'غیرفعال‌سازی':'فعال‌سازی')] as $op=>$label){self::begin($op,$id,$r->revision);self::end($label);}
