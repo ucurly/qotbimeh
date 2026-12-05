@@ -31,3 +31,54 @@ def exercise(admin, manager, cli, base, out):
     assert detail.locator("tbody tr").count() == 2
     assert detail.locator("tbody tr").last.locator("td").last.inner_text() == "1502"
     admin.screenshot(path=out/"pricing-calculation.jpg",quality=65)
+    # Build a synthetic typed lookup draft through the same visual controls used by staff.
+    admin.goto(url+"&view=advanced")
+    builder=admin.locator("[data-contract]")
+    builder.get_by_role("button",name="افزودن ورودی",exact=True).click()
+    inputs=builder.locator("fieldset").first
+    inputs.get_by_label("شناسه لاتین").fill("units")
+    inputs.get_by_label("عنوان فارسی").fill("واحد آزمایشی")
+    builder.get_by_role("button",name="افزودن جدول",exact=True).click()
+    table=builder.locator("fieldset").nth(1)
+    table.get_by_label("شناسه جدول").fill("matrix")
+    table.get_by_label("ابعاد (شناسه ورودی‌ها با کاما)").fill("units")
+    table.get_by_label("ستون‌های خروجی با کاما").fill("cost")
+    builder.get_by_role("button",name="افزودن قاعده",exact=True).click()
+    rule=builder.locator("fieldset").nth(2)
+    rule.get_by_label("شناسه قاعده").fill("base")
+    rule.get_by_label("عنوان قاعده").fill("پایه نمونه")
+    rule.get_by_label("عملیات").select_option("lookup_base")
+    rule.get_by_label("جدول",exact=True).fill("matrix")
+    rule.get_by_label("خروجی",exact=True).fill("cost")
+    editor=admin.locator("form").filter(has=builder)
+    for k,v in {"service":service,"scope":"visual_lookup","title":"نمونه آزمون جدول","starts":"2026-01-01","ends":"2030-01-01"}.items():
+        editor.locator(f"[name={k}]").fill(str(v))
+    editor.get_by_role("button",name="ذخیره تعرفه پیشرفته").click()
+    assert admin.locator("summary",has_text="ورود جدول از اکسل · matrix").count()==1
+    draft=admin.url
+    for width,height in [(320,640),(390,844),(768,1024),(1024,768),(1440,900),(844,390)]:
+        admin.set_viewport_size({"width":width,"height":height})
+        for theme in ("light","dark"):
+            admin.emulate_media(color_scheme=theme)
+            assert admin.locator(".qb-rates").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1"),(width,theme)
+            if (width,theme) in [(390,"dark"),(768,"light"),(1440,"light")]:
+                builder.scroll_into_view_if_needed()
+                admin.screenshot(path=out / f"pricing-r1-editor-{width}-{theme}.jpg",quality=65)
+    admin.set_viewport_size({"width":1440,"height":900})
+    admin.locator("summary",has_text="ورود جدول از اکسل · matrix").click()
+    lookup=admin.locator("details").filter(has=admin.get_by_text("ورود جدول از اکسل · matrix",exact=True))
+    lookup.locator("[name=workbook]").set_input_files({"name":"matrix.xlsx","mimeType":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","buffer":workbook(large=True)})
+    lookup.get_by_role("button",name="بررسی کاربرگ‌ها").click()
+    lookup.get_by_role("link",name="Rules",exact=True).click()
+    lookup.get_by_role("button",name="پیش‌نمایش جدول").click()
+    lookup.get_by_text("تعداد ردیف: 800").wait_for()
+    lookup.get_by_role("button",name="جایگزینی ردیف‌های پیش‌نویس").scroll_into_view_if_needed()
+    admin.screenshot(path=out/"pricing-r1-lookup.jpg",quality=65)
+    lookup.get_by_role("button",name="جایگزینی ردیف‌های پیش‌نویس").click()
+    admin.get_by_role("button",name="فعال‌سازی",exact=True).click()
+    admin.locator("[name='facts[units]']").fill("799")
+    admin.get_by_role("button",name="محاسبه و ثبت جزئیات").click()
+    detail=admin.locator(".qb-rates details").first
+    detail.locator("summary").click()
+    assert detail.locator("tbody tr").last.locator("td").last.inner_text()=="800"
+    print("R1 visual builder, XLSX lookup commit, simulation and twelve responsive/theme combinations passed.")

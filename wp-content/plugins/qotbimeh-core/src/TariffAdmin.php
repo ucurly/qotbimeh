@@ -85,28 +85,55 @@ final class TariffAdmin {
 	}
 	private static function lookupAction(string $op,array $p,int $id,int $rev):array {
 		$r=Tariffs::row($id);Cases::allowed($r->state==='draft'&&(int)$r->revision===$rev);
-		$def=json_decode($r->rules,true);$name=Premium::key($p['lookup']??null);$table=$def['tables'][$name]??null;
-		Cases::allowed($table!==null);$stageKey=self::stageKey().'_lookup';
+		$def=json_decode($r->rules,true);$name=Premium::key($p['lookup']??null);$isRules=($p['kind']??'')==='rules';
+		$table=$isRules?['dimensions'=>['code','label','type'],'outputs'=>['value','input','table','output','when','tiers']]:($def['tables'][$name]??null);
+		Cases::allowed(($def['engine']??0)===2&&$table!==null);$stageKey=self::stageKey().'_lookup';
 		if($op==='lookup_upload'){
 			$f=$_FILES['workbook']??[];
 			PricingInputs::require(($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])&&strtolower(pathinfo($f['name'],PATHINFO_EXTENSION))==='xlsx','فایل XLSX لازم است.');
-			$s=['id'=>$id,'rev'=>$rev,'lookup'=>$name,'token'=>wp_generate_uuid4(),'sheets'=>TariffWorkbook::read($f['tmp_name']),'digest'=>hash_file('sha256',$f['tmp_name'])];
+			$s=['id'=>$id,'rev'=>$rev,'lookup'=>$name,'is_rules'=>$isRules,'token'=>wp_generate_uuid4(),'sheets'=>TariffWorkbook::read($f['tmp_name']),'digest'=>hash_file('sha256',$f['tmp_name'])];
 		}else{
-			$s=get_transient($stageKey);Cases::allowed($s&&$s['id']===$id&&$s['rev']===$rev&&$s['lookup']===$name&&hash_equals($s['token'],(string)($p['token']??'')));
+			$s=get_transient($stageKey);Cases::allowed($s&&$s['id']===$id&&$s['rev']===$rev&&$s['lookup']===$name&&$s['is_rules']===$isRules&&hash_equals($s['token'],(string)($p['token']??'')));
 			if($op==='lookup_commit'){
 				Cases::allowed(isset($s['rows'])&&!$s['errors']);
-				$def['tables'][$name]['rows']=$s['rows'];
-				Tariffs::draft((array)$r,$def,$id,$rev,['token'=>$s['token'],'sheet'=>$s['sheet'],'mapping'=>Forms::json(['table'=>$name,'columns'=>$s['map']]),'row_count'=>count($s['rows']),'digest'=>$s['digest']]);
+				if($isRules){$def['rules']=$s['rows'];}else{$def['tables'][$name]['rows']=$s['rows'];}
+				Tariffs::draft((array)$r,$def,$id,$rev,['token'=>$s['token'],'sheet'=>$s['sheet'],'mapping'=>Forms::json(['kind'=>$isRules?'rules':'lookup','table'=>$name,'columns'=>$s['map']]),'row_count'=>count($s['rows']),'digest'=>$s['digest']]);
 				delete_transient($stageKey);return ['id'=>$id];
 			}
 			$sheet=$s['sheets'][$p['sheet']??'']??[];$map=$p['mapping']??[];$keys=array_merge($table['dimensions'],$table['outputs']);
-			PricingInputs::require(is_array($map)&&array_keys($map)===$keys&&count(array_unique($map))===count($keys)&&!array_diff($map,array_keys($sheet[1]??[])),'نگاشت ستون‌ها معتبر نیست.');
-			unset($sheet[1]);PricingInputs::require(count($sheet)>0,'کاربرگ خالی است.');$rows=[];
-			foreach($sheet as $cells){
-				$row=[];foreach($map as $key=>$col){$row[$key]=trim($cells[$col]??'');}$rows[]=$row;
+			PricingInputs::require(is_array($map)&&array_keys($map)===$keys,'ستون ناشناخته است.');
+			if($isRules){
+				foreach($table['dimensions'] as $required){PricingInputs::require(!empty($map[$required]),'ستون الزامی نگاشت نشده است.');}
+				$map=array_filter($map,static fn($col)=>$col!=='');
 			}
-			$table['rows']=$rows;$numbers=array_keys($sheet);$errors=[];
-			foreach(PricingLookup::inspect($table,$def['inputs']) as $offset=>$error){$errors[$numbers[$offset]]=$error;}
+			PricingInputs::require(count(array_unique($map))===count($map)&&!array_diff($map,array_keys($sheet[1]??[])),'نگاشت ستون‌ها معتبر نیست.');
+			unset($sheet[1]);PricingInputs::require(count($sheet)>0&&(!$isRules||count($sheet)<=100),'تعداد ردیف‌های کاربرگ معتبر نیست.');$rows=[];$errors=[];$codes=[];
+			foreach($sheet as $line=>$cells){
+				$row=[];
+				foreach($map as $key=>$col){
+					$value=trim($cells[$col]??'');
+					if($isRules&&$value===''){continue;}
+					$row[$key]=$isRules&&in_array($key,['when','tiers'],true)?json_decode($value,true,12):$value;
+					if($isRules&&$row[$key]===null){$errors[$line]='ساختار شرط یا پله باید JSON معتبر باشد.';}
+				}
+				if($isRules){
+					try{
+						$code=Premium::key($row['code']??null);PricingInputs::require(!isset($codes[$code]),'شناسه قاعده تکراری است.');$codes[$code]=true;
+						$sample=$rows?[['code'=>'placeholder_'.$code,'label'=>'پایه','type'=>'base','value'=>0],$row]:[$row];
+						$sample[0]['code']=$rows?($code==='base'?'base_other':'base'):$code;
+						PremiumV2::checkRules($sample,$def['inputs'],$def['tables']);
+					}catch(\InvalidArgumentException $e){$errors[$line]=$e->getMessage();}
+				}
+				$rows[]=$row;
+			}
+			if($isRules&&!$errors){
+				try{PremiumV2::checkRules($rows,$def['inputs'],$def['tables']);}
+				catch(\InvalidArgumentException $e){$errors[array_key_last($sheet)]=$e->getMessage();}
+			}
+			if(!$isRules){
+				$table['rows']=$rows;$numbers=array_keys($sheet);
+				foreach(PricingLookup::inspect($table,$def['inputs']) as $offset=>$error){$errors[$numbers[$offset]]=$error;}
+			}
 			$s['token']=wp_generate_uuid4();$s['sheet']=$p['sheet'];$s['map']=$map;$s['rows']=$rows;$s['errors']=$errors;
 		}
 		set_transient($stageKey,$s,15*MINUTE_IN_SECONDS);
@@ -114,25 +141,32 @@ final class TariffAdmin {
 	}
 	private static function lookupForm($r,array $def):void {
 		$s=get_transient(self::stageKey().'_lookup');
-		foreach($def['tables'] as $name=>$table){
-			echo '<details><summary>'.esc_html('ورود جدول از اکسل · '.$name).'</summary>';
-			self::begin('lookup_upload',$r->id,$r->revision);
+		$items=[['rules',['dimensions'=>['code','label','type'],'outputs'=>['value','input','table','output','when','tiers']],true]];
+		foreach($def['tables'] as $key=>$t){$items[]=[$key,$t,false];}
+		foreach($items as [$name,$table,$isRules]){
+			$kind=$isRules?'rules':'lookup';
+			echo '<details'.($s&&$s['id']==$r->id&&$s['lookup']===$name&&$s['is_rules']===$isRules?' open':'').'><summary>'.esc_html($isRules?'ورود قواعد از اکسل':'ورود جدول از اکسل · '.$name).'</summary>';
+			self::begin('lookup_upload',$r->id,$r->revision);echo '<input type="hidden" name="kind" value="'.esc_attr($kind).'">';
 			echo '<input type="hidden" name="lookup" value="'.esc_attr($name).'"><label>فایل مقادیر XLSX<input name="workbook" type="file" accept=".xlsx" required></label>';self::end('بررسی کاربرگ‌ها');
-			if($s && $s['id']==$r->id && $s['rev']==$r->revision && $s['lookup']===$name){
+			if($s && $s['id']==$r->id && $s['rev']==$r->revision && $s['lookup']===$name && $s['is_rules']===$isRules){
 				foreach(array_keys($s['sheets']) as $sheet){echo '<a class="button" href="'.esc_url(self::url(['id'=>$r->id,'sheet'=>$sheet])).'">'.esc_html($sheet).'</a> ';}
 				$sheet=sanitize_text_field(wp_unslash($_GET['sheet']??''));if(!isset($s['sheets'][$sheet])){$sheet=array_key_first($s['sheets']);}
 				$headers=$s['sheets'][$sheet][1]??[];
 				self::begin('lookup_preview',$r->id,$r->revision);
-				foreach(['token'=>$s['token'],'lookup'=>$name,'sheet'=>$sheet] as $k=>$v){echo '<input type="hidden" name="'.esc_attr($k).'" value="'.esc_attr($v).'">';}
+				foreach(['kind'=>$kind,'token'=>$s['token'],'lookup'=>$name,'sheet'=>$sheet] as $k=>$v){echo '<input type="hidden" name="'.esc_attr($k).'" value="'.esc_attr($v).'">';}
 				foreach(array_merge($table['dimensions'],$table['outputs']) as $key){
-					echo '<label>'.esc_html($key).'<select required name="mapping['.esc_attr($key).']"><option value="">انتخاب ستون</option>';
+					echo '<label>'.esc_html($key).'<select '.(!$isRules||in_array($key,$table['dimensions'],true)?'required':'').' name="mapping['.esc_attr($key).']"><option value="">انتخاب ستون</option>';
 					foreach($headers as $col=>$label){echo '<option value="'.esc_attr($col).'" '.selected($label,$key,false).'>'.esc_html($label).'</option>';}echo '</select></label>';
 				}
 				self::end('پیش‌نمایش جدول');
 				if(($s['sheet']??null)===$sheet){
 					foreach($s['errors'] as $line=>$error){echo '<p role="alert">'.esc_html('ردیف '.$line.' · '.$error).'</p>';}
-					echo '<p>'.esc_html('تعداد ردیف: '.count($s['rows'])).'</p>';self::table(array_keys($s['map']),array_slice($s['rows'],0,10));
-					if(!$s['errors']){self::begin('lookup_commit',$r->id,$r->revision);echo '<input name="lookup" type="hidden" value="'.esc_attr($name).'"><input name="token" type="hidden" value="'.esc_attr($s['token']).'">';self::end('جایگزینی ردیف‌های پیش‌نویس');}
+					echo '<p>'.esc_html('تعداد ردیف: '.count($s['rows'])).'</p>';$samples=[];
+					foreach(array_slice($s['rows'],0,10) as $row){
+						$cells=[];foreach(array_keys($s['map']) as $key){$value=$row[$key]??'';$cells[]=is_array($value)?wp_json_encode($value,JSON_UNESCAPED_UNICODE):$value;}$samples[]=$cells;
+					}
+					self::table(array_keys($s['map']),$samples);
+					if(!$s['errors']){self::begin('lookup_commit',$r->id,$r->revision);echo '<input type="hidden" name="kind" value="'.esc_attr($kind).'"><input name="lookup" type="hidden" value="'.esc_attr($name).'"><input name="token" type="hidden" value="'.esc_attr($s['token']).'">';self::end('جایگزینی ردیف‌های پیش‌نویس');}
 				}
 			}
 			

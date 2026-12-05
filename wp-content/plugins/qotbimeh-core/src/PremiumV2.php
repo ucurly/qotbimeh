@@ -17,6 +17,9 @@ final class PremiumV2 {
 			$errors=PricingLookup::inspect($table,$inputs);
 			if($errors){Premium::fail('جدول '.$key.' · ردیف '.(array_key_first($errors)+1).' · '.reset($errors));}
 		}
+		self::checkRules($rules,$inputs,$tables);
+	}
+	public static function checkRules(array $rules,array $inputs,array $tables):void {
 		$ids=[];$min=0;$max=Premium::LIMIT;
 		foreach($rules as $i=>$r){
 			$id=Premium::key($r['code']??null);$op=$r['type']??'';$label=$r['label']??null;
