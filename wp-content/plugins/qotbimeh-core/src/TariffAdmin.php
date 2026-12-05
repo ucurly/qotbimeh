@@ -205,6 +205,33 @@ final class TariffAdmin {
 		self::begin('commit');echo '<input type="hidden" name="token" value="'.esc_attr($s['token']).'">';self::metadata();
 		echo '<label><input type="checkbox" name="remember" value="1">ذخیره نگاشت برای ورود بعدی</label>';self::end('ثبت پیش‌نویس تعرفه');
 	}
+	private static function compare(array $prior,array $current):void {
+		echo '<details><summary>مقایسه تعریف نسخه‌ها</summary>';
+		$sections=['inputs'=>'ورودی','tables'=>'جدول','rules'=>'قاعده','rounding'=>'گردکردن'];
+		$deltas=[];
+		foreach($sections as $section=>$label){
+			$old=$prior[$section]??[];$new=$current[$section]??[];
+			if($section==='rules'){
+				$old=array_column($prior['rules']??$prior,null,'code');$new=array_column($current['rules']??$current,null,'code');
+				if(array_keys($old)!==array_keys($new)){$deltas[]=[$label,'ترتیب',implode('، ',array_keys($old)),implode('، ',array_keys($new))];}
+			}
+			foreach(array_unique(array_merge(array_keys($old),array_keys($new))) as $key){
+				$a=$old[$key]??null;$b=$new[$key]??null;if($a===$b){continue;}
+				if($section==='tables'){
+					$rowsA=$a['rows']??[];$rowsB=$b['rows']??[];
+					$count=0;
+					for($i=0;$i<max(count($rowsA),count($rowsB));$i++){
+						if(($rowsA[$i]??null)!==($rowsB[$i]??null)){++$count;}
+					}
+					if($a!==null){$a['rows']=count($rowsA);}if($b!==null){$b['rows']=count($rowsB);}
+					$key.=' · '.$count.' ردیف متفاوت';
+				}
+				$deltas[]=[$label,$key,$a===null?'—':wp_json_encode($a,JSON_UNESCAPED_UNICODE),$b===null?'—':wp_json_encode($b,JSON_UNESCAPED_UNICODE)];
+			}
+		}
+		if($deltas){self::table(['بخش','شناسه','نسخه قبلی','نسخه فعلی'],$deltas);}
+		else{echo '<p>تعریف محاسبه یکسان است.</p>';}echo '</details>';
+	}
 	private static function editor($r):void{
 		$id=$r->id??0;$rules=$r?json_decode($r->rules,true):[['type'=>'base']];
 		$advanced=isset($rules['engine']);
@@ -235,9 +262,7 @@ final class TariffAdmin {
 		if($advanced){PricingFields::render($rules['inputs'],true);}else{foreach(array_unique(array_filter(array_column($rules,'fact'))) as $fact){self::field('facts['.$fact.']',$fact);}}self::end('محاسبه و ثبت جزئیات');
 		$previous=Cases::rows('SELECT version,rules,starts,ends FROM %i WHERE service=%d AND scope=%s AND version<%d ORDER BY version DESC LIMIT 1',Cases::table('tariffs'),$r->service,$r->scope,$r->version)[0]??null;
 		if($previous && ($advanced||isset(json_decode($previous->rules,true)['engine']))){
-			echo '<details><summary>مقایسه تعریف نسخه‌ها</summary>';
-			foreach(['قبلی'=>json_decode($previous->rules,true),'فعلی'=>$rules] as $label=>$data){echo '<h3>'.esc_html($label).'</h3><pre dir="ltr">'.esc_html(wp_json_encode($data,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)).'</pre>';}
-			echo '</details>';
+			self::compare(json_decode($previous->rules,true),$rules);
 		}elseif($previous){echo '<details><summary>مقایسه با نسخه '.esc_html($previous->version).'</summary><h3>قبل</h3><p>'.esc_html(PersianDate::date($previous->starts).' – '.PersianDate::date($previous->ends)).'</p>';self::table(self::LABELS,json_decode($previous->rules,true));echo '<h3>اکنون</h3>';self::table(self::LABELS,$rules);
 			echo '</details>';}
 	}
