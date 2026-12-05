@@ -54,7 +54,9 @@ def staff_login(browser, name):
     page.goto(BASE+"/wp-login.php")
     page.locator("#user_login").fill(name)
     page.locator("#user_pass").fill(password)
-    page.locator("#wp-submit").click()
+    with page.expect_navigation(wait_until="domcontentloaded"):
+        page.locator("#wp-submit").click()
+    assert any(c["name"].startswith("wordpress_logged_in_") for c in staff.cookies()), "Staff login did not establish a WordPress session"
     return page
 
 with sync_playwright() as pw:
@@ -134,7 +136,7 @@ with sync_playwright() as pw:
     admin=staff_login(browser,"foundation-test")
     for slug,name in [("qb-customers","customer-management"),("qb-staff","staff-management"),("qb-security","authentication-settings")]:
         admin.goto(BASE+"/wp-admin/admin.php?page="+slug)
-        assert admin.locator(".wrap h1").is_visible()
+        admin.locator(".wrap h1").wait_for(state="visible")
         capture(admin,name)
     manager=staff_login(browser,"qb_manager_fixture")
     assert manager.goto(BASE+"/wp-admin/admin.php?page=qb-security").status==403

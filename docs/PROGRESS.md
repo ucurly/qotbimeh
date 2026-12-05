@@ -78,3 +78,5 @@ Targeted native destination repair now rebinds stale WordPress Reading and Priva
 ## QOTBIME-008
 
 Added schema 8 tariff drafts, immutable published rules, worksheet inspection/mapping/preview, transactional import, publication conflict checks, simulations and immutable quotation calculation snapshots. No real product configuration is bundled. Synthetic workbook, pricing, upgrade, concurrent publication and browser coverage run alongside the existing WordPress suites. Operational instructions and supported formats are in [PRICING.md](PRICING.md).
+
+The full disposable WordPress/MariaDB and browser workflow passed on commit 93b2d5f. Verified paired installations build byte-identical ZIPs. [Desktop workbook preview](screenshots/pricing/pricing-preview-1440-light.jpg) · [Mobile workbook preview](screenshots/pricing/pricing-preview-390-dark.jpg) · [Calculation history](screenshots/pricing/pricing-calculation.jpg).
