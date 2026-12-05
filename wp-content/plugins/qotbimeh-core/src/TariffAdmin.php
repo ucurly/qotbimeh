@@ -126,7 +126,8 @@ final class TariffAdmin {
 		if($previous){echo '<details><summary>مقایسه با نسخه '.esc_html($previous->version).'</summary><h3>قبل</h3><p>'.esc_html(PersianDate::date($previous->starts).' – '.PersianDate::date($previous->ends)).'</p>';self::table(self::LABELS,json_decode($previous->rules,true));echo '<h3>اکنون</h3>';self::table(self::LABELS,$rules);echo '</details>';}
 	}
 	public static function screen():void{
-		Forms::admin();$view=sanitize_key($_GET['view']??'list');$id=absint($_GET['id']??0);$page=max(1,min(10000,absint($_GET['pg']??1)));
+		if(!current_user_can('manage_options')||Access::suspended(get_current_user_id())||!Schema::ready()){wp_die('دسترسی مجاز نیست.','',['response'=>403]);}
+		$view=sanitize_key($_GET['view']??'list');$id=absint($_GET['id']??0);$page=max(1,min(10000,absint($_GET['pg']??1)));
 		echo '<div class="wrap qb-rates" dir="rtl"><h1>تعرفه و نرخ‌گذاری</h1><nav>';
 		foreach(['list'=>'نسخه‌ها','new'=>'تعرفه جدید','import'=>'ورود از اکسل','history'=>'سوابق محاسبه و ورود'] as $k=>$label){echo '<a class="button" href="'.esc_url(self::url(['view'=>$k])).'">'.esc_html($label).'</a> ';}echo '</nav>';
 		if($view==='import'){self::import();}
@@ -141,7 +142,8 @@ final class TariffAdmin {
 			self::table(['نسخه تعرفه','کاربرگ','ردیف‌ها','کاربر','زمان'],array_map(static fn($v)=>[$v->tariff,$v->sheet,$v->row_count,$v->actor,PersianDate::stamp($v->created)],array_slice($imports,0,20)));
 			$more=count($imports)>20||count($calc)>20;
 		}elseif($id||$view==='new'){
-			$r=$id?Tariffs::row($id):null;if($r){echo '<h2>'.esc_html($r->title.' · نسخه '.$r->version.' · '.self::STATES[$r->state]).'</h2><p>'.esc_html($r->scope.' · '.PersianDate::date($r->starts).' – '.PersianDate::date($r->ends)).'</p>';}self::editor($r);
+			try{$r=$id?Tariffs::row($id):null;}catch(\InvalidArgumentException $e){wp_die('تعرفه یافت نشد.','',['response'=>404]);}
+			if($r){echo '<h2>'.esc_html($r->title.' · نسخه '.$r->version.' · '.self::STATES[$r->state]).'</h2><p>'.esc_html($r->scope.' · '.PersianDate::date($r->starts).' – '.PersianDate::date($r->ends)).'</p>';}self::editor($r);
 		}else{
 			$rows=Cases::rows('SELECT id,title,scope,version,state,starts,ends FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('tariffs'),20*($page-1));$more=count($rows)>20;
 			if(!$rows){echo '<p>هنوز تعرفه‌ای ثبت نشده است.</p>';}

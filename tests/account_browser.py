@@ -169,6 +169,8 @@ with sync_playwright() as pw:
     financial_checks(page,admin,manager,expert,cli,route,capture)
     from editorial_browser import exercise as site_checks
     site_checks(page,admin,manager,cli,route,OUT)
+    from pricing_browser import exercise as pricing_checks
+    pricing_checks(admin,manager,cli,BASE,OUT)
     assert not errors,errors
     browser.close()
 receiver.terminate()

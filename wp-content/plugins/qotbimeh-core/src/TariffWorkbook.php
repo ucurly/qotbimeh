@@ -80,10 +80,19 @@ final class TariffWorkbook {
 			if(!isset($headers[$col])||isset($used[$col])){Premium::fail('برای هر فیلد یک ستون معتبر انتخاب کنید.');}
 			$used[$col]=$field;
 		}
-		unset($sheet[1]);$rows=[];
-		foreach($sheet as $cells){$row=[];foreach($used as $col=>$field){$row[$field]=trim($cells[$col]??'');}$rows[]=$row;}
+		unset($sheet[1]);$rows=[];$warnings=[];
+		if(count($used)<count($headers)){$warnings[]='ستون‌های بدون نگاشت وارد نمی‌شوند.';}
+		foreach($sheet as $number=>$cells){
+			$row=[];$trimmed=false;
+			foreach($used as $col=>$field){
+				$raw=$cells[$col]??'';$row[$field]=trim($raw);
+				if($row[$field]!==$raw){$trimmed=true;}
+			}
+			if($trimmed){$warnings[]='ردیف '.$number.' · فاصله‌های ابتدا و انتهای مقدار حذف شدند.';}
+			$rows[]=$row;
+		}
 		$result=Premium::validate($rows);$numbers=array_keys($sheet);$errors=[];
 		foreach($result['errors'] as $i=>$message){$errors[$numbers[$i]]=$message;}
-		return ['rules'=>$result['rules'],'errors'=>$errors,'warnings'=>count($used)<count($headers)?['ستون‌های بدون نگاشت وارد نمی‌شوند.']:[]];
+		return ['rules'=>$result['rules'],'errors'=>$errors,'warnings'=>$warnings];
 	}
 }

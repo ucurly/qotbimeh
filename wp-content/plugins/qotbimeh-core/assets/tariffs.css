@@ -4,3 +4,4 @@
 .qb-rates fieldset input{width:9rem}.qb-rates input,.qb-rates select{max-width:100%;min-height:40px}.qb-rates summary{cursor:pointer}
 .qb-rate-scroll{overflow:auto;max-width:100%}.qb-rates table{border-collapse:collapse}.qb-rates td,.qb-rates th{padding:.45rem;border-bottom:1px solid #858e80;text-align:start}
 @media(prefers-color-scheme:dark){.qb-rates{background:#242823;color:#f4f3ed}.qb-rates h1,.qb-rates h2,.qb-rates h3{color:inherit}.qb-rates a:not(.button){color:#c0d0ae}}
+.qb-rates label input{box-sizing:border-box;min-width:0}.qb-rates .button{min-height:44px;align-content:center}.qb-rates input[type=file]{width:100%}
