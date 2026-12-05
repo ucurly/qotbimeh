@@ -6,8 +6,8 @@ final class TariffWorkbook {
 	private const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 	private const REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 	private static function xml(\ZipArchive $zip,string $name):\SimpleXMLElement {
-		$data=$zip->getFromName($name,524289);
-		if(!$data||strlen($data)>524288||str_contains($data,"\0")||!preg_match('//u',$data)||preg_match('/<!DOCTYPE|<!ENTITY|<\?xml[^?]*encoding\s*=\s*["\x27](?!UTF-8["\x27])/i',$data)){Premium::fail('بخش XML نامعتبر یا بیش از حد بزرگ است.');}
+		$data=$zip->getFromName($name,2097153);
+		if(!$data||strlen($data)>2097152||str_contains($data,"\0")||!preg_match('//u',$data)||preg_match('/<!DOCTYPE|<!ENTITY|<\?xml[^?]*encoding\s*=\s*["\x27](?!UTF-8["\x27])/i',$data)){Premium::fail('بخش XML نامعتبر یا بیش از حد بزرگ است.');}
 		$x=@simplexml_load_string($data,'SimpleXMLElement',LIBXML_NONET);
 		if($x===false){Premium::fail('ساختار XML معتبر نیست.');}return $x;
 	}
@@ -47,16 +47,17 @@ final class TariffWorkbook {
 			if($zip->locateName('xl/sharedStrings.xml')!==false){
 				foreach(self::xml($zip,'xl/sharedStrings.xml')->children(self::NS)->si as $v){$strings[]=self::strings($v);if(count($strings)>4000){Premium::fail('تعداد متن‌ها بیش از حد است.');}}
 			}
-			$sheets=[];
+			$sheets=[];$cellCount=0;
 			foreach($book->children(self::NS)->sheets->sheet as $sheet){
 				$name=(string)$sheet->attributes()['name'];$id=(string)$sheet->attributes(self::REL)['id'];
 				if(!$name||mb_strlen($name)>31||isset($sheets[$name])||count($sheets)>=8||!isset($paths[$id])){Premium::fail('کاربرگ معتبر نیست.');}
 				$xml=self::xml($zip,$paths[$id]);$rows=[];
 				foreach($xml->children(self::NS)->sheetData->row as $row){
-					$n=(int)$row->attributes()['r'];if($n<1||$n>201||isset($rows[$n])){Premium::fail('شماره ردیف معتبر نیست.');}
+					$n=(int)$row->attributes()['r'];if($n<1||$n>1001||isset($rows[$n])){Premium::fail('شماره ردیف معتبر نیست.');}
 					$cells=[];
 					foreach($row->c as $cell){
-						if(!preg_match('/^([A-P])([1-9][0-9]*)$/D',(string)$cell->attributes()['r'],$m)||(int)$m[2]!==$n||isset($cells[$m[1]])||isset($cell->f)){Premium::fail('سلول یا فرمول غیرمجاز در ردیف '.$n);}
+						if(++$cellCount>32000){Premium::fail('بیش از ۳۲۰۰۰ سلول در کارپوشه است.');}
+						if(!preg_match('/^([A-Z]|A[A-F])([1-9][0-9]*)$/D',(string)$cell->attributes()['r'],$m)||(int)$m[2]!==$n||isset($cells[$m[1]])||isset($cell->f)){Premium::fail('سلول یا فرمول غیرمجاز در ردیف '.$n);}
 						$v=(string)$cell->v;
 						$cells[$m[1]]=match((string)$cell->attributes()['t']){
 							's'=>ctype_digit($v)&&isset($strings[(int)$v])?$strings[(int)$v]:throw new \InvalidArgumentException('ارجاع متن معتبر نیست.'),

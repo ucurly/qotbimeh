@@ -35,6 +35,15 @@ final class TariffAdmin {
 		check_admin_referer('qb_tariff_'.$op.'_'.$id);$args=[];
 		try{
 			switch($op){
+				case 'advanced':
+					$json=$p['definition']??'';
+					PricingInputs::require(is_string($json)&&strlen($json)<=1048576,'تعریف تعرفه بزرگ یا نامعتبر است.');
+					$def=json_decode($json,true,16);PricingInputs::require(is_array($def)&&($def['engine']??null)===2,'ساختار نسخه دو معتبر نیست.');
+					$args['id']=Tariffs::draft($p,$def,$id,$rev);break;
+				case 'replace':
+					Tariffs::publish($id,$rev,true,absint($p['prior']??0),absint($p['prior_revision']??0));$args['id']=$id;break;
+				case 'lookup_upload':case 'lookup_preview':case 'lookup_commit':
+					$args=self::lookupAction($op,$p,$id,$rev);break;
 				case 'draft':
 					if(($p['complete']??'')!=='1'){Premium::fail('فرم ناقص دریافت شد. محدودیت شمار ورودی PHP را بررسی کنید.');}
 					$rows=$p['rules']??[];if(!is_array($rows)){Premium::fail('ردیف نامعتبر است.');}
@@ -74,6 +83,68 @@ final class TariffAdmin {
 		catch(\Throwable $e){wp_die('ثبت انجام نشد. وضعیت و سابقه را بررسی کنید.','',['response'=>503]);}
 		wp_safe_redirect(self::url($args),303);exit;
 	}
+	private static function lookupAction(string $op,array $p,int $id,int $rev):array {
+		$r=Tariffs::row($id);Cases::allowed($r->state==='draft'&&(int)$r->revision===$rev);
+		$def=json_decode($r->rules,true);$name=Premium::key($p['lookup']??null);$table=$def['tables'][$name]??null;
+		Cases::allowed($table!==null);$stageKey=self::stageKey().'_lookup';
+		if($op==='lookup_upload'){
+			$f=$_FILES['workbook']??[];
+			PricingInputs::require(($f['error']??1)===UPLOAD_ERR_OK&&is_uploaded_file($f['tmp_name'])&&strtolower(pathinfo($f['name'],PATHINFO_EXTENSION))==='xlsx','فایل XLSX لازم است.');
+			$s=['id'=>$id,'rev'=>$rev,'lookup'=>$name,'token'=>wp_generate_uuid4(),'sheets'=>TariffWorkbook::read($f['tmp_name']),'digest'=>hash_file('sha256',$f['tmp_name'])];
+		}else{
+			$s=get_transient($stageKey);Cases::allowed($s&&$s['id']===$id&&$s['rev']===$rev&&$s['lookup']===$name&&hash_equals($s['token'],(string)($p['token']??'')));
+			if($op==='lookup_commit'){
+				Cases::allowed(isset($s['rows'])&&!$s['errors']);
+				$def['tables'][$name]['rows']=$s['rows'];
+				Tariffs::draft((array)$r,$def,$id,$rev,['token'=>$s['token'],'sheet'=>$s['sheet'],'mapping'=>Forms::json(['table'=>$name,'columns'=>$s['map']]),'row_count'=>count($s['rows']),'digest'=>$s['digest']]);
+				delete_transient($stageKey);return ['id'=>$id];
+			}
+			$sheet=$s['sheets'][$p['sheet']??'']??[];$map=$p['mapping']??[];$keys=array_merge($table['dimensions'],$table['outputs']);
+			PricingInputs::require(is_array($map)&&array_keys($map)===$keys&&count(array_unique($map))===count($keys)&&!array_diff($map,array_keys($sheet[1]??[])),'نگاشت ستون‌ها معتبر نیست.');
+			unset($sheet[1]);PricingInputs::require(count($sheet)>0,'کاربرگ خالی است.');$rows=[];
+			foreach($sheet as $cells){
+				$row=[];foreach($map as $key=>$col){$row[$key]=trim($cells[$col]??'');}$rows[]=$row;
+			}
+			$table['rows']=$rows;$numbers=array_keys($sheet);$errors=[];
+			foreach(PricingLookup::inspect($table,$def['inputs']) as $offset=>$error){$errors[$numbers[$offset]]=$error;}
+			$s['token']=wp_generate_uuid4();$s['sheet']=$p['sheet'];$s['map']=$map;$s['rows']=$rows;$s['errors']=$errors;
+		}
+		set_transient($stageKey,$s,15*MINUTE_IN_SECONDS);
+		return ['id'=>$id,'sheet'=>$s['sheet']??''];
+	}
+	private static function lookupForm($r,array $def):void {
+		$s=get_transient(self::stageKey().'_lookup');
+		foreach($def['tables'] as $name=>$table){
+			echo '<details><summary>'.esc_html('ورود جدول از اکسل · '.$name).'</summary>';
+			self::begin('lookup_upload',$r->id,$r->revision);
+			echo '<input type="hidden" name="lookup" value="'.esc_attr($name).'"><label>فایل مقادیر XLSX<input name="workbook" type="file" accept=".xlsx" required></label>';self::end('بررسی کاربرگ‌ها');
+			if($s && $s['id']==$r->id && $s['rev']==$r->revision && $s['lookup']===$name){
+				foreach(array_keys($s['sheets']) as $sheet){echo '<a class="button" href="'.esc_url(self::url(['id'=>$r->id,'sheet'=>$sheet])).'">'.esc_html($sheet).'</a> ';}
+				$sheet=sanitize_text_field(wp_unslash($_GET['sheet']??''));if(!isset($s['sheets'][$sheet])){$sheet=array_key_first($s['sheets']);}
+				$headers=$s['sheets'][$sheet][1]??[];
+				self::begin('lookup_preview',$r->id,$r->revision);
+				foreach(['token'=>$s['token'],'lookup'=>$name,'sheet'=>$sheet] as $k=>$v){echo '<input type="hidden" name="'.esc_attr($k).'" value="'.esc_attr($v).'">';}
+				foreach(array_merge($table['dimensions'],$table['outputs']) as $key){
+					echo '<label>'.esc_html($key).'<select required name="mapping['.esc_attr($key).']"><option value="">انتخاب ستون</option>';
+					foreach($headers as $col=>$label){echo '<option value="'.esc_attr($col).'" '.selected($label,$key,false).'>'.esc_html($label).'</option>';}echo '</select></label>';
+				}
+				self::end('پیش‌نمایش جدول');
+				if(($s['sheet']??null)===$sheet){
+					foreach($s['errors'] as $line=>$error){echo '<p role="alert">'.esc_html('ردیف '.$line.' · '.$error).'</p>';}
+					echo '<p>'.esc_html('تعداد ردیف: '.count($s['rows'])).'</p>';self::table(array_keys($s['map']),array_slice($s['rows'],0,10));
+					if(!$s['errors']){self::begin('lookup_commit',$r->id,$r->revision);echo '<input name="lookup" type="hidden" value="'.esc_attr($name).'"><input name="token" type="hidden" value="'.esc_attr($s['token']).'">';self::end('جایگزینی ردیف‌های پیش‌نویس');}
+				}
+			}
+			
+echo '</details>';
+		}
+	}
+	private static function advanced($r,array $def):void {
+		self::begin('advanced',$r->id??0,$r->revision??0);self::metadata($r);
+		echo '<div class="qb-contract" data-contract><textarea hidden name="definition">'.esc_textarea(Forms::json($def)).'</textarea></div><noscript>ویرایشگر به جاوااسکریپت نیاز دارد.</noscript>';
+		self::end('ذخیره تعرفه پیشرفته');
+		if($r){self::lookupForm($r,$def);}
+	}
 	private static function table(array $headers,array $rows):void{
 		echo '<div class="qb-rate-scroll"><table><thead><tr>';
 		foreach($headers as $v){echo '<th scope="col">'.esc_html($v).'</th>';}echo '</tr></thead><tbody>';
@@ -103,7 +174,10 @@ final class TariffAdmin {
 	}
 	private static function editor($r):void{
 		$id=$r->id??0;$rules=$r?json_decode($r->rules,true):[['type'=>'base']];
-		if(!$r||$r->state==='draft'){
+		$advanced=isset($rules['engine']);
+		if($advanced&&$r->state==='draft'){self::advanced($r,$rules);}
+		elseif($advanced){echo '<details><summary>تعریف منتشرشده</summary><pre dir="ltr">'.esc_html(wp_json_encode($rules,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)).'</pre></details>';}
+		elseif(!$r||$r->state==='draft'){
 			self::begin('draft',$id,$r->revision??0);self::metadata($r);
 			echo '<p>مبلغ به ریال و نرخ نسبی بر حسب یک ده‌هزارم است. مقدار ۱۰۰ برای نرخ نسبی معادل یک درصد است.</p><div data-rules>';
 			foreach($rules as $i=>$rule){
@@ -120,23 +194,35 @@ final class TariffAdmin {
 		}else{self::table(self::LABELS,$rules);}
 		if(!$r){return;}
 		foreach(['copy'=>'ساخت نسخه جدید',($r->state==='active'?'deactivate':'activate')=>($r->state==='active'?'غیرفعال‌سازی':'فعال‌سازی')] as $op=>$label){self::begin($op,$id,$r->revision);self::end($label);}
+		if($r->state==='draft'){
+			$active=Cases::rows("SELECT id,version,revision FROM %i WHERE service=%d AND scope=%s AND state='active' AND starts<=%s AND ends>=%s AND version<%d LIMIT 2",Cases::table('tariffs'),$r->service,$r->scope,$r->ends,$r->starts,$r->version);
+			if(count($active)===1){$prior=$active[0];self::begin('replace',$r->id,$r->revision);echo '<input name="prior" type="hidden" value="'.esc_attr($prior->id).'"><input name="prior_revision" type="hidden" value="'.esc_attr($prior->revision).'">';self::end('جایگزینی اتمی نسخه فعال '.$prior->version);}
+		}
 		echo '<h2>محاسبه آزمایشی</h2>';self::begin('simulate',$id);
-		foreach(array_unique(array_filter(array_column($rules,'fact'))) as $fact){self::field('facts['.$fact.']',$fact);}self::end('محاسبه و ثبت جزئیات');
+		if($advanced){PricingFields::render($rules['inputs'],true);}else{foreach(array_unique(array_filter(array_column($rules,'fact'))) as $fact){self::field('facts['.$fact.']',$fact);}}self::end('محاسبه و ثبت جزئیات');
 		$previous=Cases::rows('SELECT version,rules,starts,ends FROM %i WHERE service=%d AND scope=%s AND version<%d ORDER BY version DESC LIMIT 1',Cases::table('tariffs'),$r->service,$r->scope,$r->version)[0]??null;
-		if($previous){echo '<details><summary>مقایسه با نسخه '.esc_html($previous->version).'</summary><h3>قبل</h3><p>'.esc_html(PersianDate::date($previous->starts).' – '.PersianDate::date($previous->ends)).'</p>';self::table(self::LABELS,json_decode($previous->rules,true));echo '<h3>اکنون</h3>';self::table(self::LABELS,$rules);echo '</details>';}
+		if($previous && ($advanced||isset(json_decode($previous->rules,true)['engine']))){
+			echo '<details><summary>مقایسه تعریف نسخه‌ها</summary>';
+			foreach(['قبلی'=>json_decode($previous->rules,true),'فعلی'=>$rules] as $label=>$data){echo '<h3>'.esc_html($label).'</h3><pre dir="ltr">'.esc_html(wp_json_encode($data,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)).'</pre>';}
+echo '</details>';
+		}elseif($previous){echo '<details><summary>مقایسه با نسخه '.esc_html($previous->version).'</summary><h3>قبل</h3><p>'.esc_html(PersianDate::date($previous->starts).' – '.PersianDate::date($previous->ends)).'</p>';self::table(self::LABELS,json_decode($previous->rules,true));echo '<h3>اکنون</h3>';self::table(self::LABELS,$rules);
+echo '</details>';}
 	}
 	public static function screen():void{
 		if(!current_user_can('manage_options')||Access::suspended(get_current_user_id())||!Schema::ready()){wp_die('دسترسی مجاز نیست.','',['response'=>403]);}
 		$view=sanitize_key($_GET['view']??'list');$id=absint($_GET['id']??0);$page=max(1,min(10000,absint($_GET['pg']??1)));
 		echo '<div class="wrap qb-rates" dir="rtl"><h1>تعرفه و نرخ‌گذاری</h1><nav>';
-		foreach(['list'=>'نسخه‌ها','new'=>'تعرفه جدید','import'=>'ورود از اکسل','history'=>'سوابق محاسبه و ورود'] as $k=>$label){echo '<a class="button" href="'.esc_url(self::url(['view'=>$k])).'">'.esc_html($label).'</a> ';}echo '</nav>';
-		if($view==='import'){self::import();}
+		foreach(['list'=>'نسخه‌ها','new'=>'تعرفه جدید','advanced'=>'تعرفه چندبعدی','import'=>'ورود از اکسل','history'=>'سوابق محاسبه و ورود'] as $k=>$label){echo '<a class="button" href="'.esc_url(self::url(['view'=>$k])).'">'.esc_html($label).'</a> ';}echo '</nav>';
+		if($view==='advanced'){self::advanced(null,['engine'=>2,'inputs'=>[],'tables'=>[],'rules'=>[],'rounding'=>['mode'=>'half_up','quantum'=>1]]);}
+		elseif($view==='import'){self::import();}
 		elseif($view==='history'){
 			$calc=Cases::rows('SELECT * FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('premium_snapshots'),20*($page-1));
 			foreach(array_slice($calc,0,20) as $c){
 				$v=json_decode($c->result,true);echo '<details><summary>'.esc_html($v['title'].' · '.($v['eligible']?number_format_i18n($v['amount']).' ریال':'رد درخواست').' · '.PersianDate::stamp($c->created)).'</summary><p>'.esc_html('کاربر '.$c->actor.' · نسخه '.$v['version'].' · '.($c->bill?'سند '.$c->bill:'محاسبه آزمایشی')).'</p>';
 				foreach($v['facts'] as $key=>$value){echo '<p>'.esc_html($key.' = '.$value).'</p>';}
-				self::table(['قاعده','نتیجه','قبل','بعد'],array_map(static fn($s)=>[$s['rule']['label'],$s['applied']?'اعمال شد':'اعمال نشد',$s['before'],$s['after']],$v['steps']));echo '</details>';
+				if(($v['engine']??1)===2){foreach($v['steps'] as $step){if(isset($step['match'])||isset($step['tiers'])){echo '<p>'.esc_html($step['rule']['label']).'</p><pre dir="ltr">'.esc_html(wp_json_encode($step['match']??$step['tiers'],JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)).'</pre>';}}}
+				self::table(['قاعده','نتیجه','قبل','بعد'],array_map(static fn($s)=>[$s['rule']['label'],$s['applied']?'اعمال شد':'اعمال نشد',$s['before'],$s['after']],$v['steps']));
+echo '</details>';
 			}
 			$imports=Cases::rows('SELECT tariff,sheet,row_count,actor,created FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('tariff_imports'),20*($page-1));
 			self::table(['نسخه تعرفه','کاربرگ','ردیف‌ها','کاربر','زمان'],array_map(static fn($v)=>[$v->tariff,$v->sheet,$v->row_count,$v->actor,PersianDate::stamp($v->created)],array_slice($imports,0,20)));

@@ -57,7 +57,7 @@ final class Bills {
 			$result=null;
 			if($pricing!==null){
 				Cases::allowed($kind==='quote');
-				$result=Tariffs::quoteResult((int)$c->service,(int)$pricing['tariff'],$pricing['facts']);
+				$result=Tariffs::quoteResult((int)$c->service,(int)$pricing['tariff'],$pricing['facts'],$c);
 				$items=[['label'=>$result['title'],'quantity'=>1,'unit_price'=>$result['amount'],'discount'=>0]];
 			}
 			[$lines,$fields]=self::details($items,$terms,$expires);

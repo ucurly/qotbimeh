@@ -30,7 +30,9 @@ if(!$b):
 	foreach($activeTariffs??[] as $rate){
 		echo '<details class="case-panel"><summary>'.esc_html('پیشنهاد تعرفه‌ای · '.$rate->title.' · '.$rate->scope.' · نسخه '.$rate->version).'</summary>';
 		$form('tariff_quote','',['case'=>$caseRef,'tariff'=>$rate->id]);
-		foreach(array_unique(array_filter(array_column(json_decode($rate->rules,true),'fact'))) as $fact){$field("facts[$fact]",$fact);}
+		$definition=json_decode($rate->rules,true);
+		if(isset($definition['engine'])){\Qotbimeh\Core\PricingFields::render($definition['inputs']);}
+		else{foreach(array_unique(array_filter(array_column($definition,'fact'))) as $fact){$field("facts[$fact]",$fact);}}
 		$field('terms','شرایط پرداخت','',false);$field('expires','آخرین روز اعتبار پیشنهاد (شمسی)');$submit('صدور پیشنهاد با تعرفه');echo '</details>';
 	}
 	if(!$rows):?><p class="case-panel">سند مالی برای نمایش وجود ندارد.</p><?php endif;
