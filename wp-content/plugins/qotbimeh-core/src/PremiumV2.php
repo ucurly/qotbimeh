@@ -13,7 +13,7 @@ final class PremiumV2 {
 		$total=0;
 		foreach($tables as $key=>$table){
 			Premium::key($key);PricingInputs::require(is_array($table),'جدول معتبر نیست.');
-			$total+=count($table['rows']??[]);PricingInputs::require($total<=2000,'مجموع ردیف‌های تعرفه بیش از حد است.');
+			PricingInputs::require(is_array($table['rows']??null),'ردیف‌های جدول معتبر نیست.');$total+=count($table['rows']);PricingInputs::require($total<=2000,'مجموع ردیف‌های تعرفه بیش از حد است.');
 			$errors=PricingLookup::inspect($table,$inputs);
 			if($errors){Premium::fail('جدول '.$key.' · ردیف '.(array_key_first($errors)+1).' · '.reset($errors));}
 		}
@@ -94,7 +94,7 @@ final class PremiumV2 {
 						$balance=match($op){'discount_bp'=>$balance-$amount,'surcharge_bp'=>$balance+$amount,default=>$amount};break;
 					case 'multiply':case 'progressive':case 'single_bracket':
 						$key=$r['input'];PricingInputs::require(isset($facts[$key]),'ورودی محاسبه لازم است: '.$key);
-						$n=$facts[$key];$scale=10**($def['inputs'][$key]['precision']??0);
+						$n=$facts[$key];PricingInputs::require($n>=0,'ضریب یا مقدار پله باید نامنفی باشد.');$scale=10**($def['inputs'][$key]['precision']??0);
 						if($op==='multiply'){$balance=self::rounded(self::product($balance,$n),$scale,$mode);break;}
 						$lo=0;$sum=0;$hit=false;
 						foreach($r['tiers'] as $tier){

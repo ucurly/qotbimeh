@@ -5,3 +5,5 @@
 .qb-rate-scroll{overflow:auto;max-width:100%}.qb-rates table{border-collapse:collapse}.qb-rates td,.qb-rates th{padding:.45rem;border-bottom:1px solid #858e80;text-align:start}
 @media(prefers-color-scheme:dark){.qb-rates{background:#242823;color:#f4f3ed}.qb-rates h1,.qb-rates h2,.qb-rates h3{color:inherit}.qb-rates a:not(.button){color:#c0d0ae}}
 .qb-rates label input{box-sizing:border-box;min-width:0}.qb-rates .button{min-height:44px;align-content:center}.qb-rates input[type=file]{width:100%}
+.qb-contract,.qb-contract-body{width:100%;min-width:0}.qb-contract-body fieldset{flex:1 1 100%;align-items:start}.qb-contract-body fieldset fieldset{background:rgba(127,127,127,.06)}.qb-rates pre{max-height:24rem;overflow:auto;text-align:left}.qb-contract-body textarea{width:min(28rem,100%);min-height:6rem;direction:ltr}
+@media(max-width:600px){.qb-contract-body fieldset{padding:.55rem}.qb-contract-body fieldset label{width:100%}.qb-contract-body input,.qb-contract-body select{width:100%}.qb-rates{padding-bottom:max(1rem,env(safe-area-inset-bottom))}}

@@ -6,22 +6,23 @@ final class PricingInputs {
 	public static function require(bool $valid,string $message):void {
 		if(!$valid){throw new \InvalidArgumentException($message);}
 	}
-	public static function number($raw,int $precision=0):int {
+	public static function number($raw,int $precision=0,bool $signed=false):int {
 		self::require(is_string($raw)||is_int($raw),'عدد را به صورت متن یا عدد صحیح وارد کنید.');
-		$value=PersianDate::latin(trim((string)$raw));
+		$value=str_replace('٫','.',PersianDate::latin(trim((string)$raw)));
+		$negative=$signed&&str_starts_with($value,'-');if($negative){$value=substr($value,1);}
 		self::require((bool)preg_match('/^([0-9]{1,11})(?:\.([0-9]{1,4}))?$/D',$value,$parts),'قالب عدد معتبر نیست.');
 		$fraction=$parts[2]??'';
 		self::require(strlen($fraction)<=$precision,'تعداد ارقام اعشار بیش از دقت تعریف شده است.');
 		$scaled=(int)($parts[1].str_pad($fraction,$precision,'0'));
 		self::require($scaled<=Premium::LIMIT,'مقدار عددی از محدوده خارج است.');
-		return $scaled;
+		return $negative?-$scaled:$scaled;
 	}
 	public static function value(array $d,$raw){
 		if(in_array($d['type'],['integer','decimal'],true)){
-			$p=$d['precision']??0;$v=self::number($raw,$p);
+			$p=$d['precision']??0;$v=self::number($raw,$p,true);
 			foreach(['min','max'] as $limit){
 				if(isset($d[$limit])){
-					$n=self::number($d[$limit],$p);
+					$n=self::number($d[$limit],$p,true);
 					self::require($limit==='min'?$v>=$n:$v<=$n,'ورودی خارج از محدوده است: '.$d['label']);
 				}
 			}
@@ -46,8 +47,8 @@ final class PricingInputs {
 			self::require(is_int($p)&&($type==='decimal'?($p>=1&&$p<=4):$p===0),'دقت اعشاری معتبر نیست.');
 			if(isset($d['min'])||isset($d['max'])){
 				self::require(in_array($type,['decimal','integer'],true),'کران فقط برای ورودی عددی است.');
-				$min=self::number($d['min']??0,$p);
-				self::require(!isset($d['max'])||self::number($d['max'],$p)>=$min,'کران عددی نامعتبر است.');
+				$min=isset($d['min'])?self::number($d['min'],$p,true):-Premium::LIMIT;
+				self::require(!isset($d['max'])||self::number($d['max'],$p,true)>=$min,'کران عددی نامعتبر است.');
 			}
 			if($type==='enum'){
 				$o=$d['options']??null;self::require(is_array($o)&&array_is_list($o)&&count($o)>0&&count($o)<=64,'گزینه‌ها معتبر نیستند.');

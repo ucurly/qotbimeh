@@ -15,3 +15,129 @@ document.addEventListener('click', event => {
         row.querySelectorAll('input,select').forEach(el => {el.name = el.name.replace(/rules\[\d+\]/,'rules['+i+']');});
     });
 });
+
+for (const root of document.querySelectorAll('[data-contract]')) {
+    const source = root.querySelector('[name=definition]');
+    const model = JSON.parse(source.value);
+    const objectMap = value => Object.fromEntries(Object.entries(value || {}));
+    const inputRows = Object.entries(model.inputs).map(([id, data]) => ({id, ...data}));
+    const tables = Object.entries(model.tables).map(([id, data]) => ({id, ...data}));
+    const types = {integer:'صحیح', decimal:'اعشاری', boolean:'بله یا خیر', enum:'انتخابی'};
+    const ops = {base:'مبلغ پایه', add:'افزایش ثابت', subtract:'کاهش ثابت', factor_bp:'ضریب نسبی', discount_bp:'تخفیف نسبی', surcharge_bp:'افزایش نسبی',minimum:'کف',maximum:'سقف',reject:'رد درخواست', multiply:'ضرب در ورودی', lookup_base:'پایه از جدول',lookup_add:'افزایش از جدول',lookup_factor:'ضریب از جدول',progressive:'نرخ پلکانی تجمعی',single_bracket:'نرخ یک پله برای کل مقدار'};
+    const list = s => s.split(',').map(x=>x.trim()).filter(Boolean);
+    const el = (parent, tag, title) => {
+        const node=document.createElement(tag);
+        if(title!==undefined) node.textContent=title;
+        parent.append(node); return node;
+    };
+    function action(parent,title,fn) {
+        const b=el(parent,'button',title); b.type='button'; b.className='button';
+        b.addEventListener('click',()=>{fn();draw();});
+    }
+    function field(parent,label,obj,key,options={}) {
+        const wrap=el(parent,'label',label);
+        const c=el(wrap,options.choices?'select':options.json?'textarea':'input');
+        if(options.choices){
+            for(const [v,t] of Object.entries(options.choices)){el(c,'option',t).value=v;}
+        }
+        let current=obj[key];
+        if(options.json) current=JSON.stringify(current||options.empty||[],null,2);
+        else if(options.list) current=(current||[]).join(', ');
+        c.value=current===undefined?'':String(current);
+        c.addEventListener(options.choices?'change':'input',()=>{
+            c.setCustomValidity('');
+            try{
+                if(!c.value&&options.optional) delete obj[key];
+                else if(options.json) obj[key]=JSON.parse(c.value);
+                else if(options.list) obj[key]=list(c.value);
+                else if(options.number) obj[key]=Number(c.value);
+                else if(options.bool) obj[key]=c.value==='true';
+                else obj[key]=c.value;
+                if(options.changed) {options.changed();draw();}
+            }catch{c.setCustomValidity('ساختار مقدار معتبر نیست.');}
+        });
+    }
+    function group(parent, title, array, index) {
+        const box=el(parent,'fieldset');el(box,'legend',title+' '+(index+1));
+        action(box,'حذف',()=>{if(confirm('این مورد حذف شود؟'))array.splice(index,1);});
+        return box;
+    }
+    function condition(parent,node,depth) {
+        if(node.mode){
+            field(parent,'ترکیب شرط‌ها',node,'mode',{choices:{all:'همه (و)',any:'حداقل یکی (یا)'}});
+            node.items.forEach((item,i)=>condition(group(parent,'شرط',node.items,i),item,depth+1));
+            if(node.items.length<8&&depth<4){
+                action(parent,'افزودن شرط',()=>node.items.push({input:'',op:'eq',value:''}));
+                if(depth<3) action(parent,'افزودن گروه',()=>node.items.push({mode:'all',items:[]}));
+            }
+        }else{
+            field(parent,'شناسه ورودی شرط',node,'input');
+            field(parent,'عملگر شرط',node,'op',{choices:{eq:'برابر',ne:'نابرابر',lt:'کمتر',le:'کمتر یا برابر',gt:'بیشتر',ge:'بیشتر یا برابر',range:'بازه',in:'عضو مجموعه'},changed(){node.value=node.op==='in'?[]:'';}});
+            field(parent,node.op==='range'?'بازه، مانند [1,5)':node.op==='in'?'اعضا با کامای لاتین':'مقدار شرط',node,'value',{list:node.op==='in'});
+        }
+    }
+    function draw() {
+        root.querySelector('.qb-contract-body')?.remove();
+        const body=el(root,'div');body.className='qb-contract-body';
+        el(body,'h2','ورودی‌های قیمت‌گذاری');
+        inputRows.forEach((d,i)=>{
+            const box=group(body,'ورودی',inputRows,i);
+            field(box,'شناسه لاتین',d,'id');field(box,'عنوان فارسی',d,'label');
+            field(box,'نوع ورودی',d,'type',{choices:types,changed(){delete d.min;delete d.max;delete d.default;delete d.options;delete d.precision;if(d.type==='decimal')d.precision=2;}});
+            field(box,'الزام',d,'required',{choices:{true:'الزامی',false:'اختیاری'},bool:true,changed(){if(d.required)delete d.default;}});
+            for(const [k,l] of [['help','راهنما'],['unit','واحد']])field(box,l,d,k,{optional:true});
+            if(d.type==='decimal')field(box,'تعداد ارقام اعشار',d,'precision',{number:true});
+            if(['decimal','integer'].includes(d.type)){field(box,'حداقل',d,'min',{optional:true});field(box,'حداکثر',d,'max',{optional:true});}
+            if(d.type==='enum')field(box,'شناسه گزینه‌ها با کامای لاتین',d,'options',{list:true});
+            if(!d.required)field(box,'پیش‌فرض مصوب',d,'default',{optional:true});
+            field(box,'شناسه نسخه فرم (اختیاری)',d,'version',{number:true,optional:true});
+            field(box,'شناسه فیلد همان نسخه',d,'field',{optional:true});
+        });
+        action(body,'افزودن ورودی',()=>inputRows.push({id:'',label:'',type:'integer',required:true}));
+        el(body,'h2','جدول‌های تعرفه');
+        tables.forEach((t,i)=>{
+            const box=group(body,'جدول',tables,i);
+            field(box,'شناسه جدول',t,'id');
+            field(box,'ابعاد (شناسه ورودی‌ها با کاما)',t,'dimensions',{list:true});
+            field(box,'ستون‌های خروجی با کاما',t,'outputs',{list:true});
+            field(box,'ردیف‌ها (JSON) یا پس از ذخیره از اکسل وارد کنید',t,'rows',{json:true});
+            field(box,'خروجی جایگزین مصوب (JSON، اختیاری)',t,'fallback',{optional:true,json:true});
+            if(!t.fallback)box.lastElementChild.querySelector('textarea').value='';
+        });
+        action(body,'افزودن جدول',()=>tables.push({id:'',dimensions:[],outputs:[],rows:[]}));
+        el(body,'h2','قواعد محاسبه');
+        model.rules.forEach((r,i)=>{
+            const box=group(body,'قاعده',model.rules,i);
+            if(i)action(box,'انتقال به بالا',()=>{[model.rules[i-1],model.rules[i]]=[r,model.rules[i-1]];});
+            field(box,'شناسه قاعده',r,'code');field(box,'عنوان قاعده',r,'label');
+            field(box,'عملیات',r,'type',{choices:ops,changed(){
+                for(const k of ['input','table','output','value','tiers'])delete r[k];
+                if(['progressive','single_bracket'].includes(r.type))r.tiers=[];
+            }});
+            if(r.type.startsWith('lookup_')){field(box,'جدول',r,'table');field(box,'خروجی',r,'output');}
+            else if(['multiply','progressive','single_bracket'].includes(r.type)){
+                field(box,'شناسه ورودی عددی',r,'input');
+                if(r.type!=='multiply'){
+                    r.tiers.forEach((tier,j)=>{const part=group(box,'پله',r.tiers,j);field(part,'تا (شامل)',tier,'to');field(part,'ریال به ازای واحد',tier,'rate');});
+                    action(box,'افزودن پله',()=>r.tiers.push({to:'',rate:''}));
+                }
+            }else if(r.type!=='reject')field(box,'مقدار',r,'value');
+            if(i&&!['minimum','maximum'].includes(r.type)){
+                if(r.when){condition(box,r.when,1);action(box,'برداشتن شرط',()=>delete r.when);}
+                else action(box,'تعریف شرط',()=>{r.when={mode:'all',items:[{input:'',op:'eq',value:''}]};});
+            }
+        });
+        action(body,'افزودن قاعده',()=>model.rules.push({type:model.rules.length?'add':'base',code:'',label:'',value:'0'}));
+        el(body,'h2','گردکردن');
+        field(body,'روش',model.rounding,'mode',{choices:{half_up:'نزدیک‌ترین، نیم به بالا',up:'رو به بالا',down:'رو به پایین'}});
+        field(body,'گام نهایی (ریال)',model.rounding,'quantum',{choices:{1:'۱',10:'۱۰',100:'۱۰۰',1000:'۱۰۰۰'},number:true});
+    }
+    root.closest('form').addEventListener('submit',event=>{
+        for(const [key,items] of [['inputs',inputRows],['tables',tables]]){
+            if(new Set(items.map(x=>x.id)).size!==items.length){event.preventDefault();alert('شناسه تکراری است.');return;}
+            model[key]=objectMap(Object.fromEntries(items.map(({id,...data})=>[id,data])));
+        }
+        source.value=JSON.stringify(model);
+    });
+    draw();
+}

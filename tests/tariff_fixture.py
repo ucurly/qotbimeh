@@ -3,13 +3,15 @@ from io import BytesIO
 from zipfile import ZipFile, ZIP_DEFLATED
 from xml.sax.saxutils import escape
 
-def workbook():
+def workbook(large=False):
     stream = BytesIO()
     rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     sheets = {"Guide": [["guide"], ["Synthetic test data"]], "Rules": [
         ["code", "label", "type", "value"], ["first", "پایه نمونه", "base", "1001"],
         ["factor", "ضریب نمونه", "factor_bp", "15000"]]}
+    if large:
+        sheets["Rules"] = [["units","cost"] + ["column"+str(i) for i in range(15)]] + [[f"[{i},{i+1})",str(i+1)]+["x"]*15 for i in range(800)]
     with ZipFile(stream, "w", ZIP_DEFLATED) as z:
         def relations(entries):
             return '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + "".join(
@@ -25,4 +27,4 @@ def workbook():
 
 if __name__ == "__main__":
     import sys
-    sys.stdout.buffer.write(workbook())
+    sys.stdout.buffer.write(workbook("--large" in sys.argv))
