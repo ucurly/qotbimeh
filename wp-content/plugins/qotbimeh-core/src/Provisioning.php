@@ -10,7 +10,36 @@ final class Provisioning {
 		add_action('wp_loaded',static function(){
 			if(self::compatible() && (int)get_option('qb_setup_version')<self::VERSION && !wp_installing()){self::run();}
 		},30);
+		// WordPress may clear Reading/Privacy settings when it trashes or deletes the selected page.
+		foreach(['wp_trash_post','before_delete_post'] as $hook){
+			add_action($hook,[self::class,'rememberNativePage'],1);
+		}
 		SetupAdmin::boot();
+	}
+	public static function rememberNativePage($id):void {
+		if(get_post_type($id)!=='page'){return;}
+		foreach(Destinations::NATIVE_OPTIONS as $key=>$option){
+			if((int)get_option($option)===$id && ($key!=='home'||get_option('show_on_front')==='page')){
+				update_option('qb_deleted_native_'.$key,$id,false);
+			}
+		}
+	}
+	private static function nativeNeedsRepair($key):bool {
+		$option=Destinations::NATIVE_OPTIONS[$key]??null;
+		if(!$option){return false;}
+		$id=(int)get_option($option);
+		return $id ? get_post_type($id)!=='page' : (bool)get_option('qb_deleted_native_'.$key);
+	}
+	private static function restoreNative($key,$id):void {
+		if(!self::nativeNeedsRepair($key)){return;}
+		$option=Destinations::NATIVE_OPTIONS[$key];
+		$deleted=(int)get_option('qb_deleted_native_'.$key);
+		$prior=(int)get_option($option);
+		update_option($option,$id);
+		if($key==='home' && $deleted && (!$prior || $deleted===$prior)){
+			update_option('show_on_front','page');
+		}
+		delete_option('qb_deleted_native_'.$key);
 	}
 	public static function template($key):string {
 		return ['contact'=>'contact.php','journal'=>'journal.php'][$key]??'default';
@@ -21,6 +50,7 @@ final class Provisioning {
 		$p=get_post($id);
 		if(!$p||$p->post_type!=='page'){return get_page_by_path($key)?'conflict':'missing';}
 		if($p->post_status==='trash'){return 'trash';}
+		if(self::nativeNeedsRepair($key)){return 'missing';}
 		if(!in_array($p->post_status,['publish','draft','pending'],true)||$p->post_password){return 'private';}
 		if($p->post_status!=='publish'){return 'draft';}
 		if(self::template($key)!=='default' && (get_page_template_slug($id)?:'default')!==self::template($key) && !($key==='journal'&&$id==(int)get_option('page_for_posts'))){return 'template';}
@@ -50,17 +80,23 @@ final class Provisioning {
 			add_option('qb_setup_clean',(int)self::fresh(),'','no');
 			foreach($repair?[$repair]:array_keys(Destinations::PAGES) as $key){
 				$id=Destinations::page($key);
-				if($id && get_post($id)){continue;}
-				if(!$repair && $key==='refund-policy' && $id){continue;}
+				if($id){
+					if($repair && get_post_status($id)!=='trash'){self::restoreNative($key,$id);}
+					continue;
+				}
+				if(!$repair && $key==='refund-policy' && get_option('qb_page_'.$key)){continue;}
 				// Recover a page whose insert committed before its option was saved.
 				$owned=get_posts(['post_type'=>'page','post_status'=>array_keys(get_post_stati()),'meta_key'=>'_qb_system_page','meta_value'=>$key,'fields'=>'ids','numberposts'=>1]);
-				if($owned){update_option('qb_page_'.$key,$owned[0]);continue;}
-				if(get_page_by_path($key)){continue;}
-				$draft=in_array($key,Destinations::LEGAL,true);
-				$id=wp_insert_post(['post_type'=>'page','post_status'=>$draft?'draft':'publish','post_title'=>Destinations::PAGES[$key],'post_name'=>$key,
-					'meta_input'=>['_qb_system_page'=>$key,'_wp_page_template'=>self::template($key)]],true);
-				if(is_wp_error($id)){return;}
+				if($owned){$id=(int)$owned[0];}
+				else{
+					if(get_page_by_path($key)){continue;}
+					$draft=in_array($key,Destinations::LEGAL,true);
+					$id=wp_insert_post(['post_type'=>'page','post_status'=>$draft?'draft':'publish','post_title'=>Destinations::PAGES[$key],'post_name'=>$key,
+						'meta_input'=>['_qb_system_page'=>$key,'_wp_page_template'=>self::template($key)]],true);
+					if(is_wp_error($id)){return;}
+				}
 				update_option('qb_page_'.$key,$id);
+				if($repair && get_post_status($id)!=='trash'){self::restoreNative($key,$id);}
 			}
 			if(!$repair && !get_option('qb_setup_reading_done') && get_option('qb_setup_clean') && get_option('show_on_front')==='posts' && !get_option('page_on_front') && self::state('home')==='ok'){
 				update_option('page_on_front',Destinations::page('home'));update_option('show_on_front','page');
@@ -80,6 +116,7 @@ final class Provisioning {
 		if($key==='home'){update_option('page_on_front',$id);update_option('show_on_front','page');}
 		if($key==='journal' && get_option('show_on_front')==='page'){update_option('page_for_posts',$id);}
 		if($key==='privacy'){update_option('wp_page_for_privacy_policy',$id);}
+		delete_option('qb_deleted_native_'.$key);
 		return true;
 	}
 }

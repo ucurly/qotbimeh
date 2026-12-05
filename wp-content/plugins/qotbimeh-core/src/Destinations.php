@@ -16,12 +16,19 @@ final class Destinations {
 	public static function ids():array {
 		return array_unique(array_merge(array_keys(self::PAGES),Portal::ROUTES,array_keys(self::ALIASES),['services','service','campaigns','campaign','article','education','news','search','404','empty','unavailable','payment-return']));
 	}
+	public const NATIVE_OPTIONS = [
+		'home' => 'page_on_front',
+		'journal' => 'page_for_posts',
+		'privacy' => 'wp_page_for_privacy_policy',
+	];
 	public static function page($key):int {
-		$native=['home'=>'page_on_front','journal'=>'page_for_posts','privacy'=>'wp_page_for_privacy_policy'];
-		if(isset($native[$key]) && ($key!=='home'||get_option('show_on_front')==='page')){
-			$id=(int)get_option($native[$key]);if($id){return $id;}
+		$option=self::NATIVE_OPTIONS[$key]??null;
+		if($option && ($key!=='home' || get_option('show_on_front')==='page')){
+			$id=(int)get_option($option);
+			if($id && get_post_type($id)==='page'){return $id;}
 		}
-		return (int)get_option('qb_page_'.$key,0);
+		$id=(int)get_option('qb_page_'.$key);
+		return $id && get_post_type($id)==='page' ? $id : 0;
 	}
 	public static function url(string $key,array $args=[]):string {
 		if($key==='home'){return home_url('/');}
