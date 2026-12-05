@@ -14,6 +14,12 @@ final class Provisioning {
 		foreach(['wp_trash_post','before_delete_post'] as $hook){
 			add_action($hook,[self::class,'rememberNativePage'],1);
 		}
+		// A new administrator selection supersedes any previous deletion.
+		foreach(Destinations::NATIVE_OPTIONS as $key=>$option){
+			add_action('update_option_'.$option,static function($old,$new) use ($key){
+				if($new && get_post_type((int)$new)==='page'){delete_option('qb_deleted_native_'.$key);}
+			},10,2);
+		}
 		SetupAdmin::boot();
 	}
 	public static function rememberNativePage($id):void {
@@ -77,11 +83,11 @@ final class Provisioning {
 		if(!(int)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,3)',$lock))){return;}
 		try{
 			if(!$repair && (int)get_option('qb_setup_version')>=self::VERSION){return;}
-			add_option('qb_setup_clean',(int)self::fresh(),'','no');
+			if(!$repair){add_option('qb_setup_clean',(int)self::fresh(),'','no');}
 			foreach($repair?[$repair]:array_keys(Destinations::PAGES) as $key){
 				$id=Destinations::page($key);
 				if($id){
-					if($repair && get_post_status($id)!=='trash'){self::restoreNative($key,$id);}
+					if(get_post_status($id)!=='trash'){self::restoreNative($key,$id);}
 					continue;
 				}
 				if(!$repair && $key==='refund-policy' && get_option('qb_page_'.$key)){continue;}
@@ -96,7 +102,7 @@ final class Provisioning {
 					if(is_wp_error($id)){return;}
 				}
 				update_option('qb_page_'.$key,$id);
-				if($repair && get_post_status($id)!=='trash'){self::restoreNative($key,$id);}
+				if(get_post_status($id)!=='trash'){self::restoreNative($key,$id);}
 			}
 			if(!$repair && !get_option('qb_setup_reading_done') && get_option('qb_setup_clean') && get_option('show_on_front')==='posts' && !get_option('page_on_front') && self::state('home')==='ok'){
 				update_option('page_on_front',Destinations::page('home'));update_option('show_on_front','page');
