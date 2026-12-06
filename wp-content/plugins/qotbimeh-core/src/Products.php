@@ -32,7 +32,11 @@ final class Products {
 			if($op==='new'||$op==='duplicate'){
 				$d=$op==='new'?self::initial():json_decode(self::get($id)->draft,true);$d['approved']=$d['available']=$d['visible']=false;
 				if($op==='duplicate'){$d['title']=mb_substr($d['title'],0,140).' (رونوشت)';$d['scope']='';foreach($d['plans'] as &$plan){$plan['scope']='';}unset($plan);}
-				$id=Cases::insert('products',['title'=>$d['title'],'draft'=>Forms::json($d)]);
+				$original=$id;$id=Cases::insert('products',['title'=>$d['title'],'draft'=>Forms::json($d)]);
+				if($op==='duplicate'){
+					$source=Cases::rows('SELECT package FROM %i WHERE product=%d',Cases::table('product_imports'),$original);
+					if($source){Cases::insert('product_imports',['digest'=>hash('sha256','duplicate|'.$id),'product'=>$id,'package'=>$source[0]->package]);}
+				}
 			}else{
 				$row=self::get($id,true);Cases::allowed(!$row->archived && (int)$row->revision===$expected);
 				$changes=['revision'=>$expected+1];
@@ -64,7 +68,7 @@ final class Products {
 		$args[]=max(0,min(10000,$page)-1)*16;return Cases::rows($sql.' ORDER BY p.position,p.id LIMIT 17 OFFSET %d',...$args);
 	}
 	public static function selection(int $id,int $version,string $plan,bool $apply=true):array {
-		$r=self::get($id,$apply);Cases::allowed($version>0&&(int)$r->published===$version&&!$r->archived&&$r->visible);
+		$r=self::get($id,$apply);Cases::allowed($version>0&&(int)$r->published===$version&&!$r->archived&&($apply||$r->visible));
 		$d=self::version($version);
 		Cases::allowed(ProductConfig::publicParents($d));
 		if($apply){
@@ -83,7 +87,7 @@ final class Products {
 		Cases::insert('product_cases',['case_id'=>$case->id,'product'=>$id,'version'=>$version,'insurer'=>$d['insurer'],'plan'=>$plan,'form_version'=>$form,'evaluation'=>Forms::json($evaluation)]);
 		foreach($d['documents'] as $doc){
 			if(($doc['plan']&&$doc['plan']!==$plan)||($doc['condition']&&!isset($evaluation[$doc['condition']]))){continue;}
-			Cases::insert('documents',['case_id'=>$case->id,'title'=>$doc['label'],'instructions'=>$doc['help'],'required'=>(int)$doc['required'],'formats'=>$doc['formats'],'visibility'=>'request','state'=>'requested','reason'=>'']);
+			Cases::insert('documents',['case_id'=>$case->id,'title'=>$doc['label'],'instructions'=>$doc['help'],'required'=>(int)$doc['required'],'formats'=>$doc['formats'],'product_stage'=>$doc['stage']??'issuance','review_needed'=>(int)($doc['review_needed']??true),'visibility'=>'request','state'=>'requested','reason'=>'']);
 		}
 		Cases::write(Access::audit('product_application',$id,'ok',null,$case->ref));
 	}
@@ -108,6 +112,7 @@ final class Products {
 		return $pricing;
 	}
 	public static function quoteEligible(object $case,object $link,array $d):void {
+		Cases::allowed(!Cases::rows("SELECT id FROM %i WHERE case_id=%d AND product_stage='quotation' AND required=1 AND state<>'accepted' AND (review_needed=1 OR state<>'submitted') LIMIT 1",Cases::table('documents'),$case->id));
 		$view=$link->form_version?FormRequests::viewData($case):[];
 		$evaluation=ProductConfig::evaluate($d,$view['effective']??[],$link->plan);
 		Cases::allowed(!array_intersect(['block_quote','block_apply'],$evaluation)&&(!($d['review']||$d['pricing']==='review'||in_array('review',$evaluation,true))||$link->reviewer));

@@ -139,7 +139,11 @@ final class FormRequests {
 				Cases::insert('corrections',['request_id'=>$data['r']->id,'field_id'=>$field,'instruction'=>Cases::text(Portal::input('reason'),800),'answer'=>'null','state'=>'requested','actor'=>get_current_user_id(),'created'=>Cases::now()]);
 			}else{
 				$row=Cases::rows('SELECT * FROM %i WHERE id=%d AND request_id=%d AND field_id=%s',Cases::table('corrections'),absint(Portal::input('correction')),$data['r']->id,$field)[0]??null;Cases::allowed($row);
-				if($op==='correct_approve'){Cases::allowed(Cases::staff() && $row->state==='replied');$changes=['state'=>'approved','reviewed'=>Cases::now(),'reviewer'=>get_current_user_id()];}
+				if($op==='correct_approve'){Cases::allowed(Cases::staff() && $row->state==='replied');if($link=Products::binding($case->id)){
+						$d=Products::version($link->version);$evaluation=ProductConfig::evaluate($d,[$field=>json_decode($row->answer,true)]+$data['effective'],$link->plan);
+						foreach($d['documents'] as $doc){$cond=$doc['condition'];if($cond&&isset($evaluation[$cond])!==isset(json_decode($link->evaluation,true)[$cond])){FormSchema::fail('اصلاح به مجموعه مدارک دیگری نیاز دارد. درخواست جدید ثبت کنید.');}}
+						Cases::update('product_cases',['reviewer'=>0,'evaluation'=>Forms::json($evaluation)],['case_id'=>$case->id]);
+					}$changes=['state'=>'approved','reviewed'=>Cases::now(),'reviewer'=>get_current_user_id()];}
 				else{
 					Cases::allowed(!Cases::staff() && $row->state==='requested');$input=wp_unslash($_POST['answers'][$field]??'');
 					if($input==='' || $input===[]){FormSchema::fail('پاسخ اصلاحی را وارد کنید.');}

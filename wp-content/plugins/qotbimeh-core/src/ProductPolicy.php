@@ -11,7 +11,7 @@ final class ProductPolicy {
 			}
 			Cases::allowed($op==='product_issue'&&!in_array($c->status,['cancelled','closed'],true));Products::quoteEligible($c,$link,$d);
 			if($d['payment']){Cases::allowed(Cases::rows("SELECT id FROM %i WHERE case_id=%d AND kind='order' AND state='paid'",Cases::table('bills'),$c->id));}
-			Cases::allowed(!Cases::rows("SELECT id FROM %i WHERE case_id=%d AND visibility='request' AND required=1 AND state<>'accepted'",Cases::table('documents'),$c->id));
+			Cases::allowed(!Cases::rows("SELECT id FROM %i WHERE case_id=%d AND visibility='request' AND required=1 AND state<>'accepted' AND (review_needed=1 OR state<>'submitted')",Cases::table('documents'),$c->id));
 			$doc=CaseDocuments::slot($c,absint($p['document']??0));Cases::allowed($doc->visibility==='shared'&&$doc->state==='accepted'&&$doc->revision>0);
 			$issued=Tariffs::day($p['issued']??'');$starts=Tariffs::day($p['starts']??'');$ends=Tariffs::day($p['ends']??'');
 			PricingInputs::require($starts<=$ends&&$issued<=current_datetime()->format('Y-m-d'),'تاریخ بیمه‌نامه معتبر نیست.');

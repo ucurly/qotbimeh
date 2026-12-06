@@ -37,6 +37,8 @@ final class ProductConfig {
 					PricingInputs::require(in_array($r['effect'],['info','review','block_apply','block_quote'],true)&&in_array($r['op'],['eq','ne','ge','le'],true),'شرط معتبر نیست.');
 				}
 				if($section==='documents'){
+					$r['stage']=$row['stage']??'issuance';$r['review_needed']=$row['review_needed']??true;
+					PricingInputs::require(in_array($r['stage'],['quotation','issuance'],true)&&is_bool($r['review_needed']),'مرحله مدرک معتبر نیست.');
 					$r['formats']=$row['formats']??'pdf,jpg,png';PricingInputs::require(in_array($r['formats'],['pdf','jpg','png','pdf,jpg,png'],true),'قالب مدرک معتبر نیست.');
 					$r['required']=!empty($row['required']);$r['condition']=$row['condition']??'';PricingInputs::require(!$r['condition']||isset($d['conditions'][$r['condition']]),'شرط مدرک معتبر نیست.');
 				}
@@ -52,7 +54,7 @@ final class ProductConfig {
 	public static function ready(array $d):array {
 		PricingInputs::require(get_post_type($d['service'])==='qb_service'&&get_post_type($d['insurer'])==='qb_insurer','شرکت و خدمت را انتخاب کنید.');
 		$d['company']=get_the_title($d['insurer']);$d['service_title']=get_the_title($d['service']);
-		if($d['available']){PricingInputs::require($d['approved']&&$d['terms']!==''&&self::publicParents($d)&&$d['visible'],'برای پذیرش درخواست، تأیید مدیر، شرایط و والدهای عمومی لازم است.');}
+		if($d['available']){PricingInputs::require($d['approved']&&$d['terms']!==''&&self::publicParents($d),'برای پذیرش درخواست، تأیید مدیر، شرایط و والدهای عمومی لازم است.');}
 		PricingInputs::require(!$d['image']||wp_attachment_is_image($d['image']),'تصویر عمومی معتبر لازم است.');
 		PricingInputs::require(!$d['adjust']||in_array($d['pricing'],['review','negotiated'],true),'تعدیل دستی برای این شیوه قیمت‌گذاری مجاز نیست.');
 		PricingInputs::require(!$d['payment']||$d['pricing']!=='consult','مشاوره بدون قیمت با پرداخت سازگار نیست.');

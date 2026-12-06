@@ -18,7 +18,7 @@ final class ProductPackage {
 		ProductConfig::clean($raw);
 		foreach(['sources','questions','examples','tariffs'] as $k){$p[$k]??=[];PricingInputs::require(is_array($p[$k])&&count($p[$k])<=40,'تعداد ورودی‌ها بیش از حد است.');}
 		foreach(array_merge($p['sources'],$p['questions']) as $v){PricingInputs::require(is_string($v)&&mb_strlen($v)<=1000,'ارجاع منبع یا پرسش معتبر نیست.');}
-		if(isset($p['form'])){FormSchema::clean($p['form'],true);}
+		if(isset($p['form'])){$p['form']=FormSchema::clean($p['form'],true);}
 		foreach($p['tariffs'] as $scope=>$def){
 			Premium::key($scope);PremiumV2::check(self::localDefinition($def,1));
 		}
@@ -46,10 +46,20 @@ final class ProductPackage {
 		if($form){Cases::allowed((int)Forms::version($form)->service===$service);}
 		$raw=$p['product']+compact('service','insurer');$raw['form_version']=$form;
 		$d=ProductConfig::clean($raw);$digest=hash('sha256',Forms::json([$p,$service,$insurer,$form]));
-		return Forms::tx(static function()use($p,$d,$digest,$service){
+		return Forms::tx(static function()use($p,$d,$digest,$service,$form){
 			Tariffs::lockService($service);
 			$prior=Cases::rows('SELECT product FROM %i WHERE digest=%s FOR UPDATE',Cases::table('product_imports'),$digest);
 			if($prior){return (int)$prior[0]->product;}
+			if(isset($p['form'])){
+				if($form){PricingInputs::require(json_decode(Forms::version($form)->schema_json,true)==$p['form'],'فرم انتخابی با بسته سازگار نیست.');}
+				else{$formId=Forms::change('new',0,0,[],0);Forms::change('save',$formId,1,$p['form'],$service);$d['form']='dedicated';}
+			}
+			foreach($p['tariffs'] as $scope=>$definition){
+				$rules=self::localDefinition($definition,$form);$priorRate=Cases::rows('SELECT rules FROM %i WHERE service=%d AND scope=%s ORDER BY id DESC LIMIT 1',Cases::table('tariffs'),$service,$scope);
+				if($priorRate){PricingInputs::require(json_decode($priorRate[0]->rules,true)==$rules,'شناسه تعرفه با تعریف دیگری تداخل دارد.');continue;}
+				PricingInputs::require($d['starts']&&$d['ends'],'تاریخ اعتبار تعرفه را در بسته مشخص کنید.');
+				Tariffs::draft(['service'=>$service,'scope'=>$scope,'title'=>mb_substr($d['title'],0,120),'starts'=>$d['starts'],'ends'=>$d['ends']],$rules);
+			}
 			$id=Cases::insert('products',['title'=>$d['title'],'draft'=>Forms::json($d)]);
 			Cases::insert('product_imports',['digest'=>$digest,'product'=>$id,'package'=>Forms::json($p)]);
 			Cases::write(Access::audit('product_import',$id));return $id;

@@ -14,10 +14,10 @@ final class ProductAdmin {
 			if(Provisioning::compatible()){wp_enqueue_style('qb-setup-font',get_template_directory_uri().'/assets/setup-font.css',[],'0.10.0');}
 		});
 	}
-	private static function form(int $id=0):void{
+	public static function form(int $id=0):void{
 		echo '<form method="post" enctype="multipart/form-data" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="qb_products"><input type="hidden" name="id" value="'.esc_attr($id).'">';wp_nonce_field('qb_product_'.$id);
 	}
-	private static function button(string $op,string $label):void{echo '<button class="button button-primary" name="op" value="'.esc_attr($op).'">'.esc_html($label).'</button> ';}
+	public static function button(string $op,string $label):void{echo '<button class="button button-primary" name="op" value="'.esc_attr($op).'">'.esc_html($label).'</button> ';}
 	private static function choices():array{
 		$options=[];foreach(['service'=>'qb_service','insurer'=>'qb_insurer'] as $k=>$type){
 			$options[$k]=[''=>'انتخاب کنید'];foreach(get_posts(['post_type'=>$type,'post_status'=>['publish','draft'],'posts_per_page'=>200,'orderby'=>'title','order'=>'ASC']) as $p){$options[$k][$p->ID]=$p->post_title;}
@@ -25,12 +25,15 @@ final class ProductAdmin {
 		$options['form_version']=[''=>'انتخاب کنید'];foreach(Cases::rows('SELECT published,title FROM %i WHERE published>0 AND archived=0 ORDER BY title LIMIT 200',Cases::table('forms')) as $r){$options['form_version'][$r->published]=$r->title;}
 		$options['scope']=[''=>'بدون تعرفه'];foreach(Cases::rows('SELECT scope,title FROM %i WHERE state=%s ORDER BY id DESC LIMIT 200',Cases::table('tariffs'),'active') as $r){$options['scope'][$r->scope]=$r->title.' ('.$r->scope.')';}return $options;
 	}
-	private static function select($key,$label,$choices):void{echo '<label>'.esc_html($label).'<select name="'.esc_attr($key).'">';foreach($choices as $v=>$l){echo '<option value="'.esc_attr($v).'">'.esc_html($l).'</option>';}echo '</select></label>';}
+	public static function select($key,$label,$choices):void{echo '<label>'.esc_html($label).'<select name="'.esc_attr($key).'">';foreach($choices as $v=>$l){echo '<option value="'.esc_attr($v).'">'.esc_html($l).'</option>';}echo '</select></label>';}
 	public static function handle():void{
 		$id=absint($_POST['id']??0);$op=Portal::input('op');$args=[];
 		try{
 			Forms::admin();check_admin_referer('qb_product_'.$id);$rev=absint($_POST['revision']??0);
 			switch($op){
+				case 'coverage_upload':$args['workbook']=ProductWorkbook::upload($id,$rev);break;
+				case 'coverage_preview':$args['workbook']=Portal::input('stage');ProductWorkbook::preview($id,$args['workbook'],Portal::input('sheet'),wp_unslash($_POST['column']??[]));break;
+				case 'coverage_commit':ProductWorkbook::commit($id,Portal::input('stage'));break;
 				case 'export':
 					$p=ProductPackage::export($id);nocache_headers();header('Content-Type: application/json; charset=utf-8');header('Content-Disposition: attachment; filename="product-'.$id.'.qbplan"');echo Forms::json($p);exit;
 				case 'inspect':
@@ -70,12 +73,14 @@ final class ProductAdmin {
 				self::button('import','ثبت پیش‌نویس جدید');echo '</form>';
 			}else{echo '<p>مهلت بررسی پایان یافته است. بسته را دوباره بارگذاری کنید.</p>';}
 		}elseif($id){
-			$r=Products::get($id);self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'">';
+			$r=Products::get($id);if(!empty($_GET['workbook'])){ProductWorkbook::screen($id,sanitize_text_field(wp_unslash($_GET['workbook'])));}
+			self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'">';
 			$state=['draft'=>json_decode($r->draft,true),'choices'=>self::choices(),'step'=>(int)get_user_meta(get_current_user_id(),'qb_product_step_'.$id,true),'advanced'=>isset($_GET['advanced'])];
 			echo '<div id="qb-product-editor" data-state="'.esc_attr(Forms::json($state)).'"></div><p aria-live="polite" id="qb-product-status"></p>';
 			if(!$r->archived){self::button('save','ذخیره پیش‌نویس');self::button('publish','انتشار نسخه');self::button('archive','بایگانی');}
 			self::button('duplicate','ساخت رونوشت');self::button('export','دریافت بسته');echo '</form>';
 			echo '<p><a href="'.esc_url(self::url(['product'=>$id,'advanced'=>1])).'">تنظیمات پیشرفته</a></p>';
+			if(!$r->archived){self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'"><label>کارپوشه پوشش‌ها (XLSX)<input required type="file" name="workbook" accept=".xlsx"></label>';self::button('coverage_upload','بررسی اکسل پوشش‌ها');echo '</form>';}
 			foreach(Cases::rows('SELECT revision,created FROM %i WHERE product=%d ORDER BY id DESC LIMIT 20',Cases::table('product_versions'),$id) as $v){echo '<p>'.esc_html('نسخه '.$v->revision.' · '.PersianDate::stamp($v->created)).'</p>';}
 		}else{
 			self::form();self::button('new','ساخت محصول با راهنما');echo '</form><p><a class="button" href="'.esc_url(admin_url('admin.php?page=qb-tariffs')).'">ورود تعرفه از اکسل و شبیه‌سازی</a> <a class="button" href="'.esc_url(admin_url('edit.php?post_type=qb_insurer')).'">شرکت‌های بیمه</a></p>';

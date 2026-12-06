@@ -88,6 +88,7 @@ final class Bills {
 			$b=self::scope($ref,true);Cases::allowed(!Cases::staff() && $b->kind==='quote' && $b->revision==$expected);
 			if($approve && $b->state==='approved'){return Cases::rows('SELECT ref FROM %i WHERE quote_id=%d',Cases::table('bills'),$b->id)[0]->ref;}
 			Cases::allowed($b->state==='open' && $b->expires>Cases::now() && !in_array(Cases::one($b->case_ref)->status,['closed','cancelled'],true));
+			if($approve&&($link=Products::binding($b->case_id))){Products::quoteEligible(Cases::one($b->case_ref,true),$link,Products::version($link->version));}
 			Cases::update('bills',['state'=>$approve?'approved':'rejected'],['id'=>$b->id]);self::event($b,$approve?'quote_approved':'quote_rejected');
 			if(!$approve){return $ref;}
 			$order=bin2hex(random_bytes(16));$fields=['amount'=>$b->amount,'terms'=>$b->terms,'expires'=>$b->expires];

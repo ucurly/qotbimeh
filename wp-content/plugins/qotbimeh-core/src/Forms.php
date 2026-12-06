@@ -18,8 +18,15 @@ final class Forms {
 		add_action('qb_security_cleanup',[FormRequests::class,'cleanup']);
 	}
 	public static function tx(callable $fn){
-		global $wpdb;Cases::write($wpdb->query('START TRANSACTION'));
-		try{$result=$fn();Cases::write($wpdb->query('COMMIT'));return $result;}catch(\Throwable $e){$wpdb->query('ROLLBACK');throw $e;}
+		static $depth=0;
+		global $wpdb;
+		if($depth){$savepoint='qb_nested_'.$depth;Cases::write($wpdb->query("SAVEPOINT $savepoint"));++$depth;
+			try{$value=$fn();Cases::write($wpdb->query("RELEASE SAVEPOINT $savepoint"));return $value;}
+			catch(\Throwable $e){$wpdb->query("ROLLBACK TO SAVEPOINT $savepoint");throw $e;}
+			finally{--$depth;}
+		}
+		Cases::write($wpdb->query('START TRANSACTION'));++$depth;
+		try{$result=$fn();Cases::write($wpdb->query('COMMIT'));return $result;}catch(\Throwable $e){$wpdb->query('ROLLBACK');throw $e;}finally{--$depth;}
 	}
 	public static function json($v): string {return json_encode($v,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);}
 	public static function admin(): void {Cases::allowed(current_user_can('manage_options') && !Access::suspended(get_current_user_id()) && Schema::ready());}
