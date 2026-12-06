@@ -81,12 +81,22 @@ final class ProductAdmin {
 			self::button('duplicate','ساخت رونوشت');self::button('export','دریافت بسته');echo '</form>';
 			echo '<p><a href="'.esc_url(self::url(['product'=>$id,'advanced'=>1])).'">تنظیمات پیشرفته</a></p>';
 			if(!$r->archived){self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'"><label>کارپوشه پوشش‌ها (XLSX)<input required type="file" name="workbook" accept=".xlsx"></label>';self::button('coverage_upload','بررسی اکسل پوشش‌ها');echo '</form>';}
-			foreach(Cases::rows('SELECT revision,created FROM %i WHERE product=%d ORDER BY id DESC LIMIT 20',Cases::table('product_versions'),$id) as $v){echo '<p>'.esc_html('نسخه '.$v->revision.' · '.PersianDate::stamp($v->created)).'</p>';}
+			$d=ProductConfig::clean($state['draft']);echo '<section><h2>بررسی آمادگی</h2>';
+			try{ProductPackage::publication($id,$d);ProductConfig::ready($d);echo '<p>پیکربندی معتبر است. فعال‌سازی پذیرش به تأیید مدیر نیاز دارد.</p>';}catch(\Throwable $e){echo '<p>'.esc_html($e instanceof \InvalidArgumentException?$e->getMessage():'تنظیمات فرم و دسترسی خدمت را بررسی کنید.').'</p>';}
+			if($d['pricing']==='tariff'){foreach(array_keys($d['plans'])?:[''] as $plan){try{$rate=Products::tariff($d,$plan);echo '<a class="button" href="'.esc_url(add_query_arg(['page'=>'qb-tariffs','id'=>$rate->id],admin_url('admin.php'))).'">'.esc_html('محاسبه آزمایشی · '.$rate->title).'</a>';}catch(\InvalidArgumentException $e){echo '<p>'.esc_html($e->getMessage()).'</p>';}}}
+			echo '</section>';
+			foreach(Cases::rows('SELECT id,revision,created FROM %i WHERE product=%d ORDER BY id DESC LIMIT 20',Cases::table('product_versions'),$id) as $v){
+				echo '<p><a href="'.esc_url(self::url(['product'=>$id,'compare'=>$v->id])).'">'.esc_html('مقایسه پیش‌نویس با نسخه '.$v->revision.' · '.PersianDate::stamp($v->created)).'</a></p>';
+				if((int)($_GET['compare']??0)===(int)$v->id){$old=Products::version($v->id);foreach($d as $k=>$value){if(($old[$k]??null)===$value){continue;}echo '<details><summary>'.esc_html($k).'</summary>'.wp_kses_post(wp_text_diff(Forms::json($old[$k]??null),Forms::json($value))).'</details>';}}
+			}
 		}else{
 			self::form();self::button('new','ساخت محصول با راهنما');echo '</form><p><a class="button" href="'.esc_url(admin_url('admin.php?page=qb-tariffs')).'">ورود تعرفه از اکسل و شبیه‌سازی</a> <a class="button" href="'.esc_url(admin_url('edit.php?post_type=qb_insurer')).'">شرکت‌های بیمه</a></p>';
-			$page=max(1,absint($_GET['paged']??1));$rows=Cases::rows('SELECT id,title,archived,published FROM %i ORDER BY id DESC LIMIT 21 OFFSET %d',Cases::table('products'),20*($page-1));
+			global $wpdb;$search=sanitize_text_field(wp_unslash($_GET['search']??''));$filter=sanitize_key($_GET['state']??'');
+			echo '<form method="get"><input type="hidden" name="page" value="qb-products"><label>نام محصول<input type="search" name="search" value="'.esc_attr($search).'"></label>';self::select('state','وضعیت',[''=>'همه','archived'=>'بایگانی','published'=>'منتشرشده','draft'=>'پیش‌نویس']);echo '<button class="button">جستجو</button></form>';
+			$where=['archived'=>'archived=1','published'=>'published>0 AND archived=0','draft'=>'published=0 AND archived=0'][$filter]??'1=1';
+			$page=max(1,min(10000,absint($_GET['paged']??1)));$rows=Cases::rows("SELECT id,title,archived,published FROM %i WHERE $where AND title LIKE %s ORDER BY id DESC LIMIT 21 OFFSET %d",Cases::table('products'),'%'.$wpdb->esc_like($search).'%',20*($page-1));
 			foreach(array_slice($rows,0,20) as $row){echo '<section><a href="'.esc_url(self::url(['product'=>$row->id])).'">'.esc_html($row->title).'</a> · '.esc_html($row->archived?'بایگانی':($row->published?'منتشرشده':'پیش‌نویس')).'</section>';}
-			if(count($rows)>20){echo '<a href="'.esc_url(self::url(['paged'=>$page+1])).'">صفحه بعد</a>';}
+			if(count($rows)>20){echo '<a href="'.esc_url(self::url(['paged'=>$page+1,'search'=>$search,'state'=>$filter])).'">صفحه بعد</a>';}
 			echo '<section><h2>ساخت محصول با کمک هوش مصنوعی</h2><p>منابع مجاز شرکت را همراه با دستور زیر به ChatGPT، Gemini یا Claude بدهید. بسته دریافتی را برای بررسی بارگذاری کنید.</p>';
 			foreach(['ai-fa.txt'=>'دستور آماده','product.schema.json'=>'مشخصات بسته','example.qbplan'=>'نمونه آموزشی'] as $f=>$label){echo '<a class="button" download href="'.esc_url(plugins_url('../resources/'.$f,__FILE__)).'">'.esc_html($label).'</a> ';}
 			echo '<details><summary>متن قابل کپی</summary><textarea readonly>'.esc_textarea(file_get_contents(dirname(__DIR__).'/resources/ai-fa.txt')).'</textarea></details>';

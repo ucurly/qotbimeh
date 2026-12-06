@@ -55,6 +55,10 @@ if (in_array($view,['overview','queue','review','assign','reports'],true)) {
 	$select('status','وضعیت',[''=>'همه']+Cases::STATES,$filters['status']);
 	$services=[''=>'همه'];foreach(get_posts(['post_type'=>'qb_service','numberposts'=>100]) as $p){$services[$p->ID]=$p->post_title;}
 	$select('service','خدمت',$services,$filters['service']);
+	if($manager&&class_exists(\Qotbimeh\Core\Products::class)){
+		$products=[''=>'همه'];$companies=[''=>'همه'];$plans=[''=>'همه'];foreach(Cases::rows('SELECT p.id,p.title,v.config FROM %i p JOIN %i v ON v.id=p.published ORDER BY p.id DESC LIMIT 150',Cases::table('products'),Cases::table('product_versions')) as $pr){$config=json_decode($pr->config,true);$products[$pr->id]=$pr->title;$companies[$config['insurer']]=$config['company'];foreach($config['plans'] as $plan){$plans[$plan['key']]=$plan['label'];}}
+		$select('product','محصول',$products,$filters['product']);$select('insurer','شرکت',$companies,$filters['insurer']);$select('plan','طرح',$plans,$filters['plan']);
+	}
 }
 if (in_array($view,['queue','review','assign'],true)){
 	$field('query',$manager?'شناسه پیگیری، نام یا موبایل مشتری':'شناسه پیگیری','search',$filters['query']);

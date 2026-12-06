@@ -10,7 +10,7 @@ $items=Products::catalog($service,$company,$pg);
 $ids=array_slice(array_unique(array_map('absint',(array)($_GET['compare']??[]))),0,3);
 $selected=[];$detail=absint($_GET['product_ref']??0);
 foreach($detail?[$detail]:$ids as $id){
-	try{$row=Products::get($id);$def=Products::selection($id,$row->published,'',false);if(!$service||$def['service']===$service){$selected[$id]=[$row,$def];}}catch(\DomainException $e){}
+	try{$row=Products::get($id);$def=Products::selection($id,$row->published,'',false);if((!$service||$def['service']===$service)&&(!$selected||$def['service']===reset($selected)[1]['service'])){$selected[$id]=[$row,$def];}}catch(\DomainException $e){}
 }
 if($detail){
 	if(!$selected){echo '<p>اطلاعات محصول در دسترس نیست.</p>';return;}
@@ -32,15 +32,19 @@ if(!$items&&!$company&&!$ids){return;}
 <form action="<?php echo esc_url($base);?>" method="get">
 <?php foreach(array_slice($items,0,16) as $row){$d=json_decode($row->config,true);?>
 <article><h3><a href="<?php echo esc_url(add_query_arg('product_ref',$row->id,get_permalink($row->service)));?>"><?php echo esc_html($d['title']);?></a></h3><a href="<?php echo esc_url(add_query_arg('company',$row->insurer,$base));?>"><?php echo esc_html($d['company']);?></a>
-<p><?php echo esc_html($d['summary']);?></p><label><input type="checkbox" name="compare[]" value="<?php echo esc_attr($row->id);?>" <?php checked(in_array((int)$row->id,$ids,true));?>> افزودن به مقایسه</label></article>
+<p><?php echo esc_html($d['summary']);?></p><?php if($d['plans']){?><label>طرح برای مقایسه<select name="plan[<?php echo esc_attr($row->id);?>]"><?php foreach($d['plans'] as $key=>$plan){?><option value="<?php echo esc_attr($key);?>"><?php echo esc_html($plan['label']);?></option><?php }?></select></label><?php }?><label><input type="checkbox" name="compare[]" value="<?php echo esc_attr($row->id);?>" <?php checked(in_array((int)$row->id,$ids,true));?>> افزودن به مقایسه</label></article>
 <?php } if($items){?><button class="btn tonal">مقایسه تا سه محصول</button><?php }?></form>
 <?php if(count($items)>16){button(add_query_arg(['product_page'=>$pg+1,'company'=>$company],$base),'صفحه بعد','tonal');}
 if($pg>1){button(add_query_arg(['product_page'=>$pg-1,'company'=>$company],$base),'صفحه قبل','tonal');}
 if($selected){
 	echo '<div class="prose" tabindex="0" role="region" aria-label="جدول مقایسه" style="overflow-x:auto"><table><caption>مقایسه پوشش‌های اعلام‌شده</caption><thead><tr><th>پوشش</th>';
+	$planIds=[];foreach($selected as $pid=>[$r,$d]){$given=sanitize_key(is_array($_GET['plan']??null)?($_GET['plan'][$pid]??''):'');$planIds[$pid]=isset($d['plans'][$given])?$given:array_key_first($d['plans']);}
 	$keys=[];foreach($selected as [$r,$d]){echo '<th scope="col">'.esc_html($d['title']).'</th>';foreach($d['coverage'] as $key=>$v){$keys[$key]=$v['label'];}}echo '</tr></thead><tbody>';
-	foreach($keys as $key=>$label){echo '<tr><th scope="row">'.esc_html($label).'</th>';foreach($selected as [$r,$d]){
-		$v=$d['coverage'][$key]??null;$summary=[];if($v){$summary[]=['included'=>'شامل','optional'=>'اختیاری','excluded'=>'مستثنی'][$v['inclusion']];foreach(['limit'=>'سقف','person'=>'هر نفر','event'=>'هر حادثه','aggregate'=>'تجمعی','deductible'=>'فرانشیز','percent'=>'فرانشیز (صدم درصد)'] as $k=>$l){if($v[$k]!==''){$summary[]=$l.' · '.(['unlimited'=>'نامحدود','na'=>'نامرتبط'][$v[$k]]??$v[$k].($k==='percent'?'':' ریال'));}}}
+	foreach(['company'=>'شرکت','plan'=>'طرح','exclusions'=>'استثناها','eligibility'=>'شرایط پذیرش','available'=>'وضعیت پذیرش'] as $k=>$name){
+		echo '<tr><th>'.esc_html($name).'</th>';foreach($selected as $pid=>[$r,$d]){$plan=$d['plans'][$planIds[$pid]]??[];$value=match($k){'plan'=>$plan['label']??'بدون طرح','available'=>$r->available&&($plan['available']??true)&&(!$d['starts']||$d['starts']<=current_datetime()->format('Y-m-d'))&&(!$d['ends']||$d['ends']>=current_datetime()->format('Y-m-d'))?'باز':'بسته',default=>$d[$k]};echo '<td>'.esc_html($value?:'اعلام نشده').'</td>';}echo '</tr>';
+	}
+	foreach($keys as $key=>$label){echo '<tr><th scope="row">'.esc_html($label).'</th>';foreach($selected as $pid=>[$r,$d]){
+		$v=$d['coverage'][$key]??null;$summary=[];if($v&&(!$v['plan']||$v['plan']===$planIds[$pid])){$summary[]=['included'=>'شامل','optional'=>'اختیاری','excluded'=>'مستثنی'][$v['inclusion']];foreach(['limit'=>'سقف','person'=>'هر نفر','event'=>'هر حادثه','aggregate'=>'تجمعی','deductible'=>'فرانشیز','percent'=>'فرانشیز (صدم درصد)'] as $k=>$l){if($v[$k]!==''){$summary[]=$l.' · '.(['unlimited'=>'نامحدود','na'=>'نامرتبط'][$v[$k]]??$v[$k].($k==='percent'?'':' ریال'));}}}
 		echo '<td>'.esc_html(implode('، ',$summary)?:'اعلام نشده').'</td>';}echo '</tr>';
 	}echo '</tbody></table></div>';
 }?></section>

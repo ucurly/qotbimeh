@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 final class PaymentConnections {
 	public static function adapters():array {
 		$list=[];
-		foreach(['zarinpal','zibal','idpay'] as $name){$list[$name]=new MerchantGateway($name);}
+		foreach(['zarinpal','zibal','idpay','nextpay'] as $name){$list[$name]=new MerchantGateway($name);}
 		if(wp_get_environment_type()!=='production'){
 			foreach(['zarinpal','idpay'] as $name){$list[$name.'_sandbox']=new MerchantGateway($name,true);}
 		}
