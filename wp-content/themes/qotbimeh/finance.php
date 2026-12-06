@@ -54,7 +54,7 @@ else:
 	if($version>1){button(F::url(['ref'=>$ref,'revision'=>$version-1]),'نسخه قبلی','secondary');}if($version<$b->revision){button(F::url(['ref'=>$ref]),'نسخه فعلی','secondary');}?></article><?php
 	if($b->kind==='quote' && $open && $version==$b->revision){
 		if(!$staff){$form('approve_quote',$ref,['version'=>$version]);$submit('پذیرش پیشنهاد و ایجاد سفارش');$form('reject_quote',$ref,['version'=>$version]);$submit('رد پیشنهاد','secondary');}
-		elseif($manager){echo '<details class="case-panel"><summary>صدور نسخه جدید</summary>';$form('revise',$ref,['version'=>$version]);$edit($items);$submit('ثبت نسخه جدید');echo '</details>';}
+		elseif($manager){echo '<details class="case-panel"><summary>صدور نسخه جدید</summary>';$form('revise',$ref,['version'=>$version]);if(\Qotbimeh\Core\Products::binding($b->case_id)){$field('reason','دلیل تعدیل مالی');}$edit($items);$submit('ثبت نسخه جدید');echo '</details>';}
 	}
 	if($b->kind==='order' && $open && !$expert && !$active){
 		if(!$staff){

@@ -53,7 +53,7 @@ final class FormAdmin {
 				self::action('save',$id,$f->revision);
 				echo '<input type="hidden" name="schema" value="'.esc_attr(Forms::json($schema)).'"><div id="qb-editor" data-types="'.esc_attr(Forms::json(FormSchema::TYPES)).'"></div><label>خدمت مرتبط <select name="service"><option value="0">انتخاب خدمت</option>';
 				foreach(get_posts(['post_type'=>'qb_service','post_status'=>'publish','numberposts'=>-1,'has_password'=>false]) as $p){echo '<option value="'.absint($p->ID).'" '.selected($f->service,$p->ID,false).'>'.esc_html($p->post_title).'</option>';}
-				echo '</select></label><p><button class="button" name="op" value="save">ذخیره پیش‌نویس</button> <button class="button button-primary" name="op" value="publish">انتشار نسخه جدید</button></p></form>';
+				echo '</select></label><p><button class="button" name="op" value="save">ذخیره پیش‌نویس</button> <button class="button button-primary" name="op" value="publish">انتشار نسخه جدید</button> <button class="button" name="op" value="product_publish">انتشار برای محصول اختصاصی</button></p></form>';
 				foreach(['unpublish'=>'خروج از انتشار','archive'=>'بایگانی فرم'] as $op=>$label){self::action($op,$id,$f->revision);echo '<button class="button" data-confirm>'.esc_html($label).'</button></form> ';}
 			}
 			self::action('duplicate',$id);echo '<button class="button">ساخت رونوشت</button></form><h2>نسخه‌های منتشرشده</h2>';

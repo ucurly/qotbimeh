@@ -35,7 +35,7 @@ final class FinancePortal {
 				$facts=wp_unslash($_POST['facts']??[]);Cases::allowed(is_array($facts));
 				return self::url(['ref'=>Bills::issue($read('case'),'quote',[],$read('terms'),$read('expires'),$read('token'),['tariff'=>absint($read('tariff')),'facts'=>$facts])]);
 			case 'issue':return self::url(['ref'=>Bills::issue($read('case'),$read('kind'),self::lines(),$read('terms'),$read('expires'),$read('token'))]);
-			case 'revise':Bills::revise($ref,absint($read('version')),self::lines(),$read('terms'),$read('expires'));break;
+			case 'revise':Bills::revise($ref,absint($read('version')),self::lines(),$read('terms'),$read('expires'),$read('reason'));break;
 			case 'approve_quote':case 'reject_quote':return self::url(['ref'=>Bills::decide($ref,absint($read('version')),$op==='approve_quote')]);
 			case 'cancel':Bills::cancel($ref);break;
 			case 'pay':

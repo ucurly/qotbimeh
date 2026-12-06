@@ -44,6 +44,7 @@ final class CaseDocuments {
 		$doc=self::slot($case,$id);
 		Cases::allowed((int)$doc->revision===(int)($data['revision']??0) && $doc->state!=='archived');
 		if ($op==='archive') {
+			Cases::allowed(!Cases::rows('SELECT id FROM %i WHERE case_id=%d AND document=%d',Cases::table('policies'),$case->id,$id));
 			Cases::allowed($staff);
 			Cases::update('documents',['state'=>'archived'],['id'=>$id]);
 			return '';

@@ -2,16 +2,17 @@
 namespace Qotbimeh\Core;
 
 final class FormRequests {
-	public static function start(int $service,string $token): object {
+	public static function start(int $service,string $token,int $product=0,int $version=0,string $plan=''): object {
 		$id=Cases::actor();Cases::allowed(!Cases::staff() && wp_is_uuid($token,4));
-		return Forms::tx(static function()use($id,$service,$token){
+		return Forms::tx(static function()use($id,$service,$token,$product,$version,$plan){
 			Cases::rows('SELECT ID FROM %i WHERE ID=%d FOR UPDATE',$GLOBALS['wpdb']->users,$id);
 			$existing=Cases::rows('SELECT id FROM %i WHERE token=%s',Cases::table('requests'),$token);
-			if($existing){return self::owned($token);}
-			$form=Forms::available($service);Cases::allowed($form);
+			if($existing){$r=self::owned($token);Cases::allowed((int)$r->product===$product&&(int)$r->product_version===$version&&$r->plan===$plan);return $r;}
+			if($product){$d=Products::selection($product,$version,$plan);Cases::allowed($d['service']===$service&&$d['form_version']);$fv=$d['form_version'];}
+			else{$form=Forms::available($service);Cases::allowed($form);$fv=$form->published;}
 			$count=Cases::rows("SELECT COUNT(*) n FROM %i WHERE owner=%d AND state IN ('draft','review')",Cases::table('requests'),$id)[0]->n;
 			if($count>=10){FormSchema::fail('ابتدا یکی از پیش‌نویس‌ها را تکمیل یا حذف کنید.');}
-			Cases::insert('requests',['token'=>$token,'owner'=>$id,'version_id'=>$form->published,'state'=>'draft','answers'=>'{}','updated'=>Cases::now()]);return self::owned($token);
+			Cases::insert('requests',['token'=>$token,'owner'=>$id,'version_id'=>$fv,'product'=>$product,'product_version'=>$version,'plan'=>$plan,'state'=>'draft','answers'=>'{}','updated'=>Cases::now()]);return self::owned($token);
 		});
 	}
 	public static function owned($token,$lock=false): object {
@@ -22,7 +23,8 @@ final class FormRequests {
 		$out=[];foreach(Cases::rows('SELECT * FROM %i WHERE request_id=%d AND discarded=0 ORDER BY id',Cases::table('form_files'),$id) as $f){$out[$f->field_id][]=$f;}return $out;
 	}
 	public static function fileNames($files): array {return array_map(fn($rows)=>array_column($rows,'filename'),$files);}
-	public static function current($v): bool {$f=Forms::available($v->service);return $f && (int)$f->published===(int)$v->id;}
+	public static function current($v,$request=null): bool {
+		if(!empty($request->product)){try{$d=Products::selection($request->product,$request->product_version,$request->plan);$f=Forms::get($v->form_id);return $d['form_version']===(int)$v->id&&!$f->archived&&($f->active_service||$f->product_only)&&(int)$f->published===(int)$v->id;}catch(\DomainException $e){return false;}}$f=Forms::available($v->service);return $f && (int)$f->published===(int)$v->id;}
 	private static function discard($r): void {
 		Cases::update('form_files',['discarded'=>1],['request_id'=>$r->id]);Cases::update('requests',['state'=>'discarded','answers'=>'{}','updated'=>Cases::now()],['id'=>$r->id]);
 	}
@@ -31,7 +33,7 @@ final class FormRequests {
 		try{return Forms::tx(static function()use($token,$revision,$op,$incoming,$uploads,$remove,&$blobs){
 			$r=self::owned($token,true);Cases::allowed(in_array($r->state,['draft','review'],true) && (int)$r->revision===$revision);
 			if($op==='discard'){self::discard($r);return [];}
-			$v=Forms::version($r->version_id);if(!self::current($v)){FormSchema::fail('نسخه فرم تغییر کرده است. یک درخواست تازه آغاز کنید.');}
+			$v=Forms::version($r->version_id);if(!self::current($v,$r)){FormSchema::fail('نسخه فرم تغییر کرده است. یک درخواست تازه آغاز کنید.');}
 			$schema=json_decode($v->schema_json,true);$old=json_decode($r->answers,true);$idx=(int)$r->step;
 			$raw=$old;$displayed=[];
 			foreach($schema['steps'] as $i=>$s){foreach($s['fields'] as $f){
@@ -95,9 +97,10 @@ final class FormRequests {
 		Cases::allowed($r->state==='review');
 		return Cases::mutate('','create',['token'=>$token,'service'=>$v->service,'title'=>$schema['title'],'body'=>'درخواست ثبت‌شده از طریق فرم مشاوره.'],[],static function($case)use($token,$revision,$schema,$v){
 			$locked=self::owned($token,true);$form=Forms::get($v->form_id,true);
-			Cases::allowed((int)$locked->revision===$revision && $locked->state==='review' && (int)$form->published===(int)$v->id && (int)$form->active_service===(int)$v->service);
+			Cases::allowed((int)$locked->revision===$revision && $locked->state==='review' && (int)$form->published===(int)$v->id && ($locked->product?self::current($v,$locked):(int)$form->active_service===(int)$v->service));
 			$files=self::files($locked->id);$eval=FormSchema::evaluate($schema,json_decode($locked->answers,true),self::fileNames($files));
 			if($eval['errors']){FormSchema::fail('پاسخ‌ها نیاز به بازبینی دارند.');}
+			if($locked->product){Products::attach($case,$locked->product,$locked->product_version,$locked->plan,$v->id,$eval['answers']);}
 			foreach($files as $field=>$rows){$f=$eval['active'][$field]??null;Cases::allowed($f && $f['type']==='file');
 				foreach($rows as $file){
 					$doc=Cases::insert('documents',['case_id'=>$case->id,'title'=>$f['label'],'instructions'=>$f['description'],'required'=>(int)$f['required'],'formats'=>implode(',',$f['formats']),'file_limit'=>$f['mb']*MB_IN_BYTES,'visibility'=>'request','state'=>'submitted','revision'=>1,'reason'=>'']);

@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 final class Cases {
 	public const STATES = ['submitted'=>'ثبت شده','unassigned'=>'در انتظار ارجاع','review'=>'در حال بررسی','documents'=>'در انتظار مدارک','received'=>'مدارک دریافت شد','response'=>'در انتظار پاسخ مشتری','completed'=>'تکمیل شده','closed'=>'بسته شده','cancelled'=>'لغو شده'];
 	public const NEXT = ['submitted'=>['unassigned','review','cancelled'],'unassigned'=>['review','cancelled'],'review'=>['documents','response','completed','cancelled'],'documents'=>['received','review','cancelled'],'received'=>['review','documents'],'response'=>['review','cancelled'],'completed'=>['closed','review'],'closed'=>[],'cancelled'=>[]];
-	public const EVENTS = Bills::EVENTS + ['correction'=>'به‌روزرسانی اصلاح پاسخ','created'=>'پرونده ثبت شد','status'=>'وضعیت پرونده تغییر کرد','requested'=>'مدرک جدید درخواست شد','accepted'=>'مدرک پذیرفته شد','rejected'=>'اصلاح مدرک لازم است','message'=>'پیام تازه دارید','shared'=>'فایل جدید آماده دریافت است'];
+	public const EVENTS = Bills::EVENTS + ['policy_renewal'=>'نزدیک شدن پایان پوشش','policy_issued'=>'بیمه‌نامه در پرونده آماده است','correction'=>'به‌روزرسانی اصلاح پاسخ','created'=>'پرونده ثبت شد','status'=>'وضعیت پرونده تغییر کرد','requested'=>'مدرک جدید درخواست شد','accepted'=>'مدرک پذیرفته شد','rejected'=>'اصلاح مدرک لازم است','message'=>'پیام تازه دارید','shared'=>'فایل جدید آماده دریافت است'];
 	public static function table($name): string { global $wpdb; return $wpdb->prefix.'qb_'.$name; }
 	public static function rows($sql,...$args): array {
 		global $wpdb;
