@@ -113,8 +113,8 @@ final class ChannelAdmin {
 	}
 	private static function providers($tab): void {
 		$names=SmsAdapters::NAMES;
-		$docs=['kavenegar'=>'https://kavenegar.com/rest.html','melli'=>'https://github.com/Melipayamak/melipayamak-php','ippanel'=>'https://github.com/ippanel/php-rest-sdk','smsir'=>'https://api.sms.ir/swagger/v1/swagger.json'];
-		$help=['kavenegar'=>'کلید API پنل و نام الگوی تأییدشده برای ورود.','melli'=>'نام کاربری، رمز وب‌سرویس و کد عددی متن خدماتی.','ippanel'=>'کلید سازگار با API v1، خط مجاز و کد الگو.','smsir'=>'کلید API و شناسه عددی الگوی تأییدشده.'];
+		$docs=['faraz'=>'https://docs.iranpayamak.com/send-pattern-based-sms-13925177e0','kavenegar'=>'https://kavenegar.com/rest.html','melli'=>'https://github.com/Melipayamak/melipayamak-php','ippanel'=>'https://github.com/ippanel/php-rest-sdk','smsir'=>'https://api.sms.ir/swagger/v1/swagger.json'];
+		$help=['faraz'=>'کلید API، خط ارسال مجاز و کد الگوی تأییدشده لازم است.','kavenegar'=>'کلید API پنل و نام الگوی تأییدشده برای ورود.','melli'=>'نام کاربری، رمز وب‌سرویس و کد عددی متن خدماتی.','ippanel'=>'کلید سازگار با API v1، خط مجاز و کد الگو.','smsir'=>'کلید API و شناسه عددی الگوی تأییدشده.'];
 		foreach($names as $p=>$label){
 			$id=(int)get_option('qb_last_'.$p);$row=$id?(Cases::rows('SELECT account,sender FROM %i WHERE id=%d',Cases::table('connections'),$id)[0]??null):null;
 			$active=Channels::active($p);echo '<section><h2>'.esc_html($label).'</h2><p>'.esc_html(!$row?'تنظیم نشده':($active?'فعال':'غیرفعال')).'</p>';
@@ -127,13 +127,13 @@ final class ChannelAdmin {
 			self::field('sender','خط ارسال',$row->sender??'');
 
 			self::select('enabled','وضعیت',[0=>'غیرفعال',1=>'فعال'],(int)(bool)$active);self::button('ذخیره اتصال');echo '</details>';
-			if($id){self::form('probe',$tab,['provider'=>$p]);self::button('آزمون اتصال');}
+			if($id&&$p!=='faraz'){self::form('probe',$tab,['provider'=>$p]);self::button('آزمون اتصال');}
 
 			if($active){if(get_option('qb_default_sms')===$p){echo '<p>سرویس پیش‌فرض</p>';}else{self::form('default',$tab,['provider'=>$p]);self::button('انتخاب به عنوان پیش‌فرض');}}
-			echo '<p>ارسال عادی، الگوی ورود، استعلام وضعیت و اعتبار</p>';
+			echo $p==='faraz'?'<p>ارسال با الگوی تأییدشده</p>':'<p>ارسال عادی، الگوی ورود، استعلام وضعیت و اعتبار</p>';
 			$probe=get_option('qb_probe_'.$p,[]);if($id && (int)($probe['id']??0)===$id){echo '<p>آخرین اتصال تأییدشده '.esc_html(PersianDate::stamp($probe['at'])).'</p>';}
-			if($active && get_option('qb_test_sms')!==$p){self::form('test_route',$tab,['provider'=>$p]);self::button('انتخاب برای آزمون‌ها');}
-			if($active){self::form('test',$tab,['provider'=>$p]);self::field('recipient','شماره مقصد آزمایشی','','tel');echo '<label><input required type="checkbox" name="confirm_cost" value="1"> هزینه احتمالی ارسال به این شماره را می‌پذیرم.</label>';self::button('ارسال یک پیامک آزمایشی');}
+			if($active && $p!=='faraz' && get_option('qb_test_sms')!==$p){self::form('test_route',$tab,['provider'=>$p]);self::button('انتخاب برای آزمون‌ها');}
+			if($active&&$p!=='faraz'){self::form('test',$tab,['provider'=>$p]);self::field('recipient','شماره مقصد آزمایشی','','tel');echo '<label><input required type="checkbox" name="confirm_cost" value="1"> هزینه احتمالی ارسال به این شماره را می‌پذیرم.</label>';self::button('ارسال یک پیامک آزمایشی');}
 			echo '</section>';
 		}
 	}
@@ -162,7 +162,7 @@ final class ChannelAdmin {
 		if($event!=='otp'){self::select('fallback','جایگزین اختیاری',[''=>'غیرفعال']+SmsAdapters::NAMES,$d['fallback']);self::select('retries','تکرار پس از محدودیت نرخ',[0,1,2],$d['retries']);}
 		foreach(SmsAdapters::NAMES as $p=>$label){$map=$d['maps'][$p]??[];$prefix='map['.$p.']';echo '<details><summary>'.esc_html($label).'</summary>';
 			self::select($prefix.'[enabled]','نگاشت',[0=>'غیرفعال',1=>'فعال'],(int)(bool)$map);
-			self::select($prefix.'[mode]','روش ارسال',['pattern'=>'الگو']+($event==='otp'?[]:['normal'=>'متن معمولی']),$map['mode']??'pattern');
+			self::select($prefix.'[mode]','روش ارسال',['pattern'=>'الگو']+($event==='otp'||$p==='faraz'?[]:['normal'=>'متن معمولی']),$map['mode']??'pattern');
 			self::field($prefix.'[pattern]','کد الگو',$map['pattern']??'');self::field($prefix.'[sender]','خط اختصاصی الگو',$map['sender']??'');
 			self::select($prefix.'[approved]','وضعیت تأیید',[0=>'در انتظار تأیید',1=>'تأییدشده در پنل ارائه‌دهنده'],(int)($map['approved']??0));
 			foreach($allowed as $var){self::field($prefix.'[names]['.$var.']','نام جایگزین '.$var.($p==='melli'?' (arg1، arg2، …)':''),array_search($var,$map['vars']??[],true)?:'');}echo '</details>';

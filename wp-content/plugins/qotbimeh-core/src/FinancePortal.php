@@ -44,6 +44,7 @@ final class FinancePortal {
 			case 'verify':Channels::admin();$ref=Ledger::verify($read('txn'));break;
 			case 'refund':Ledger::requestRefund($read('txn'),$read('amount'),$read('reason'),$read('token'));break;
 			case 'approve':case 'reject':case 'reconcile':Ledger::resolveRefund($read('txn'),$read('refund'),$op);break;
+			case 'gateway_route':PaymentConnections::routing(absint($read('connection')),absint($read('priority')),$read('primary')==='1',$read('choice')==='1');break;
 			case 'add_gateway':PaymentConnections::add($read('adapter'),$read('label'),$read('credential'));break;
 			case 'toggle':PaymentConnections::toggle(absint($read('connection')),$read('enabled')==='1');break;
 			default:Cases::allowed(false);
@@ -90,7 +91,7 @@ final class FinancePortal {
 			if($b){
 				$active=Cases::rows('SELECT id FROM %i WHERE active_bill=%d',Cases::table('transactions'),$b->id);
 				$connections=[];
-				if(!$staff && !$active && $b->kind==='order' && $b->state==='open'){$connections=Cases::rows('SELECT id,label,test_mode FROM %i WHERE enabled=1 ORDER BY id LIMIT 100',Cases::table('gateways'));}
+				if(!$staff && !$active && $b->kind==='order' && $b->state==='open'){$connections=PaymentConnections::choices();}
 				if($manager){$history=Cases::rows('SELECT event,actor,created FROM %i WHERE bill=%d ORDER BY id DESC LIMIT 100',Cases::table('finance_events'),$b->id);}
 				$refunds=[];
 				foreach($expert?[]:array_slice($txns,0,20) as $t){
