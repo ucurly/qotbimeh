@@ -74,3 +74,15 @@ The Foundation workflow passed PHP lint and the real WordPress/MariaDB regressio
 The schema 7 preservation test, provisioning and repair checks, full WordPress/MariaDB regressions and Chromium editorial checks passed. The browser exercised six viewport sizes with light and dark article rendering. [CI run](https://github.com/ucurly/qotbimeh/actions/runs/47213075698) · [22 inspected screens](screenshots/editorial/). Two independent package builds from the same commit produced byte-identical theme and plugin ZIPs.
 
 Targeted native destination repair now rebinds stale WordPress Reading and Privacy options. A deleted static front page can be restored when WordPress clears its settings during deletion. Replacement legal pages start in draft.
+
+## QOTBIME-008
+
+Added schema 8 tariff drafts, immutable published rules, worksheet inspection/mapping/preview, transactional import, publication conflict checks, simulations and immutable quotation calculation snapshots. No real product configuration is bundled. Synthetic workbook, pricing, upgrade, concurrent publication and browser coverage run alongside the existing WordPress suites. Operational instructions and supported formats are in [PRICING.md](PRICING.md).
+
+The full disposable WordPress/MariaDB and browser workflow passed on commit 93b2d5f. Verified paired installations build byte-identical ZIPs. [Desktop workbook preview](screenshots/pricing/pricing-preview-1440-light.jpg) · [Mobile workbook preview](screenshots/pricing/pricing-preview-390-dark.jpg) · [Calculation history](screenshots/pricing/pricing-calculation.jpg).
+
+## QOTBIME-008-R1
+
+Extended PR #11 with versioned typed facts and form mappings, grouped predicates, multidimensional table imports, tier charges, fixed precision and atomic successor publication. Existing tariff arrays continue through engine 1, and engine 2 writes immutable financial breakdowns to the same schema 8 tables. [Configuration and supported workbook limits](PRICING.md)
+
+[WordPress/MariaDB and Chromium CI](https://github.com/ucurly/qotbimeh/actions/runs/47553551427) passed the original platform suites, nested predicates, decimal/tier math, missing and overlapping rows, 800-row workbook import, approved form mapping, immutable quote history and concurrent atomic replacement. The browser created a multidimensional tariff, imported lookup and rule sheets, issued a case quotation and checked five widths plus short landscape in both themes. [Editor](screenshots/pricing/pricing-r1-editor-1440-light.jpg) · [Conditions](screenshots/pricing/pricing-r1-conditions.jpg) · [Lookup preview](screenshots/pricing/pricing-r1-lookup.jpg) · [Mobile](screenshots/pricing/pricing-r1-editor-390-dark.jpg).

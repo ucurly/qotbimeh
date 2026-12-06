@@ -2,7 +2,7 @@
 use Qotbimeh\Core\{Cases,Destinations,Provisioning,Schema};
 if(PHP_SAPI!=='cli'||getenv('QB_DISPOSABLE_TEST')!=='1'){exit(1);}
 require '/var/www/html/wp-load.php';
-if(wp_get_environment_type()!=='local'||get_option('blog_public')||!Schema::ready()||Schema::VERSION!==7){throw new RuntimeException('Disposable schema 7 site required');}
+if(wp_get_environment_type()!=='local'||get_option('blog_public')||!Schema::ready()||Schema::VERSION<7){throw new RuntimeException('Disposable schema 7 site required');}
 global $wpdb;
 function setup_snapshot(){
 	global $wpdb;

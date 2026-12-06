@@ -32,3 +32,5 @@ PHP sodium protects provider credential revisions. Existing WordPress mail trans
 ## QOTBIME-007
 
 No additional runtime dependency. Native posts, Gutenberg and WordPress taxonomies support educational publishing. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+The schema 8 import reader uses maintained PHP ZipArchive/libzip and SimpleXML/libxml2 extensions for the bounded tabular XLSX contract. No Composer package or external plugin is shipped. OpenSpout 4.x provides streaming spreadsheet access. PhpSpreadsheet offers richer XLS/XLSX and formula functionality. Both have wider format behavior and deployment requirements than the values-only contract needs. No third-party reader code is redistributed. Binary XLS conversion is an offline administrator step. [OpenSpout](https://github.com/openspout/openspout/tree/4.x) · [PhpSpreadsheet and its MIT license](https://github.com/PHPOffice/PhpSpreadsheet) · [PHP ZIP](https://www.php.net/manual/en/book.zip.php) · [PHP SimpleXML](https://www.php.net/manual/en/book.simplexml.php)
