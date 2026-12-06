@@ -25,12 +25,13 @@ get_header();?>
 <section class="request-shell finance-shell"><header><h1><?php echo esc_html($b?($b->kind==='quote'?'پیشنهاد مالی':'سفارش و صورتحساب'):'امور مالی');?></h1></header>
 <?php if($notice):?><p role="alert"><?php echo esc_html($notice);?></p><?php endif;
 if(!$b):
-	if($manager):?><details class="case-panel" <?php echo $caseRef?'open':'';?>><summary>ثبت پیشنهاد یا سفارش</summary><?php
-	$form('issue');$field('case','شماره پرونده',$caseRef);?><label>نوع سند<select name="kind"><option value="quote">پیشنهاد مالی</option><option value="order">سفارش مصوب</option></select></label><?php $edit();$submit('ثبت سند');?></details><?php endif;
+	if($manager&&(!isset($productConfig)||in_array($productConfig['pricing'],['review','negotiated'],true))):?><details class="case-panel" <?php echo $caseRef?'open':'';?>><summary>ثبت پیشنهاد یا سفارش</summary><?php
+	$form('issue');$field('case','شماره پرونده',$caseRef);?><label>نوع سند<select name="kind"><option value="quote">پیشنهاد مالی</option><?php if(!isset($productConfig)):?><option value="order">سفارش مصوب</option><?php endif;?></select></label><?php $edit();$submit('ثبت سند');?></details><?php endif;
 	foreach($activeTariffs??[] as $rate){
 		echo '<details class="case-panel"><summary>'.esc_html('پیشنهاد تعرفه‌ای · '.$rate->title.' · '.$rate->scope.' · نسخه '.$rate->version).'</summary>';
 		$form('tariff_quote','',['case'=>$caseRef,'tariff'=>$rate->id]);
 		$definition=json_decode($rate->rules,true);
+		if(isset($productConfig['plan_input'])){unset($definition['inputs'][$productConfig['plan_input']]);}
 		if(isset($definition['engine'])){\Qotbimeh\Core\PricingFields::render($definition['inputs']);}
 		else{foreach(array_unique(array_filter(array_column($definition,'fact'))) as $fact){$field("facts[$fact]",$fact);}}
 		$field('terms','شرایط پرداخت','',false);$field('expires','آخرین روز اعتبار پیشنهاد (شمسی)');$submit('صدور پیشنهاد با تعرفه');echo '</details>';

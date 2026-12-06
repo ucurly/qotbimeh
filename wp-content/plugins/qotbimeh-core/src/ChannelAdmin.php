@@ -66,6 +66,7 @@ final class ChannelAdmin {
 					$email=Portal::input('from');Cases::allowed(!$email || is_email($email));update_option('qb_email_sender',$email,false);
 					update_option('qb_delivery_days',max(7,min(365,absint(Portal::input('days')))),false);Access::audit('notification_settings');break;
 				case 'test':
+					Cases::allowed($p==='wp_mail'||Portal::input('confirm_cost')==='1');
 					Cases::allowed(MobileAuth::allow('channel_test','global',5,3600));
 					self::testSend($p,Portal::input('recipient'));
 					$notice='درخواست آزمایشی پذیرفته شد. تحویل به گیرنده هنوز تأیید نشده است.';break;
@@ -132,7 +133,7 @@ final class ChannelAdmin {
 			echo '<p>ارسال عادی، الگوی ورود، استعلام وضعیت و اعتبار</p>';
 			$probe=get_option('qb_probe_'.$p,[]);if($id && (int)($probe['id']??0)===$id){echo '<p>آخرین اتصال تأییدشده '.esc_html(PersianDate::stamp($probe['at'])).'</p>';}
 			if($active && get_option('qb_test_sms')!==$p){self::form('test_route',$tab,['provider'=>$p]);self::button('انتخاب برای آزمون‌ها');}
-			if($active){self::form('test',$tab,['provider'=>$p]);self::field('recipient','شماره مقصد آزمایشی','','tel');self::button('ارسال یک پیامک آزمایشی');}
+			if($active){self::form('test',$tab,['provider'=>$p]);self::field('recipient','شماره مقصد آزمایشی','','tel');echo '<label><input required type="checkbox" name="confirm_cost" value="1"> هزینه احتمالی ارسال به این شماره را می‌پذیرم.</label>';self::button('ارسال یک پیامک آزمایشی');}
 			echo '</section>';
 		}
 	}
@@ -206,7 +207,7 @@ final class ChannelAdmin {
 			foreach(MessageTemplates::EVENTS as $event=>$spec){$version=(int)get_option('qb_template_'.$event);$d=$version?MessageTemplates::load($version):[];echo '<section><strong>'.esc_html($spec[0]).'</strong> · '.esc_html(in_array($event,['reply','assigned','reassigned','overdue','deadline'],true)?'کارشناس فعلی':'مشتری').' · '.esc_html(($d['provider']??'')?:'پیامک غیرفعال').(!empty($d['email'])?' · ایمیل فعال':'').'<p><a class="button" href="'.esc_url(self::url('templates',['event'=>$event])).'">تنظیم الگو و کانال‌ها</a></p>';
 				if(!in_array($event,['otp','registration','deadline','overdue'],true)){self::form('in_app','rules',['event'=>$event]);self::select('enabled','نمایش در مرکز اعلان',[1=>'فعال',0=>'غیرفعال'],get_option('qb_in_app_'.$event,1));self::button('ذخیره قاعده');}echo '</section>';}return;
 		}
-		$test=get_option('qb_test_sms');if(isset(SmsAdapters::NAMES[$test]) && Channels::active($test)){echo '<section><h2>پیامک آزمایشی · '.esc_html(SmsAdapters::NAMES[$test]).'</h2>';self::form('test','overview',['provider'=>$test]);self::field('recipient','شماره مقصد آزمایشی','','tel');self::button('ارسال یک پیامک آزمایشی');echo '</section>';}
+		$test=get_option('qb_test_sms');if(isset(SmsAdapters::NAMES[$test]) && Channels::active($test)){echo '<section><h2>پیامک آزمایشی · '.esc_html(SmsAdapters::NAMES[$test]).'</h2>';self::form('test','overview',['provider'=>$test]);self::field('recipient','شماره مقصد آزمایشی','','tel');echo '<label><input required type="checkbox" name="confirm_cost" value="1"> هزینه احتمالی ارسال به این شماره را می‌پذیرم.</label>';self::button('ارسال یک پیامک آزمایشی');echo '</section>';}
 		echo '<section><h2>ورود با پیامک</h2><p>'.esc_html(Delivery::ready()?'سرویس انتخاب‌شده پیکربندی شده است.':'سرویس ارسال کد ورود آماده نیست.').'</p><a class="button" href="'.esc_url(self::url('templates',['event'=>'otp'])).'">تنظیم مسیر ورود</a></section>';
 		$t=(int)get_option('qb_last_worker');echo '<section><h2>پردازش صف</h2><p>'.esc_html($t?PersianDate::stamp(gmdate('Y-m-d H:i:s',$t)):'در انتظار نخستین اجرا').'</p>'.(time()-$t>300?'زمان‌بندی وردپرس را بررسی کنید.':'').'</section>';
 		$failures=Cases::rows("SELECT COUNT(*) n FROM %i WHERE created>=UTC_TIMESTAMP()-INTERVAL 1 DAY AND state IN ('unknown','rejected','failed')",Cases::table('dispatch'))[0]->n;

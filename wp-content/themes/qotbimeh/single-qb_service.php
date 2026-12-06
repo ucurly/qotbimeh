@@ -12,4 +12,5 @@ if ( post_password_required() ) { part( 'reading' ); continue; }
 <?php foreach ( array( 'coverage' => 'پوشش‌ها', 'benefits' => 'مزایا', 'exclusions' => 'استثناها', 'documents' => 'مدارک لازم' ) as $key => $label ) {
 	if ( meta( $key ) ) { part( 'accordion', array( 'title' => translate( $label, 'qotbimeh' ), 'text' => meta( $key ) ) ); }
 } ?></article>
+<?php part('products'); ?>
 <?php related( 'qb_category', 'qb_service' ); endwhile; get_footer(); ?>

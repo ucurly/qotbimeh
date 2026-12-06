@@ -65,3 +65,6 @@ register_deactivation_hook( __FILE__, static function () {
 	wp_clear_scheduled_hook('qb_message_tick');
 	delete_option( 'rewrite_rules' );
 } );
+
+ProductPortal::boot();
+ProductAdmin::boot();

@@ -26,6 +26,10 @@ final class Portal {
 			self::cookie('qb_intake_service','',time()-3600);
 			if (get_post_type($service)==='qb_service' && get_post_status($service)==='publish') { $url=add_query_arg('service',$service,self::url('intake')); }
 		}
+		if($route==='account'&&!empty($_COOKIE['qb_product_intent'])){
+			$params=json_decode(wp_unslash((string)$_COOKIE['qb_product_intent']),true);self::cookie('qb_product_intent','',time()-3600);
+			if(is_array($params)){$url=CasePortal::url('intake',['product'=>absint($params['product']??0),'version'=>absint($params['version']??0),'plan'=>sanitize_key($params['plan']??'')]);}
+		}
 		wp_safe_redirect( $url, 303 ); exit;
 	}
 	private static function cookie( $name, $value, $expiry ): void {
@@ -85,6 +89,7 @@ final class Portal {
 			}
 		}
 		if ( ! $public && ! $user->exists() ) {
+			if($route==='intake'&&CasePortal::query('product')){self::cookie('qb_product_intent',wp_json_encode(['product'=>absint(CasePortal::query('product')),'version'=>absint(CasePortal::query('version')),'plan'=>sanitize_key(CasePortal::query('plan'))]),time()+900);}
 			if ($route==='intake' && ($service=absint(CasePortal::query('service')))) { self::cookie('qb_intake_service',(string)$service,time()+900); }
 			self::go( 'login' );
 		}

@@ -4,6 +4,7 @@ $title = is_search() ? sprintf( __( 'نتایج جستجو برای «%s»', 'qo
 echo '<h1>' . esc_html( wp_strip_all_tags( $title ) ?: __( 'مجله بیمه', 'qotbimeh' ) ) . '</h1>';
 if ( is_archive() ) { the_archive_description( '<div class="prose">', '</div>' ); }
 if ( is_post_type_archive( 'qb_service' ) ) {
+	part('products');
 	$terms = get_terms( array( 'taxonomy' => 'qb_category', 'hide_empty' => true ) );
 	if ( $terms && ! is_wp_error( $terms ) ) {
 		echo '<nav class="controls" aria-label="' . esc_attr__( 'دسته‌بندی خدمات', 'qotbimeh' ) . '">';

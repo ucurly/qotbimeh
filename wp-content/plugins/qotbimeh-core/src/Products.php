@@ -7,6 +7,7 @@ final class Products {
 		$id='id bigint unsigned NOT NULL AUTO_INCREMENT';$pk='PRIMARY KEY  (id)';
 		return array_map(static fn($v)=>implode(",\n",$v),[
 			'products'=>[$id,'title varchar(160) NOT NULL','draft longtext NOT NULL','revision int unsigned NOT NULL DEFAULT 1','published bigint unsigned NOT NULL DEFAULT 0','service bigint unsigned NOT NULL DEFAULT 0','insurer bigint unsigned NOT NULL DEFAULT 0','visible tinyint NOT NULL DEFAULT 0','available tinyint NOT NULL DEFAULT 0','archived tinyint NOT NULL DEFAULT 0','position int unsigned NOT NULL DEFAULT 0',$pk,'KEY catalog (service,visible,archived,position,id)','KEY insurer (insurer,visible,id)'],
+			'product_imports'=>['digest char(64) NOT NULL','product bigint unsigned NOT NULL','package longtext NOT NULL','PRIMARY KEY  (digest)','UNIQUE KEY product (product)'],
 			'product_versions'=>[$id,'product bigint unsigned NOT NULL','revision int unsigned NOT NULL','config longtext NOT NULL','actor bigint unsigned NOT NULL','created datetime NOT NULL',$pk,'UNIQUE KEY revision (product,revision)'],
 			'product_scopes'=>['service bigint unsigned NOT NULL','scope varchar(40) NOT NULL','product bigint unsigned NOT NULL','PRIMARY KEY  (service,scope)'],
 			'product_cases'=>['case_id bigint unsigned NOT NULL','product bigint unsigned NOT NULL','version bigint unsigned NOT NULL','insurer bigint unsigned NOT NULL','plan varchar(40) NOT NULL','form_version bigint unsigned NOT NULL DEFAULT 0','evaluation text NOT NULL','reviewer bigint unsigned NOT NULL DEFAULT 0','PRIMARY KEY  (case_id)','KEY filter (product,insurer,plan,case_id)','KEY insurer (insurer,case_id)'],
@@ -39,7 +40,7 @@ final class Products {
 				elseif(in_array($op,['save','publish'],true)){
 					$d=ProductConfig::clean($raw);$changes+=['draft'=>Forms::json($d),'title'=>$d['title']];
 					if($op==='publish'){
-						$d=ProductConfig::ready($d);$version=Cases::insert('product_versions',['product'=>$id,'revision'=>$expected+1,'config'=>Forms::json($d),'actor'=>get_current_user_id(),'created'=>Cases::now()]);
+						ProductPackage::publication($id,$d);$d=ProductConfig::ready($d);$version=Cases::insert('product_versions',['product'=>$id,'revision'=>$expected+1,'config'=>Forms::json($d),'actor'=>get_current_user_id(),'created'=>Cases::now()]);
 						if($d['pricing']==='tariff'){
 							foreach(array_unique(array_filter(array_merge([$d['scope']],array_column($d['plans'],'scope')))) as $scope){
 								global $wpdb;$t=Cases::table('product_scopes');

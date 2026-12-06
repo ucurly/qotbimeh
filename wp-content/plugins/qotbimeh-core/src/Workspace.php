@@ -23,7 +23,7 @@ final class Workspace {
 	public function __construct(array $input=[],bool $allDates=false) {
 		$this->actor=Cases::actor(); Cases::allowed(Cases::staff());
 		$f=[];
-		foreach (['from','to','status','service','expert','customer','query','queue','sort','active_since'] as $name) {
+		foreach (['from','to','status','service','expert','customer','query','queue','sort','active_since','product','insurer','plan'] as $name) {
 			$f[$name]=is_string($input[$name]??null)?mb_substr(sanitize_text_field($input[$name]),0,100):'';
 		}
 		$today=new \DateTimeImmutable('today',wp_timezone());
@@ -45,6 +45,9 @@ final class Workspace {
 			$this->condition('c.expert=%d',$this->actor);
 		}
 		foreach (['service','expert','customer'] as $key) {if ($f[$key]!=='') {$this->condition("c.$key=%d",absint($f[$key]));}}
+		foreach(['product','insurer','plan'] as $key){
+			if($f[$key]!==''){Cases::allowed(Cases::manager());$this->condition("EXISTS (SELECT 1 FROM %i pc WHERE pc.case_id=c.id AND pc.$key=%s)",Cases::table('product_cases'),$f[$key]);}
+		}
 		if ($f['status']) {Cases::allowed(isset(Cases::STATES[$f['status']])); $this->condition('c.status=%s',$f['status']);}
 		if ($f['active_since']) {$this->condition('c.updated >= %s',self::deadline($f['active_since'].'T00:00'));}
 		if ($f['query']!=='') {
