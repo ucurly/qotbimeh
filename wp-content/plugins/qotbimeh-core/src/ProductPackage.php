@@ -15,14 +15,20 @@ final class ProductPackage {
 		$raw=$p['product'];
 		$allowed=array_diff(array_keys(ProductConfig::clean(Products::initial())),['service','insurer','form_version','image','approved','available','visible']);
 		PricingInputs::require(!array_diff(array_keys($raw),$allowed),'بسته حاوی شناسه محلی یا تنظیم غیرمجاز است.');
-		ProductConfig::clean($raw);
+		$clean=ProductConfig::clean($raw);
+		foreach(['plans','coverage','conditions','documents'] as $list){
+			foreach($raw[$list]??[] as $r){
+				$canonical=$clean[$list][$r['key']];PricingInputs::require(!array_diff_key($r,$canonical),'گزینه ناشناخته در مشخصات محصول.');
+				foreach(['available','required','review_needed'] as $flag){PricingInputs::require(!isset($r[$flag])||is_bool($r[$flag]),'وضعیت باید بله یا خیر باشد.');}
+			}
+		}
 		foreach(['sources','questions','examples','tariffs'] as $k){$p[$k]??=[];PricingInputs::require(is_array($p[$k])&&count($p[$k])<=40,'تعداد ورودی‌ها بیش از حد است.');}
 		foreach(array_merge($p['sources'],$p['questions']) as $v){PricingInputs::require(is_string($v)&&mb_strlen($v)<=1000,'ارجاع منبع یا پرسش معتبر نیست.');}
 		if(isset($p['form'])){$p['form']=FormSchema::clean($p['form'],true);}
 		foreach($p['tariffs'] as $scope=>$def){
 			Premium::key($scope);PremiumV2::check(self::localDefinition($def,1));
 		}
-		foreach($p['examples'] as $ex){PricingInputs::require(is_array($ex)&&isset($p['tariffs'][$ex['scope']??''])&&is_array($ex['inputs']??null)&&is_int($ex['expected_irr']??null)&&$ex['expected_irr']>=0,'نمونه محاسبه معتبر نیست.');}
+		foreach($p['examples'] as $ex){PricingInputs::require(is_array($ex)&&!array_diff(array_keys($ex),['scope','inputs','expected_irr'])&&isset($p['tariffs'][$ex['scope']??''])&&is_array($ex['inputs']??null)&&is_int($ex['expected_irr']??null)&&$ex['expected_irr']>=0,'نمونه محاسبه معتبر نیست.');}
 		return $p;
 	}
 	public static function map(array $p,array $map):array {

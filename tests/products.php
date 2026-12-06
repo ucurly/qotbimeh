@@ -5,6 +5,18 @@ require '/var/www/html/wp-load.php';
 if(wp_get_environment_type()!=='local'||get_option('blog_public')){exit(1);}
 function product_assert($ok,$msg){if(!$ok){throw new RuntimeException($msg);}}
 function product_denied(callable $f){try{$f();}catch(DomainException|InvalidArgumentException $expected){return;}throw new RuntimeException('Unexpected authorization');}
+global $wpdb;
+$baseline=[];foreach(['cases','bills','transactions','versions','form_versions','tariffs','notifications','identity'] as $name){
+	$baseline[$name]=$wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i',Cases::table($name)));
+}
+foreach(array_keys(Products::tables()) as $name){$wpdb->query($wpdb->prepare('DROP TABLE %i',Cases::table($name)));}
+foreach(['forms'=>['product_only'],'requests'=>['product','product_version','plan'],'documents'=>['product_stage','review_needed']] as $name=>$cols){
+	foreach($cols as $column){$wpdb->query($wpdb->prepare('ALTER TABLE %i DROP COLUMN %i',Cases::table($name),$column));}
+}
+update_option(Schema::OPTION,8);Schema::upgrade();Schema::upgrade();
+product_assert(Schema::ready(),'Schema 8 migration');foreach($baseline as $name=>$count){
+	product_assert($count===$wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM %i',Cases::table($name))),'Prior record count changed');
+}
 $admin=get_users(['role'=>'administrator','number'=>1])[0];wp_set_current_user($admin->ID);
 $insurer=wp_insert_post(['post_type'=>'qb_insurer','post_title'=>'شرکت نمونه آزمون','post_status'=>'publish']);update_post_meta($insurer,'_qb_public','1');
 $service=get_posts(['post_type'=>'qb_service','numberposts'=>1])[0]->ID;
@@ -62,3 +74,20 @@ $day=current_datetime()->format('Y-m-d');$policy=['document'=>$doc,'number'=>'sy
 product_assert(count(Cases::rows('SELECT id FROM %i WHERE case_id=%d AND event=%s',Cases::table('notifications'),$c->id,'policy_renewal'))===1,'Duplicated reminder');
 Products::change('archive',$id,2);product_denied(fn()=>Products::selection($id,$v,''));product_assert(\Qotbimeh\Core\Bills::scope($quote)->amount==14500,'Historical quote changed');
 echo "Imported tariff, fixed independent IRR example, commercial controls, paid order, explicit issuance, archive and reminder checks passed.\n";
+
+$bundle=$q;$bundle['product']['scope']='rollback_demo';$bundle['tariffs']=['rollback_demo'=>$q['tariffs']['product_test'],'product_test'=>$q['tariffs']['product_test']];$bundle['tariffs']['product_test']['rules'][0]['value']=16500;$bundle['examples']=[];
+product_denied(fn()=>ProductPackage::commit($bundle,$service,$company2,0));
+product_assert(!Cases::rows('SELECT id FROM %i WHERE scope=%s',Cases::table('tariffs'),'rollback_demo'),'Nested tariff commit leaked on conflict');
+$schema=\\Qotbimeh\\Core\\FormSchema::initial();$schema['steps'][0]['fields']=[['id'=>'units','label'=>'تعداد','type'=>'integer','required'=>true]];
+$formId=\\Qotbimeh\\Core\\Forms::change('new',0,0,[],0);\\Qotbimeh\\Core\\Forms::change('product_publish',$formId,1,$schema,$service);$fv=(int)\\Qotbimeh\\Core\\Forms::get($formId)->published;
+$d=Products::initial();$d['title']='اختصاصی آزمون';$d['insurer']=$company2;$d['service']=$service;$d['form']='dedicated';$d['form_version']=$fv;$d['terms']='آزمایشی';$d['approved']=$d['available']=true;
+$d['conditions']=[['key'=>'under','label'=>'شرط آزمایشی','effect'=>'block_apply','field'=>'units','op'=>'le','value'=>'2']];
+$d['documents']=[['key'=>'proof','label'=>'مدرک نمونه','required'=>true,'review_needed'=>true,'stage'=>'quotation']];
+$private=Products::change('new',0,0);Products::change('publish',$private,1,$d);$pv=(int)Products::get($private)->published;
+wp_set_current_user($customer);product_denied(fn()=>Products::selection($private,$pv,'',false));
+$token=wp_generate_uuid4();$draft=\\Qotbimeh\\Core\\FormRequests::start($service,$token,$private,$pv);
+product_assert((int)$draft->version_id===$fv,'Wrong dedicated form');
+$apply=fn($n)=>Cases::mutate('','create',['token'=>wp_generate_uuid4(),'service'=>$service,'title'=>'آزمون مدارک','body'=>'آزمون'],[],fn($case)=>Products::attach($case,$private,$pv,'',$fv,['units'=>$n]));
+product_denied(fn()=>$apply('2'));$allowed=Cases::one($apply('3'));$slot=Cases::rows('SELECT product_stage,required FROM %i WHERE case_id=%d',Cases::table('documents'),$allowed->id);
+product_assert(count($slot)===1&&$slot[0]->product_stage==='quotation'&&$slot[0]->required,'Document contract');
+echo "Migration from schema 8, nested rollback, dedicated form binding, independent visibility, case eligibility and private document requirements passed.\\n";
