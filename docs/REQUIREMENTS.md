@@ -33,3 +33,7 @@ Customers may approve an exact quotation revision and pay an order. Managers ent
 ## QOTBIME-007
 
 Educational content uses native posts, categories, tags and Gutenberg. Dedicated academy, LMS, courses, instructors, enrollments, certificates and course purchases have been removed from the product scope. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+## Product workflows (009)
+
+Approved scope includes configurable product contracts, portable draft import, human-reviewed pricing examples, optional commercial gateway adapters and manual issuance. Insurer approval, actual rates and commercial terms must come from the business owner.

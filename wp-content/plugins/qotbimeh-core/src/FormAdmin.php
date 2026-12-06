@@ -37,16 +37,16 @@ final class FormAdmin {
 		if(!$id){
 			self::action('new');echo '<button class="button button-primary">ساخت فرم</button></form>';
 			$q=sanitize_text_field(wp_unslash($_GET['s']??''));$filter=sanitize_key($_GET['status']??'');$pg=max(1,absint($_GET['paged']??1));
-			$where=match($filter){'archived'=>'archived=1','active'=>'active_service IS NOT NULL','draft'=>'archived=0 AND active_service IS NULL',default=>'1=1'};
+			$where=match($filter){'archived'=>'archived=1','active'=>'(active_service IS NOT NULL OR product_only=1)','draft'=>'archived=0 AND active_service IS NULL AND product_only=0',default=>'1=1'};
 			echo '<form method="get"><input type="hidden" name="page" value="qb-forms"><label>عنوان <input name="s" value="'.esc_attr($q).'"></label> <label>وضعیت <select name="status">';
 			foreach([''=>'همه','draft'=>'پیش‌نویس','active'=>'منتشرشده','archived'=>'بایگانی'] as $k=>$v){echo '<option value="'.esc_attr($k).'" '.selected($k,$filter,false).'>'.esc_html($v).'</option>';}
 			echo '</select></label> <button class="button">جستجو</button></form>';
-			$rows=Cases::rows("SELECT id,title,archived,active_service FROM %i WHERE $where AND title LIKE %s ORDER BY id DESC LIMIT 21 OFFSET %d",Cases::table('forms'),'%'.$GLOBALS['wpdb']->esc_like($q).'%',20*($pg-1));
-			foreach(array_slice($rows,0,20) as $row){echo '<p><a class="button" href="'.esc_url(self::url($row->id)).'">'.esc_html($row->title).'</a> '.esc_html($row->archived?'بایگانی':($row->active_service?'منتشرشده':'پیش‌نویس')).'</p>';}
+			$rows=Cases::rows("SELECT id,title,archived,active_service,product_only FROM %i WHERE $where AND title LIKE %s ORDER BY id DESC LIMIT 21 OFFSET %d",Cases::table('forms'),'%'.$GLOBALS['wpdb']->esc_like($q).'%',20*($pg-1));
+			foreach(array_slice($rows,0,20) as $row){echo '<p><a class="button" href="'.esc_url(self::url($row->id)).'">'.esc_html($row->title).'</a> '.esc_html($row->archived?'بایگانی':(($row->active_service||$row->product_only)?'منتشرشده':'پیش‌نویس')).'</p>';}
 			foreach([$pg-1=>'قبلی',$pg+1=>'بعدی'] as $n=>$label){if($n>0 && ($n<$pg || count($rows)>20)){echo '<a class="button" href="'.esc_url(add_query_arg('paged',$n)).'">'.esc_html($label).'</a>';}}
 		}else{
 			$f=Forms::get($id);$schema=json_decode($f->draft,true);
-			echo '<p><a href="'.esc_url(self::url()).'">فهرست فرم‌ها</a> · '.esc_html($f->archived?'بایگانی':($f->active_service?'نسخه منتشرشده فعال است':'در دست ویرایش')).'</p>';
+			echo '<p><a href="'.esc_url(self::url()).'">فهرست فرم‌ها</a> · '.esc_html($f->archived?'بایگانی':(($f->active_service||$f->product_only)?'نسخه منتشرشده فعال است':'در دست ویرایش')).'</p>';
 			if(!$f->archived){
 				if(is_file(get_theme_file_path('assets/request.js'))){wp_enqueue_script('qb-preview',get_theme_file_uri('assets/request.js'),[],'0.5.0',true);}
 				wp_enqueue_script('qb-builder',plugins_url('../assets/form-builder.js',__FILE__),[],'0.5.0',true);

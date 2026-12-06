@@ -63,3 +63,7 @@ Destinations resolves native Pages, archives and existing portal controllers. Pr
 QOTBIME-008 separates pure ordered premium arithmetic from private workbook parsing, transactional tariff storage and quotation issuance. The three additive schema 8 tables, locking boundaries and snapshot contract are documented in [PRICING.md](PRICING.md).
 
 R1 dispatches list-shaped definitions to the original engine and explicit engine-2 objects to the multidimensional evaluator. Input normalization, bounded predicates and table validation are separate from quotation creation. The existing tariff row and financial transaction hold the full version and its result. Atomic replacement checks the named predecessor and both revisions within the existing service lock. No schema migration is required. [Contracts and arithmetic](PRICING.md)
+
+## Product workflows (009)
+
+Schema 9 stores draft products, immutable product_versions, product_scopes, case-level product_cases, product_adjustments, import provenance in product_imports and manually issued policies. Existing form requests pin their product, version and plan. Existing document slots carry collection stage and review requirements. Insurers use private WordPress content records. Product, tariff and quotation snapshots serve separate purposes. See [products](PRODUCTS.md) and [package contract](PRODUCT_PACKAGE.md).

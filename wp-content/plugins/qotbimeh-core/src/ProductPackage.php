@@ -25,6 +25,16 @@ final class ProductPackage {
 		foreach($p['examples'] as $ex){PricingInputs::require(is_array($ex)&&isset($p['tariffs'][$ex['scope']??''])&&is_array($ex['inputs']??null)&&is_int($ex['expected_irr']??null)&&$ex['expected_irr']>=0,'نمونه محاسبه معتبر نیست.');}
 		return $p;
 	}
+	public static function map(array $p,array $map):array {
+		$tariffs=[];foreach($p['tariffs'] as $key=>$v){
+			$name=Premium::key($map[$key]??$key);PricingInputs::require(!isset($tariffs[$name]),'دو تعرفه به یک محدوده نگاشت شده‌اند.');$tariffs[$name]=$v;
+		}
+		$p['tariffs']=$tariffs;
+		if(!empty($p['product']['scope'])){$p['product']['scope']=$map[$p['product']['scope']]??$p['product']['scope'];}
+		foreach($p['product']['plans']??[] as $key=>$plan){if(!empty($plan['scope'])){$p['product']['plans'][$key]['scope']=$map[$plan['scope']]??$plan['scope'];}}
+		foreach($p['examples'] as &$example){$example['scope']=$map[$example['scope']]??$example['scope'];}unset($example);
+		return $p;
+	}
 	private static function localDefinition(array $def,int $form):array {
 		foreach($def['inputs']??[] as $key=>$v){
 			PricingInputs::require(!isset($v['version']),'شناسه محلی فرم در بسته مجاز نیست.');
@@ -37,7 +47,8 @@ final class ProductPackage {
 			try{$r=PremiumV2::calculate(self::localDefinition($p['tariffs'][$ex['scope']],1),$ex['inputs']);if($r['eligible']&&$r['amount']===$ex['expected_irr']){continue;}}catch(\InvalidArgumentException $e){}
 			$issues[]='نتیجه نمونه محاسبه شماره '.($i+1).' با مبلغ مورد انتظار برابر نیست.';
 		}
-		if(($p['product']['pricing']??'consult')==='tariff'&&(!$p['examples']||!$p['sources'])){$issues[]='تعرفه نیاز به منبع و نمونه محاسبه مستقل دارد.';}
+		$scopes=array_unique(array_filter(array_merge([$p['product']['scope']??''],array_column($p['product']['plans']??[],'scope'))));
+		if(($p['product']['pricing']??'consult')==='tariff'&&(!$scopes||array_diff($scopes,array_keys($p['tariffs']))||array_diff($scopes,array_column($p['examples'],'scope'))||!$p['sources'])){$issues[]='تعرفه نیاز به منبع و نمونه محاسبه مستقل دارد.';}
 		return $issues;
 	}
 	public static function commit(array $p,int $service,int $insurer,int $form):int {

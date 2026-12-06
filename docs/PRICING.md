@@ -54,3 +54,7 @@ Select the sheet and map its columns. Rule imports require code, label and type;
 The parser accepts at most eight worksheets, 1,000 data rows per sheet, 32 columns and 32,000 cells per workbook. Limits include 2 MiB compressed, 8 MiB total expanded, 160 ZIP entries, 2 MiB per XML part and 240 characters per cell. Advanced tariffs support 32 inputs, 100 rules, eight tables, 1,000 rows per table and 2,000 rows total. Long condition trees can be entered through the builder when they exceed the Excel cell limit. Only administrators can see import data. The staged lookup preview expires after 15 minutes.
 
 Signed numeric inputs are supported for comparisons and dimensions. Quantities for multiplication and tier charges must be nonnegative. Input magnitude after scaling must fit 10,000,000,000. For example, precision 4 permits values up to 1,000,000.0000. Quote snapshots include original supplied or defaulted values, input definitions, working precision, evaluated operations and the version-pinned field sources.
+
+## Product workflows (009)
+
+The product fixes the service and tariff scope and can map the selected plan to a typed enum input. Bound cases resolve the active date-eligible tariff server-side. Mandatory product pricing rejects negotiated amounts, direct orders and unrelated tariff IDs. Existing unbound cases retain negotiated pricing. A published tariff update never rewrites an existing quotation.

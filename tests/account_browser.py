@@ -174,7 +174,7 @@ with sync_playwright() as pw:
     from pricing_browser import exercise as pricing_checks
     pricing_checks(admin,manager,cli,BASE,OUT)
     from products_browser import exercise as product_checks
-    product_checks(admin,manager,BASE,OUT)
+    product_checks(admin,manager,page,cli,BASE,OUT)
     assert not errors,errors
     browser.close()
 receiver.terminate()

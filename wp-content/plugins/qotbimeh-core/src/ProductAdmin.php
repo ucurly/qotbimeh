@@ -18,12 +18,16 @@ final class ProductAdmin {
 		echo '<form method="post" enctype="multipart/form-data" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="qb_products"><input type="hidden" name="id" value="'.esc_attr($id).'">';wp_nonce_field('qb_product_'.$id);
 	}
 	public static function button(string $op,string $label):void{echo '<button class="button button-primary" name="op" value="'.esc_attr($op).'">'.esc_html($label).'</button> ';}
-	private static function choices():array{
+	private static function choices(array $draft=[]):array{
 		$options=[];foreach(['service'=>'qb_service','insurer'=>'qb_insurer'] as $k=>$type){
 			$options[$k]=[''=>'انتخاب کنید'];foreach(get_posts(['post_type'=>$type,'post_status'=>['publish','draft'],'posts_per_page'=>200,'orderby'=>'title','order'=>'ASC']) as $p){$options[$k][$p->ID]=$p->post_title;}
 		}
 		$options['form_version']=[''=>'انتخاب کنید'];foreach(Cases::rows('SELECT published,title FROM %i WHERE published>0 AND archived=0 ORDER BY title LIMIT 200',Cases::table('forms')) as $r){$options['form_version'][$r->published]=$r->title;}
-		$options['scope']=[''=>'بدون تعرفه'];foreach(Cases::rows('SELECT scope,title FROM %i WHERE state=%s ORDER BY id DESC LIMIT 200',Cases::table('tariffs'),'active') as $r){$options['scope'][$r->scope]=$r->title.' ('.$r->scope.')';}return $options;
+		$options['scope']=[''=>'بدون تعرفه'];foreach(Cases::rows('SELECT scope,title FROM %i WHERE state=%s ORDER BY id DESC LIMIT 200',Cases::table('tariffs'),'active') as $r){$options['scope'][$r->scope]=$r->title.' ('.$r->scope.')';}
+		$options['field']=[''=>'بدون شرط فیلد'];$v=($draft['form']??'basic')==='service'?(Forms::available($draft['service']??0)->published??0):($draft['form_version']??0);
+		if($v){foreach(json_decode(Forms::version($v)->schema_json,true)['steps'] as $step){foreach($step['fields'] as $field){if(in_array($field['type'],['integer','boolean','check','radio','select'],true)){$options['field'][$field['id']]=$field['label'];}}}}
+		$options['image']=[''=>'بدون تصویر'];foreach(get_posts(['post_type'=>'attachment','post_status'=>'inherit','post_mime_type'=>'image','numberposts'=>100]) as $image){$options['image'][$image->ID]=$image->post_title;}
+		return $options;
 	}
 	public static function select($key,$label,$choices):void{echo '<label>'.esc_html($label).'<select name="'.esc_attr($key).'">';foreach($choices as $v=>$l){echo '<option value="'.esc_attr($v).'">'.esc_html($l).'</option>';}echo '</select></label>';}
 	public static function handle():void{
@@ -41,6 +45,7 @@ final class ProductAdmin {
 					$p=ProductPackage::parse(file_get_contents($file['tmp_name']));$token=wp_generate_uuid4();set_transient('qb_pkg_'.get_current_user_id().$token,$p,900);$args=['inspect'=>$token];break;
 				case 'import':
 					$p=get_transient('qb_pkg_'.get_current_user_id().Portal::input('stage'));Cases::allowed(is_array($p));
+					$map=wp_unslash($_POST['tariff_map']??[]);$p=ProductPackage::map($p,$map);
 					$id=ProductPackage::commit($p,absint($_POST['service']??0),absint($_POST['insurer']??0),absint($_POST['form_version']??0));break;
 				case 'new':case 'duplicate':case 'archive':
 					$id=Products::change($op,$id,$rev);if($op==='archive'){$id=0;}break;
@@ -70,12 +75,13 @@ final class ProductAdmin {
 				foreach(ProductPackage::findings($p) as $issue){echo '<p role="alert">'.esc_html($issue).'</p>';}
 				self::form();echo '<input type="hidden" name="stage" value="'.esc_attr($token).'">';
 				$o=self::choices();foreach(['insurer'=>'شرکت متناظر','service'=>'خدمت متناظر','form_version'=>'فرم متناظر'] as $k=>$label){self::select($k,$label,$o[$k]);}
+				foreach($p['tariffs'] as $scope=>$_){self::select('tariff_map['.$scope.']','تعرفه متناظر · '.$scope,[$scope=>'حفظ محدوده بسته']+array_filter($o['scope'],static fn($k)=>$k!=='',ARRAY_FILTER_USE_KEY));}
 				self::button('import','ثبت پیش‌نویس جدید');echo '</form>';
 			}else{echo '<p>مهلت بررسی پایان یافته است. بسته را دوباره بارگذاری کنید.</p>';}
 		}elseif($id){
 			$r=Products::get($id);if(!empty($_GET['workbook'])){ProductWorkbook::screen($id,sanitize_text_field(wp_unslash($_GET['workbook'])));}
 			self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'">';
-			$state=['draft'=>json_decode($r->draft,true),'choices'=>self::choices(),'step'=>(int)get_user_meta(get_current_user_id(),'qb_product_step_'.$id,true),'advanced'=>isset($_GET['advanced'])];
+			$state=['draft'=>json_decode($r->draft,true),'choices'=>self::choices(json_decode($r->draft,true)),'step'=>(int)get_user_meta(get_current_user_id(),'qb_product_step_'.$id,true),'advanced'=>isset($_GET['advanced'])];
 			echo '<div id="qb-product-editor" data-state="'.esc_attr(Forms::json($state)).'"></div><p aria-live="polite" id="qb-product-status"></p>';
 			if(!$r->archived){self::button('save','ذخیره پیش‌نویس');self::button('publish','انتشار نسخه');self::button('archive','بایگانی');}
 			self::button('duplicate','ساخت رونوشت');self::button('export','دریافت بسته');echo '</form>';

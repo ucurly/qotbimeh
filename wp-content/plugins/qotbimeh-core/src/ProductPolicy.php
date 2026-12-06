@@ -15,7 +15,8 @@ final class ProductPolicy {
 			$doc=CaseDocuments::slot($c,absint($p['document']??0));Cases::allowed($doc->visibility==='shared'&&$doc->state==='accepted'&&$doc->revision>0);
 			$issued=Tariffs::day($p['issued']??'');$starts=Tariffs::day($p['starts']??'');$ends=Tariffs::day($p['ends']??'');
 			PricingInputs::require($starts<=$ends&&$issued<=current_datetime()->format('Y-m-d'),'تاریخ بیمه‌نامه معتبر نیست.');
-			Cases::allowed(!self::record($c));
+			Cases::allowed(!self::record($c));$file=Cases::rows('SELECT actor FROM %i WHERE document=%d AND revision=%d AND state=%s',Cases::table('versions'),$doc->id,$doc->revision,'accepted')[0]??null;
+			Cases::allowed($file&&(int)$file->actor!==(int)$c->customer);
 			Cases::insert('policies',['case_id'=>$c->id,'version'=>$link->version,'insurer'=>$link->insurer,'plan'=>$link->plan,'number'=>Cases::text($p['number']??'',90),'issued'=>$issued,'starts'=>$starts,'ends'=>$ends,'document'=>$doc->id,'doc_revision'=>$doc->revision,'actor'=>Cases::actor(),'created'=>Cases::now()]);
 			Cases::notice($c,'policy_issued',$c->customer);Cases::write(Access::audit('policy_issued',$c->customer,'ok',null,$c->ref));
 		});

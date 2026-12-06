@@ -30,6 +30,7 @@ if(!$items&&!$company&&!$ids){return;}
 <section class="reading-page"><h2>محصولات بیمه</h2>
 <?php if($company){button($base,'همه شرکت‌ها','tonal');}?>
 <form action="<?php echo esc_url($base);?>" method="get">
+<?php if(!get_option('permalink_structure')){if($service){echo '<input type="hidden" name="p" value="'.esc_attr($service).'">';}echo '<input type="hidden" name="post_type" value="qb_service">';}?>
 <?php foreach(array_slice($items,0,16) as $row){$d=json_decode($row->config,true);?>
 <article><h3><a href="<?php echo esc_url(add_query_arg('product_ref',$row->id,get_permalink($row->service)));?>"><?php echo esc_html($d['title']);?></a></h3><a href="<?php echo esc_url(add_query_arg('company',$row->insurer,$base));?>"><?php echo esc_html($d['company']);?></a>
 <p><?php echo esc_html($d['summary']);?></p><?php if($d['plans']){?><label>طرح برای مقایسه<select name="plan[<?php echo esc_attr($row->id);?>]"><?php foreach($d['plans'] as $key=>$plan){?><option value="<?php echo esc_attr($key);?>"><?php echo esc_html($plan['label']);?></option><?php }?></select></label><?php }?><label><input type="checkbox" name="compare[]" value="<?php echo esc_attr($row->id);?>" <?php checked(in_array((int)$row->id,$ids,true));?>> افزودن به مقایسه</label></article>

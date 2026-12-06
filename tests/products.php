@@ -55,6 +55,7 @@ $gateway=Cases::rows('SELECT id FROM %i WHERE adapter=%s AND enabled=1',Cases::t
 product_assert(!\Qotbimeh\Core\ProductPolicy::record($c),'Automatic issuance');
 wp_set_current_user($admin->ID);
 $doc=Cases::insert('documents',['case_id'=>$c->id,'title'=>'بیمه‌نامه نمونه','instructions'=>'','required'=>0,'formats'=>'pdf','visibility'=>'shared','state'=>'accepted','revision'=>1,'reason'=>'']);
+Cases::insert('versions',['document'=>$doc,'revision'=>1,'storage_key'=>bin2hex(random_bytes(32)),'filename'=>'synthetic.pdf','mime'=>'application/pdf','bytes'=>10,'state'=>'accepted','reason'=>'','actor'=>$admin->ID,'created'=>Cases::now()]);
 $day=current_datetime()->format('Y-m-d');$policy=['document'=>$doc,'number'=>'synthetic_123','issued'=>$day,'starts'=>$day,'ends'=>$day];
 \Qotbimeh\Core\ProductPolicy::handle($c,'product_issue',$policy);product_denied(fn()=>\Qotbimeh\Core\ProductPolicy::handle($c,'product_issue',$policy));
 \Qotbimeh\Core\ProductPolicy::remind();\Qotbimeh\Core\ProductPolicy::remind();

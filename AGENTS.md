@@ -9,3 +9,5 @@ Use the shared Persian calendar service for human-facing dates. Store instants i
 Keep OTP values out of queues, logs and fixtures captured in screenshots. Verify external notification contracts with deterministic fixtures, recheck consent and case access at dispatch, and record live acceptance separately.
 
 Keep educational publishing in native WordPress. Preserve destination mappings, custom menus, reading settings and editorial content during activation and recovery. Setup completion and live production acceptance are separate milestones.
+
+Keep product declarations portable, preserve immutable application contracts, pin pricing scope on the server and verify each merchant against independent payment evidence. Keep unresolved commercial questions visible before publication.
