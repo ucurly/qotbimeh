@@ -14,7 +14,9 @@ foreach($detail?[$detail]:$ids as $id){
 }
 if($detail){
 	if(!$selected){echo '<p>اطلاعات محصول در دسترس نیست.</p>';return;}
-	[$row,$d]=reset($selected);echo '<article class="reading-page"><h2>'.esc_html($d['title']).'</h2><p>'.esc_html($d['company']).'</p>';
+	[$row,$d]=reset($selected);echo '<article class="reading-page"><h1>'.esc_html($d['title']).'</h1><p>'.esc_html($d['company']).'</p>';
+	if(has_post_thumbnail($d['insurer'])){echo get_the_post_thumbnail($d['insurer'],'thumbnail');}
+	$official=get_post_meta($d['insurer'],'_qb_website',true);if($official){echo '<a href="'.esc_url($official).'">وب‌سایت شرکت بیمه</a>';}
 	if($d['image']){echo wp_get_attachment_image($d['image'],'large');}
 	foreach(['description'=>'معرفی','highlights'=>'مزایا','eligibility'=>'شرایط پذیرش','exclusions'=>'استثناها','terms'=>'شرایط درخواست','faq'=>'پرسش‌های متداول'] as $k=>$label){if($d[$k]){echo '<h3>'.esc_html($label).'</h3><p>'.nl2br(esc_html($d[$k])).'</p>';}}
 	foreach(['coverage'=>'پوشش‌ها','documents'=>'مدارک درخواست'] as $k=>$label){if($d[$k]){echo '<h3>'.esc_html($label).'</h3><dl>';foreach($d[$k] as $entry){echo '<dt>'.esc_html($entry['label']).'</dt><dd>'.esc_html($entry['help']).'</dd>';}echo '</dl>';}}

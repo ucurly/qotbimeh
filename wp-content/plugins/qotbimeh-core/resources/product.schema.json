@@ -440,6 +440,15 @@
                   "condition": {
                     "type": "string",
                     "maxLength": 50
+                  },
+                  "stage": {
+                    "enum": [
+                      "quotation",
+                      "issuance"
+                    ]
+                  },
+                  "review_needed": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false,
@@ -481,6 +490,15 @@
                   "condition": {
                     "type": "string",
                     "maxLength": 50
+                  },
+                  "stage": {
+                    "enum": [
+                      "quotation",
+                      "issuance"
+                    ]
+                  },
+                  "review_needed": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false,

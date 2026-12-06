@@ -114,6 +114,7 @@ final class Products {
 	public static function quoteEligible(object $case,object $link,array $d):void {
 		Cases::allowed(!Cases::rows("SELECT id FROM %i WHERE case_id=%d AND product_stage='quotation' AND required=1 AND state<>'accepted' AND (review_needed=1 OR state<>'submitted') LIMIT 1",Cases::table('documents'),$case->id));
 		$view=$link->form_version?FormRequests::viewData($case):[];
+		foreach($view['rows']??[] as $correction){Cases::allowed($correction->state==='approved');}
 		$evaluation=ProductConfig::evaluate($d,$view['effective']??[],$link->plan);
 		Cases::allowed(!array_intersect(['block_quote','block_apply'],$evaluation)&&(!($d['review']||$d['pricing']==='review'||in_array('review',$evaluation,true))||$link->reviewer));
 	}

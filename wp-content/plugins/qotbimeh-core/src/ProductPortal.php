@@ -3,6 +3,16 @@ namespace Qotbimeh\Core;
 
 final class ProductPortal {
 	public static function boot():void {
+		add_action('qb_category_edit_form_fields',static function($term){
+			if(!current_user_can('manage_options')){return;}
+			echo '<tr><th>نمایش دسته در فهرست خدمات</th><td>';wp_nonce_field('qb_category_'.$term->term_id,'qb_category_nonce');
+			echo '<label>ترتیب نمایش <input type="number" min="0" max="9999" name="category_position" value="'.esc_attr((int)get_term_meta($term->term_id,'qb_position',true)).'"></label> <label><input type="checkbox" name="category_hidden" value="1" '.checked(get_term_meta($term->term_id,'qb_hidden',true),'1',false).'> بایگانی از فهرست عمومی</label></td></tr>';
+		});
+		add_action('edited_qb_category',static function($id){
+			if(current_user_can('manage_options')&&!Access::suspended(get_current_user_id())&&wp_verify_nonce(Portal::input('qb_category_nonce'),'qb_category_'.$id)){
+				update_term_meta($id,'qb_position',min(9999,absint(Portal::input('category_position'))));update_term_meta($id,'qb_hidden',Portal::input('category_hidden')==='1'?'1':'0');Access::audit('category_changed',$id);
+			}
+		});
 		add_action('init',static function(){
 			$caps=array_fill_keys(['edit_post','read_post','delete_post','edit_posts','edit_others_posts','delete_posts','publish_posts','read_private_posts','create_posts','delete_private_posts','delete_published_posts','delete_others_posts','edit_private_posts','edit_published_posts'],'manage_options');
 			register_post_type('qb_insurer',['label'=>'شرکت‌های بیمه','public'=>false,'show_ui'=>true,'show_in_menu'=>'qb-operations','show_in_rest'=>false,'supports'=>['title','editor','thumbnail','revisions','page-attributes'],'capabilities'=>$caps,'map_meta_cap'=>false,'rewrite'=>false]);

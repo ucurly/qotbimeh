@@ -35,6 +35,7 @@ final class ProductAdmin {
 		try{
 			Forms::admin();check_admin_referer('qb_product_'.$id);$rev=absint($_POST['revision']??0);
 			switch($op){
+				case 'link_form':ProductPackage::linkForm($id,$rev);break;
 				case 'coverage_upload':$args['workbook']=ProductWorkbook::upload($id,$rev);break;
 				case 'coverage_preview':$args['workbook']=Portal::input('stage');ProductWorkbook::preview($id,$args['workbook'],Portal::input('sheet'),wp_unslash($_POST['column']??[]));break;
 				case 'coverage_commit':ProductWorkbook::commit($id,Portal::input('stage'));break;
@@ -86,6 +87,7 @@ final class ProductAdmin {
 			if(!$r->archived){self::button('save','ذخیره پیش‌نویس');self::button('publish','انتشار نسخه');self::button('archive','بایگانی');}
 			self::button('duplicate','ساخت رونوشت');self::button('export','دریافت بسته');echo '</form>';
 			echo '<p><a href="'.esc_url(self::url(['product'=>$id,'advanced'=>1])).'">تنظیمات پیشرفته</a></p>';
+			if(!$r->archived&&$state['draft']['form_version']&&Cases::rows('SELECT product FROM %i WHERE product=%d',Cases::table('product_imports'),$id)){self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'">';self::button('link_form','ساخت تعرفه‌های بسته برای فرم انتخابی');echo '</form>';}
 			if(!$r->archived){self::form($id);echo '<input type="hidden" name="revision" value="'.esc_attr($r->revision).'"><label>کارپوشه پوشش‌ها (XLSX)<input required type="file" name="workbook" accept=".xlsx"></label>';self::button('coverage_upload','بررسی اکسل پوشش‌ها');echo '</form>';}
 			$d=ProductConfig::clean($state['draft']);echo '<section><h2>بررسی آمادگی</h2>';
 			try{ProductPackage::publication($id,$d);ProductConfig::ready($d);echo '<p>پیکربندی معتبر است. فعال‌سازی پذیرش به تأیید مدیر نیاز دارد.</p>';}catch(\Throwable $e){echo '<p>'.esc_html($e instanceof \InvalidArgumentException?$e->getMessage():'تنظیمات فرم و دسترسی خدمت را بررسی کنید.').'</p>';}
@@ -104,7 +106,7 @@ final class ProductAdmin {
 			foreach(array_slice($rows,0,20) as $row){echo '<section><a href="'.esc_url(self::url(['product'=>$row->id])).'">'.esc_html($row->title).'</a> · '.esc_html($row->archived?'بایگانی':($row->published?'منتشرشده':'پیش‌نویس')).'</section>';}
 			if(count($rows)>20){echo '<a href="'.esc_url(self::url(['paged'=>$page+1,'search'=>$search,'state'=>$filter])).'">صفحه بعد</a>';}
 			echo '<section><h2>ساخت محصول با کمک هوش مصنوعی</h2><p>منابع مجاز شرکت را همراه با دستور زیر به ChatGPT، Gemini یا Claude بدهید. بسته دریافتی را برای بررسی بارگذاری کنید.</p>';
-			foreach(['ai-fa.txt'=>'دستور آماده','product.schema.json'=>'مشخصات بسته','example.qbplan'=>'نمونه آموزشی'] as $f=>$label){echo '<a class="button" download href="'.esc_url(plugins_url('../resources/'.$f,__FILE__)).'">'.esc_html($label).'</a> ';}
+			foreach(['ai-fa.txt'=>'دستور آماده','product.schema.json'=>'مشخصات بسته','example.qbplan'=>'نمونه آموزشی','example-pricing.qbplan'=>'نمونه محاسبه آزمایشی'] as $f=>$label){echo '<a class="button" download href="'.esc_url(plugins_url('../resources/'.$f,__FILE__)).'">'.esc_html($label).'</a> ';}
 			echo '<details><summary>متن قابل کپی</summary><textarea readonly>'.esc_textarea(file_get_contents(dirname(__DIR__).'/resources/ai-fa.txt')).'</textarea></details>';
 			self::form();echo '<label>بسته محصول<input type="file" required name="package" accept=".qbplan,application/json"></label>';self::button('inspect','بررسی و نگاشت');echo '</form></section>';
 		}echo '</div>';

@@ -52,6 +52,7 @@
     for(const row of Object.values(draft[k])){
       const card=el('details');card.append(el('summary',row.label));
       for(const field of groups[k])card.append(control(row,field));
+      card.append(btn('انتقال به بالا',()=>{const entries=Object.entries(draft[k]),i=entries.findIndex(([id])=>id===row.key);if(i>0){[entries[i-1],entries[i]]=[entries[i],entries[i-1]];draft[k]=Object.fromEntries(entries);changed();render();}}));
       card.append(btn('حذف',()=>{if(confirm('این مورد حذف شود؟')){delete draft[k][row.key];changed();render();}}));box.append(card);
     }
     box.append(btn('افزودن',()=>{const key='r_'+crypto.randomUUID().replaceAll('-','');draft[k][key]={key,label:'مورد جدید',...(k==='documents'?{stage:'issuance',review_needed:true}:{})};changed();render();box.querySelector('summary')?.focus();}));return box;

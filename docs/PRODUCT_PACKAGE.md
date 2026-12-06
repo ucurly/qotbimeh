@@ -11,3 +11,5 @@ Inspect the proposal, review source references, resolve the local entities, revi
 The transaction locks the service, uses a digest of the package and mappings for repeat imports and commits all new rows together. Product duplication preserves import evidence. Export includes declarations and citations only. Attachments, cases, credentials, insurer internal notes and local approvals are outside the format. Legacy tariff engine 1 works with live products. Portable embedded tariffs require engine 2.
 
 [Envelope schema](../wp-content/plugins/qotbimeh-core/resources/product.schema.json) · [Synthetic sample](../wp-content/plugins/qotbimeh-core/resources/example.qbplan) · [Pricing contract](PRICING.md) · [Administrator instructions](PRODUCTS.md)
+
+When a package brings a new form and prices mapped to its fields, import preserves both declarations. Publish the dedicated form in form management, select that version in the product and save. Use «ساخت تعرفه‌های بسته برای فرم انتخابی» to create its mapped draft tariffs. This action is repeatable and rejects incompatible existing definitions.

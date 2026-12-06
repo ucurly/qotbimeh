@@ -11,7 +11,7 @@ final class ProductConfig {
 			$d[$key]=Cases::text($raw[$key]??'',in_array($key,['title','english'],true)?160:4000,$key==='title');
 		}
 		foreach(['service','insurer','form_version','image','position'] as $key){$d[$key]=absint($raw[$key]??0);}
-		foreach(['visible','available','approved','adjust','payment','review'] as $key){$d[$key]=!empty($raw[$key]);}
+		foreach(['visible','available','approved','adjust','payment','review'] as $key){$flag=$raw[$key]??false;PricingInputs::require(is_bool($flag),'وضعیت گزینه معتبر نیست.');$d[$key]=$flag;}
 		foreach(['pricing'=>['consult','tariff','review','negotiated'],'form'=>['basic','service','dedicated']] as $key=>$allowed){
 			$d[$key]=$raw[$key]??$allowed[0];PricingInputs::require(in_array($d[$key],$allowed,true),'گزینه پیکربندی معتبر نیست.');
 		}

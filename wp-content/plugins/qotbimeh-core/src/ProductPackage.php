@@ -65,20 +65,35 @@ final class ProductPackage {
 				if($form){PricingInputs::require(json_decode(Forms::version($form)->schema_json,true)==$p['form'],'فرم انتخابی با بسته سازگار نیست.');}
 				else{$formId=Forms::change('new',0,0,[],0);Forms::change('save',$formId,1,$p['form'],$service);$d['form']='dedicated';}
 			}
-			foreach($p['tariffs'] as $scope=>$definition){
-				$rules=self::localDefinition($definition,$form);$priorRate=Cases::rows('SELECT rules FROM %i WHERE service=%d AND scope=%s ORDER BY id DESC LIMIT 1',Cases::table('tariffs'),$service,$scope);
-				if($priorRate){PricingInputs::require(json_decode($priorRate[0]->rules,true)==$rules,'شناسه تعرفه با تعریف دیگری تداخل دارد.');continue;}
-				PricingInputs::require($d['starts']&&$d['ends'],'تاریخ اعتبار تعرفه را در بسته مشخص کنید.');
-				Tariffs::draft(['service'=>$service,'scope'=>$scope,'title'=>mb_substr($d['title'],0,120),'starts'=>$d['starts'],'ends'=>$d['ends']],$rules);
-			}
+			self::stageRates($p,$d,$service,$form);
 			$id=Cases::insert('products',['title'=>$d['title'],'draft'=>Forms::json($d)]);
 			Cases::insert('product_imports',['digest'=>$digest,'product'=>$id,'package'=>Forms::json($p)]);
 			Cases::write(Access::audit('product_import',$id));return $id;
 		});
 	}
+	private static function stageRates(array $p,array $d,int $service,int $form):void{
+		foreach($p['tariffs'] as $scope=>$definition){
+			if(!$form&&array_filter($definition['inputs'],static fn($i)=>isset($i['field']))){continue;}
+			$rules=self::localDefinition($definition,$form);$priorRate=Cases::rows('SELECT rules FROM %i WHERE service=%d AND scope=%s ORDER BY id DESC LIMIT 1',Cases::table('tariffs'),$service,$scope);
+			if($priorRate){PricingInputs::require(json_decode($priorRate[0]->rules,true)==$rules,'شناسه تعرفه با تعریف دیگری تداخل دارد.');continue;}
+			PricingInputs::require($d['starts']&&$d['ends'],'تاریخ اعتبار تعرفه را در بسته مشخص کنید.');
+			Tariffs::draft(['service'=>$service,'scope'=>$scope,'title'=>mb_substr($d['title'],0,120),'starts'=>$d['starts'],'ends'=>$d['ends']],$rules);
+		}
+	}
+	public static function linkForm(int $id,int $expected):void{
+		Forms::admin();Forms::tx(static function()use($id,$expected){
+			$row=Products::get($id,true);Cases::allowed(!$row->archived&&(int)$row->revision===$expected);
+			$d=json_decode($row->draft,true);$form=$d['form']==='service'?(int)(Forms::available($d['service'])->published??0):$d['form_version'];
+			$p=Cases::rows('SELECT package FROM %i WHERE product=%d',Cases::table('product_imports'),$id)[0]??null;
+			Cases::allowed($form&&$p);$package=json_decode($p->package,true);$ver=Forms::version($form);
+			Cases::allowed((int)$ver->service===$d['service']&&(!isset($package['form'])||$package['form']==json_decode($ver->schema_json,true)));
+			Tariffs::lockService($d['service']);self::stageRates($package,$d,$d['service'],$form);Access::audit('product_link_tariff',$id);
+		});
+	}
 	public static function publication(int $id,array $d):void {
 		$record=Cases::rows('SELECT package FROM %i WHERE product=%d',Cases::table('product_imports'),$id)[0]??null;if(!$record){return;}
 		$p=json_decode($record->package,true);$issues=self::findings($p);PricingInputs::require(!$issues,implode(' ',$issues));
+		if($d['form']==='service'){$d['form_version']=(int)(Forms::available($d['service'])->published??0);}
 		if(isset($p['form'])){
 			$version=$d['form']==='service'?(Forms::available($d['service'])->published??0):$d['form_version'];
 			PricingInputs::require($version&&FormSchema::clean($p['form'],true)==json_decode(Forms::version($version)->schema_json,true),'ابتدا نسخه همسان فرم را نگاشت کنید.');

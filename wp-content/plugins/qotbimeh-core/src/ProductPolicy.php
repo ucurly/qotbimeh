@@ -9,7 +9,7 @@ final class ProductPolicy {
 			if($op==='product_review'){
 				Cases::update('product_cases',['reviewer'=>Cases::actor()],['case_id'=>$c->id]);Cases::write(Access::audit('product_review',$c->customer,'ok',null,$c->ref));return;
 			}
-			Cases::allowed($op==='product_issue'&&!in_array($c->status,['cancelled','closed'],true));Products::quoteEligible($c,$link,$d);
+			Cases::allowed($op==='product_issue'&&(Cases::manager()||current_user_can('qb_issue_policy'))&&!in_array($c->status,['cancelled','closed'],true));Products::quoteEligible($c,$link,$d);
 			if($d['payment']){Cases::allowed(Cases::rows("SELECT id FROM %i WHERE case_id=%d AND kind='order' AND state='paid'",Cases::table('bills'),$c->id));}
 			Cases::allowed(!Cases::rows("SELECT id FROM %i WHERE case_id=%d AND visibility='request' AND required=1 AND state<>'accepted' AND (review_needed=1 OR state<>'submitted')",Cases::table('documents'),$c->id));
 			$doc=CaseDocuments::slot($c,absint($p['document']??0));Cases::allowed($doc->visibility==='shared'&&$doc->state==='accepted'&&$doc->revision>0);

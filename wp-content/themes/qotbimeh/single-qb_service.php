@@ -2,6 +2,7 @@
 get_header();
 while ( have_posts() ) : the_post();
 if ( post_password_required() ) { part( 'reading' ); continue; }
+if(isset($_GET['product_ref'])&&class_exists(\Qotbimeh\Core\Products::class)){part('products');continue;}
 ?>
 <section class="spread"><div><?php the_title( '<h1>', '</h1>' ); ?>
 <p class="deck"><?php echo esc_html( get_the_excerpt() ); ?></p>
