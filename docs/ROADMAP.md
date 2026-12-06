@@ -15,3 +15,7 @@ Each phase requires a separate implementation task. Module details are in REQUIR
 ## QOTBIME-007
 
 007 replaces the academy phase. Educational material is published through the native WordPress editorial system. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+## Product workflows (009)
+
+QOTBIME-009 adds configurable product and plan workflows, portable packages and reviewed payment/SMS transports. Real insurer onboarding and merchant acceptance require separate business approvals.

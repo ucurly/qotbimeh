@@ -54,7 +54,7 @@ final class Bills {
 			$c=Cases::one($caseRef,true);Cases::allowed(!in_array($c->status,['cancelled','closed'],true));
 			$prior=Cases::rows('SELECT ref,case_id,kind FROM %i WHERE issue_key=%s',Cases::table('bills'),$key)[0]??null;
 			if($prior){Cases::allowed($prior->case_id==$c->id && $prior->kind===$kind);return $prior->ref;}
-			$result=null;
+			$pricing=Products::finance($c,$kind,$pricing,$items);$result=null;
 			if($pricing!==null){
 				Cases::allowed($kind==='quote');
 				$result=Tariffs::quoteResult((int)$c->service,(int)$pricing['tariff'],$pricing['facts'],$c);
@@ -67,10 +67,15 @@ final class Bills {
 			self::event(self::scope($ref),$kind==='order'?'order_created':'quote_issued');return $ref;
 		});
 	}
-	public static function revise($ref,$expected,$items,$terms,$expires): void {
+	public static function revise($ref,$expected,$items,$terms,$expires,$reason=''): void {
 		Cases::allowed(Cases::manager());[$lines,$fields]=self::details($items,$terms,$expires);
-		Forms::tx(static function()use($ref,$expected,$fields,$lines){
+		Forms::tx(static function()use($ref,$expected,$fields,$lines,$reason){
 			$b=self::scope($ref,true);Cases::allowed($b->kind==='quote' && $b->state==='open' && $b->revision==$expected && $b->expires>Cases::now());
+			$link=Products::binding($b->case_id);
+			if($link){$d=Products::version($link->version);Products::quoteEligible(Cases::one($b->case_ref,true),$link,$d);
+				Cases::allowed($d['adjust']&&in_array($d['pricing'],['review','negotiated'],true));
+				Cases::insert('product_adjustments',['bill'=>$b->id,'revision'=>$expected+1,'original'=>$b->amount,'amount'=>$fields['amount'],'reason'=>Cases::text($reason,500),'actor'=>get_current_user_id(),'created'=>Cases::now()]);
+			}
 			self::revision($b->id,$expected+1,$fields,$lines);
 			Cases::update('bills',$fields+['revision'=>$expected+1],['id'=>$b->id]);self::event($b,'quote_issued');
 		});
@@ -83,6 +88,7 @@ final class Bills {
 			$b=self::scope($ref,true);Cases::allowed(!Cases::staff() && $b->kind==='quote' && $b->revision==$expected);
 			if($approve && $b->state==='approved'){return Cases::rows('SELECT ref FROM %i WHERE quote_id=%d',Cases::table('bills'),$b->id)[0]->ref;}
 			Cases::allowed($b->state==='open' && $b->expires>Cases::now() && !in_array(Cases::one($b->case_ref)->status,['closed','cancelled'],true));
+			if($approve&&($link=Products::binding($b->case_id))){Products::quoteEligible(Cases::one($b->case_ref,true),$link,Products::version($link->version));}
 			Cases::update('bills',['state'=>$approve?'approved':'rejected'],['id'=>$b->id]);self::event($b,$approve?'quote_approved':'quote_rejected');
 			if(!$approve){return $ref;}
 			$order=bin2hex(random_bytes(16));$fields=['amount'=>$b->amount,'terms'=>$b->terms,'expires'=>$b->expires];

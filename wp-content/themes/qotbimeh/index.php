@@ -4,9 +4,11 @@ $title = is_search() ? sprintf( __( 'نتایج جستجو برای «%s»', 'qo
 echo '<h1>' . esc_html( wp_strip_all_tags( $title ) ?: __( 'مجله بیمه', 'qotbimeh' ) ) . '</h1>';
 if ( is_archive() ) { the_archive_description( '<div class="prose">', '</div>' ); }
 if ( is_post_type_archive( 'qb_service' ) ) {
+	part('products');
 	$terms = get_terms( array( 'taxonomy' => 'qb_category', 'hide_empty' => true ) );
 	if ( $terms && ! is_wp_error( $terms ) ) {
 		echo '<nav class="controls" aria-label="' . esc_attr__( 'دسته‌بندی خدمات', 'qotbimeh' ) . '">';
+		$terms=array_filter($terms,static fn($term)=>!get_term_meta($term->term_id,'qb_hidden',true));usort($terms,static fn($a,$b)=>(int)get_term_meta($a->term_id,'qb_position',true)<=>(int)get_term_meta($b->term_id,'qb_position',true));
 		foreach ( $terms as $term ) {
 			button( get_term_link( $term ), $term->name, 'tonal' );
 		}

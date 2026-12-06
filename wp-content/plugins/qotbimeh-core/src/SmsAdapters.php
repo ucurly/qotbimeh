@@ -3,10 +3,10 @@ namespace Qotbimeh\Core;
 
 /** Operations return a receipt, a numeric balance/status or safe template identifiers. */
 final class SmsAdapters {
-	public const NAMES=['kavenegar'=>'کاوه‌نگار','melli'=>'ملی پیامک','ippanel'=>'IPPanel','smsir'=>'SMS.ir'];
+	public const NAMES=['kavenegar'=>'کاوه‌نگار','melli'=>'ملی پیامک','ippanel'=>'IPPanel','smsir'=>'SMS.ir','faraz'=>'فراز پیامک'];
 	public static function capabilities($provider): array {
 		if (!isset(self::NAMES[$provider])) {return [];}
-		return ['normal','pattern','balance','status'];
+		return $provider==='faraz'?['pattern']:['normal','pattern','balance','status'];
 	}
 	public static function run(string $provider,string $op,array $config,array $p=[]){
 		if(!isset(self::NAMES[$provider])){throw new \InvalidArgumentException('سرویس ناشناخته');}
@@ -58,6 +58,11 @@ final class SmsAdapters {
 		$r=ProviderApi::call('https://api2.ippanel.com/api/v1'.$path,$fields,['apikey'=>$c['secret']],$method);
 		if(!empty($r['errorMessage'])){throw new \RuntimeException('rejected');}
 		return match($op){'balance'=>$r['data']['credit']??null,'status'=>$r['data']['deliveries'][0]['status']??null,default=>$r['data']['message_id']??null};
+	}
+	private static function faraz($op,$c,$p){
+		$r=ProviderApi::call('https://api.iranpayamak.com/ws/v1/sms/pattern',['code'=>$p['pattern'],'attributes'=>(object)$p['vars'],'recipient'=>$p['mobile'],'line_number'=>$c['sender'],'number_format'=>'english'],['Api-Key'=>$c['secret'],'Accept'=>'application/json']);
+		if(($r['status']??'')!=='success'){throw new \RuntimeException('unknown');}
+		return $r['data']??null;
 	}
 	private static function smsir($op,$c,$p){
 		[$path,$method,$fields]=match($op){

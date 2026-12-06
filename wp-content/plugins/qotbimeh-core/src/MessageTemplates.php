@@ -10,6 +10,8 @@ final class MessageTemplates {
 		'case_status'=>['وضعیت پرونده','عنوان فارسی وضعیت','در حال بررسی'],'document_name'=>['عنوان مدرک','شرح عمومی مدرک، بدون نام فایل','مدرک درخواستی'],
 	];
 	public const EVENTS=[
+		'policy_issued'=>['ثبت بیمه‌نامه','سند جدیدی در حساب شما در دسترس است.',[],[]],
+		'policy_renewal'=>['یادآوری پایان پوشش','اطلاعیه جدیدی در حساب شما در دسترس است.',[],[]],
 		'quote_issued'=>['پیشنهاد مالی صادر شد','پیشنهاد مالی صادر شد. جزئیات را در حساب خود ببینید.',[],[]],
 		'quote_approved'=>['پیشنهاد مالی پذیرفته شد','پیشنهاد مالی پذیرفته شد. جزئیات را در حساب خود ببینید.',[],[]],
 		'quote_rejected'=>['پیشنهاد مالی رد شد','پیشنهاد مالی رد شد. جزئیات را در حساب خود ببینید.',[],[]],
@@ -64,7 +66,7 @@ final class MessageTemplates {
 		foreach((array)($input['maps']??[]) as $p=>$map){
 			if(!isset(SmsAdapters::NAMES[$p]) || !is_array($map)){throw new \InvalidArgumentException('نگاشت نامعتبر');}
 			$mode=$map['mode']??'';$approved=!empty($map['approved']);$code=trim($map['pattern']??'');$vars=$map['vars']??[];
-			if(!is_array($vars)||count($vars)>10||!in_array($mode,['normal','pattern'],true)||$event==='otp'&&$mode!=='pattern'){throw new \InvalidArgumentException('روش ارسال معتبر نیست.');}
+			if(!is_array($vars)||count($vars)>10||!in_array($mode,['normal','pattern'],true)||!in_array($mode,SmsAdapters::capabilities($p),true)||$event==='otp'&&$mode!=='pattern'){throw new \InvalidArgumentException('روش ارسال معتبر نیست.');}
 			if($mode==='pattern'){
 				if(!preg_match('/^[\pL\pN._-]{1,80}$/uD',$code) || in_array($p,['smsir','melli'],true)&&!ctype_digit($code) || array_diff($d['required'],$vars) || array_diff($vars,$eligible)){throw new \InvalidArgumentException('شناسه پترن یا متغیرها ناقص است.');}
 				foreach(array_keys($vars) as $i=>$name){if(!preg_match('/^[A-Za-z][A-Za-z0-9_]{0,40}$/D',$name)||$p==='melli'&&$name!=='arg'.($i+1)||$p==='kavenegar'&&!in_array($name,['token','token2','token3','token10','token20'],true)){throw new \InvalidArgumentException('نام متغیر ارائه‌دهنده معتبر نیست.');}}

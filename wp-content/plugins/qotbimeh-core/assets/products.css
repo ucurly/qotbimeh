@@ -1,0 +1,8 @@
+.qb-products{max-width:60rem;font-family:Vazirmatn,sans-serif;line-height:1.75;color:var(--qb-ink,inherit)}.qb-products section,.qb-products form,.qb-products fieldset{margin-block:1rem;padding:clamp(.8rem,2vw,1.5rem);border:1px solid #8794a555;border-radius:1rem;background:var(--qb-panel,Canvas);color:CanvasText}.qb-products label{display:grid;gap:.3rem;max-width:44rem;margin-block:.6rem}.qb-products :is(input:not([type=checkbox]),textarea,select){width:100%;max-width:100%;min-height:44px}.qb-products textarea{min-height:6rem}.qb-products .button,.qb-products summary{margin:.3rem;min-height:44px;align-content:center}.qb-products details{margin-block:.75rem}.qb-products :focus-visible{outline:2px solid #138287;outline-offset:3px}
+@media(prefers-color-scheme:dark){
+ body:has(.qb-products),body:has(.qb-products) #wpwrap{background:#121c24}
+ .qb-products{color-scheme:dark;--qb-panel:#1c2933;color:#eaf1f3}
+ .qb-products :is(h1,h2,h3,legend,label,summary){color:#eef5f7}
+ .qb-products :is(input,textarea,select){background:#15212b;color:#eff8fa;border-color:#586c79}
+ .qb-products a{color:#8edbe0}
+}

@@ -25,12 +25,13 @@ get_header();?>
 <section class="request-shell finance-shell"><header><h1><?php echo esc_html($b?($b->kind==='quote'?'پیشنهاد مالی':'سفارش و صورتحساب'):'امور مالی');?></h1></header>
 <?php if($notice):?><p role="alert"><?php echo esc_html($notice);?></p><?php endif;
 if(!$b):
-	if($manager):?><details class="case-panel" <?php echo $caseRef?'open':'';?>><summary>ثبت پیشنهاد یا سفارش</summary><?php
-	$form('issue');$field('case','شماره پرونده',$caseRef);?><label>نوع سند<select name="kind"><option value="quote">پیشنهاد مالی</option><option value="order">سفارش مصوب</option></select></label><?php $edit();$submit('ثبت سند');?></details><?php endif;
+	if($manager&&(!isset($productConfig)||in_array($productConfig['pricing'],['review','negotiated'],true))):?><details class="case-panel" <?php echo $caseRef?'open':'';?>><summary>ثبت پیشنهاد یا سفارش</summary><?php
+	$form('issue');$field('case','شماره پرونده',$caseRef);?><label>نوع سند<select name="kind"><option value="quote">پیشنهاد مالی</option><?php if(!isset($productConfig)):?><option value="order">سفارش مصوب</option><?php endif;?></select></label><?php $edit();$submit('ثبت سند');?></details><?php endif;
 	foreach($activeTariffs??[] as $rate){
 		echo '<details class="case-panel"><summary>'.esc_html('پیشنهاد تعرفه‌ای · '.$rate->title.' · '.$rate->scope.' · نسخه '.$rate->version).'</summary>';
 		$form('tariff_quote','',['case'=>$caseRef,'tariff'=>$rate->id]);
 		$definition=json_decode($rate->rules,true);
+		if(isset($productConfig['plan_input'])){unset($definition['inputs'][$productConfig['plan_input']]);}
 		if(isset($definition['engine'])){\Qotbimeh\Core\PricingFields::render($definition['inputs']);}
 		else{foreach(array_unique(array_filter(array_column($definition,'fact'))) as $fact){$field("facts[$fact]",$fact);}}
 		$field('terms','شرایط پرداخت','',false);$field('expires','آخرین روز اعتبار پیشنهاد (شمسی)');$submit('صدور پیشنهاد با تعرفه');echo '</details>';
@@ -46,7 +47,14 @@ if(!$b):
 	if(!$pending && !$reviewRefunds){echo '<p>مغایرت بازی ثبت نشده است.</p>';}foreach($reviewRefunds as $r){button(F::url(['ref'=>$r->ref]),'تطبیق استرداد '.substr($r->refund_ref,-8),'secondary');}foreach($pending as $p){button(F::url(['ref'=>$p->ref]),'بررسی '.substr($p->txn_ref,-8),'secondary');}
 	?></section><details class="case-panel"><summary>اتصال‌های درگاه</summary><?php
 	foreach($gates as $g){echo '<p>'.esc_html($g->label.($g->test_mode?' · آزمایشی':'').' · '.($g->enabled?'فعال':'غیرفعال')).'</p>';$form('toggle','',['connection'=>$g->id,'enabled'=>$g->enabled?0:1]);$submit($g->enabled?'غیرفعال‌سازی':'فعال‌سازی','secondary');}
-	$adapters=PaymentConnections::adapters();if($adapters){$form('add_gateway');?><label>نوع درگاه<select name="adapter"><?php foreach($adapters as $k=>$a):?><option value="<?php echo esc_attr($k);?>"><?php echo esc_html($a->sandbox()?'شبیه‌ساز محلی':$k);?></option><?php endforeach;?></select></label><?php $field('label','نام اتصال');$field('credential','نام متغیر محیطی اطلاعات پذیرنده','',false);$submit('افزودن اتصال');}else{echo '<p>ارائه‌دهندهٔ پرداخت پیکربندی نشده است.</p>';}?></details><?php endif;
+	$settled=Cases::rows('SELECT connection,MAX(updated) verified FROM %i WHERE settled_bill IS NOT NULL GROUP BY connection ORDER BY verified DESC LIMIT 100',Cases::table('transactions'));$proofs=array_column($settled,'verified','connection');
+	foreach($gates as $g){$adapter=PaymentConnections::adapters()[$g->adapter]??null;
+		echo '<details><summary>'.esc_html('تشخیص اتصال · '.$g->label).'</summary><p>'.esc_html($adapter&&$adapter->configured($g)?'اطلاعات اتصال پیکربندی شده است.':'اطلاعات اتصال کامل نیست.').'</p><p>'.esc_html($g->credential?'کلید پذیرنده · ••••••':'بدون کلید پذیرنده').'</p><p>'.esc_html(isset($proofs[$g->id])?(($g->test_mode?'آخرین تأیید آزمایشی · ':'آخرین تأیید پرداخت · ').PersianDate::stamp($proofs[$g->id])):'پرداخت تأییدشده برای این اتصال ثبت نشده است.').'</p><p>'.esc_html($adapter&&$adapter->supportsRefunds()?'عملیات بازگشت وجه پشتیبانی می‌شود.':'بازگشت خودکار وجه پشتیبانی نمی‌شود.').'</p></details>';}
+	$routing=get_option('qb_payment_routing',[]);foreach($gates as $g){if(!$g->enabled){continue;}$form('gateway_route','',['connection'=>$g->id]);echo '<h3>'.esc_html($g->label).'</h3>';
+	$field('priority','اولویت نمایش (صفر تا ۹۹۹)',(string)($routing['rank'][$g->id]??500));
+	echo '<label><input type="checkbox" name="primary" value="1" '.checked(($routing['default']??0),$g->id,false).'> درگاه پیش‌فرض</label><label><input type="checkbox" name="choice" value="1" '.checked($routing['choose']??true,true,false).'> مشتری می‌تواند درگاه را انتخاب کند</label>';
+	$submit('ذخیره مسیر پرداخت');}
+	$adapters=PaymentConnections::adapters();if($adapters){$form('add_gateway');?><label>نوع درگاه<select name="adapter"><?php foreach($adapters as $k=>$a):?><option value="<?php echo esc_attr($k);?>"><?php echo esc_html($k==='fixture'?'شبیه‌ساز محلی':$k);?></option><?php endforeach;?></select></label><?php $field('label','نام اتصال');$field('credential','نام متغیر محیطی اطلاعات پذیرنده','',false);$submit('افزودن اتصال');}else{echo '<p>ارائه‌دهندهٔ پرداخت پیکربندی نشده است.</p>';}?></details><?php endif;
 else:
 	$open=$b->state==='open'&&$b->expires>Cases::now();
 	?><article class="case-panel"><h2><?php echo esc_html($b->service_title);?></h2><p><bdi><?php echo esc_html($b->ref);?></bdi></p><strong><?php echo esc_html($money($snapshot->amount).' · '.$state($b->state==='open'&&!$open?'expired':$b->state));?></strong><p><?php echo esc_html('ثبت '.PersianDate::stamp($snapshot->created).' · اعتبار تا '.PersianDate::stamp($snapshot->expires));?></p>
@@ -54,7 +62,7 @@ else:
 	if($version>1){button(F::url(['ref'=>$ref,'revision'=>$version-1]),'نسخه قبلی','secondary');}if($version<$b->revision){button(F::url(['ref'=>$ref]),'نسخه فعلی','secondary');}?></article><?php
 	if($b->kind==='quote' && $open && $version==$b->revision){
 		if(!$staff){$form('approve_quote',$ref,['version'=>$version]);$submit('پذیرش پیشنهاد و ایجاد سفارش');$form('reject_quote',$ref,['version'=>$version]);$submit('رد پیشنهاد','secondary');}
-		elseif($manager){echo '<details class="case-panel"><summary>صدور نسخه جدید</summary>';$form('revise',$ref,['version'=>$version]);$edit($items);$submit('ثبت نسخه جدید');echo '</details>';}
+		elseif($manager){echo '<details class="case-panel"><summary>صدور نسخه جدید</summary>';$form('revise',$ref,['version'=>$version]);if(\Qotbimeh\Core\Products::binding($b->case_id)){$field('reason','دلیل تعدیل مالی');}$edit($items);$submit('ثبت نسخه جدید');echo '</details>';}
 	}
 	if($b->kind==='order' && $open && !$expert && !$active){
 		if(!$staff){

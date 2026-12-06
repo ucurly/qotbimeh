@@ -17,7 +17,7 @@ final class Tariffs {
 		if(!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$s,$m)||!checkdate((int)$m[2],(int)$m[3],(int)$m[1])||(int)$m[1]<1900){Premium::fail('تاریخ معتبر لازم است.');}
 		return $s;
 	}
-	private static function lockService($service):void{
+	public static function lockService($service):void{
 		global $wpdb;
 		$row=Cases::rows('SELECT post_status,post_password FROM %i WHERE ID=%d AND post_type=%s FOR UPDATE',$wpdb->posts,$service,'qb_service')[0]??null;
 		if(!$row||$row->post_status!=='publish'||$row->post_password!==''){Premium::fail('خدمت منتشرشده معتبر لازم است.');}

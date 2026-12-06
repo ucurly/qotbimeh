@@ -1,0 +1,15 @@
+# Qotbimeh Product Package v1
+
+A .qbplan file is UTF-8 JSON, at most 1 MiB and 48 nesting levels. It contains declarations only. Use plain text. Put source citations in the package and keep the original documents with the authorized administrator. The WordPress upload temporary file is discarded. The inspection token belongs to the inspecting administrator and expires after 15 minutes.
+
+The envelope requires format (qotbimeh.product), version (1), references and product. References identify the source insurer, service, category or form by portable name or slug. The administrator explicitly chooses the destination insurer and service. Categories are inherited from the mapped local service. Product plans, coverages, conditions and document definitions have stable keys. Preserve keys across revisions. Dates are Gregorian date-only strings and money is integer IRR. Local post IDs, media IDs, activation, consent and approval flags have no place in a transfer.
+
+Optional form uses the native dynamic form schema. Tariffs are keyed by portable scope and contain pricing engine 2 contracts, including typed inputs, tables and rules. For a form-derived input include field and omit the installation-specific version. Choose the corresponding published form locally to import mapped pricing. Each example supplies scope, inputs and an independently determined expected_irr. Source citations and unresolved questions are arrays of plain strings. Commercial templates need a citation and passing independent example for each tariff scope.
+
+Inspect the proposal, review source references, resolve the local entities, review any questions or failed examples, then commit a draft. Compatible existing definitions can be reused. Conflicting definitions reject the transaction. Newly imported definitions remain drafts until explicitly published. Form-linked pricing requires a matching published form. Publish the form, select it, activate the intended tariff, review conditions and publish the product. If an imported package has unanswered questions or failed examples, correct the source package and import a new draft. The original remains auditable.
+
+The transaction locks the service, uses a digest of the package and mappings for repeat imports and commits all new rows together. Product duplication preserves import evidence. Export includes declarations and citations only. Attachments, cases, credentials, insurer internal notes and local approvals are outside the format. Legacy tariff engine 1 works with live products. Portable embedded tariffs require engine 2.
+
+[Envelope schema](../wp-content/plugins/qotbimeh-core/resources/product.schema.json) · [Synthetic sample](../wp-content/plugins/qotbimeh-core/resources/example.qbplan) · [Pricing contract](PRICING.md) · [Administrator instructions](PRODUCTS.md)
+
+When a package brings a new form and prices mapped to its fields, import preserves both declarations. Publish the dedicated form in form management, select that version in the product and save. Use «ساخت تعرفه‌های بسته برای فرم انتخابی» to create its mapped draft tariffs. This action is repeatable and rejects incompatible existing definitions.

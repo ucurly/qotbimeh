@@ -35,7 +35,7 @@ final class FinancePortal {
 				$facts=wp_unslash($_POST['facts']??[]);Cases::allowed(is_array($facts));
 				return self::url(['ref'=>Bills::issue($read('case'),'quote',[],$read('terms'),$read('expires'),$read('token'),['tariff'=>absint($read('tariff')),'facts'=>$facts])]);
 			case 'issue':return self::url(['ref'=>Bills::issue($read('case'),$read('kind'),self::lines(),$read('terms'),$read('expires'),$read('token'))]);
-			case 'revise':Bills::revise($ref,absint($read('version')),self::lines(),$read('terms'),$read('expires'));break;
+			case 'revise':Bills::revise($ref,absint($read('version')),self::lines(),$read('terms'),$read('expires'),$read('reason'));break;
 			case 'approve_quote':case 'reject_quote':return self::url(['ref'=>Bills::decide($ref,absint($read('version')),$op==='approve_quote')]);
 			case 'cancel':Bills::cancel($ref);break;
 			case 'pay':
@@ -44,6 +44,7 @@ final class FinancePortal {
 			case 'verify':Channels::admin();$ref=Ledger::verify($read('txn'));break;
 			case 'refund':Ledger::requestRefund($read('txn'),$read('amount'),$read('reason'),$read('token'));break;
 			case 'approve':case 'reject':case 'reconcile':Ledger::resolveRefund($read('txn'),$read('refund'),$op);break;
+			case 'gateway_route':PaymentConnections::routing(absint($read('connection')),absint($read('priority')),$read('primary')==='1',$read('choice')==='1');break;
 			case 'add_gateway':PaymentConnections::add($read('adapter'),$read('label'),$read('credential'));break;
 			case 'toggle':PaymentConnections::toggle(absint($read('connection')),$read('enabled')==='1');break;
 			default:Cases::allowed(false);
@@ -72,6 +73,11 @@ final class FinancePortal {
 			if(!$b && $manager && $caseRef){
 				$case=Cases::one($caseRef);$today=current_datetime()->format('Y-m-d');
 				$activeTariffs=Cases::rows("SELECT id,title,scope,version,CASE WHEN JSON_TYPE(rules)='OBJECT' THEN JSON_OBJECT('engine',2,'inputs',JSON_EXTRACT(rules,'$.inputs')) ELSE rules END AS rules FROM %i WHERE service=%d AND state='active' AND starts<=%s AND ends>=%s ORDER BY scope LIMIT 100",Cases::table('tariffs'),$case->service,$today,$today);
+				$productLink=Products::binding($case->id);
+				if($productLink){
+					$productConfig=Products::version($productLink->version);$activeTariffs=[];
+					if($productConfig['pricing']==='tariff'){try{$activeTariffs=[Products::tariff($productConfig,$productLink->plan)];}catch(\InvalidArgumentException $e){$notice=$e->getMessage();}}
+				}
 			}
 			if(!$b && $manager){
 				$totals=Cases::rows("SELECT test_mode,currency,COUNT(*) n,SUM(amount) gross FROM %i WHERE settled_bill IS NOT NULL GROUP BY test_mode,currency",Cases::table('transactions'));
@@ -85,7 +91,7 @@ final class FinancePortal {
 			if($b){
 				$active=Cases::rows('SELECT id FROM %i WHERE active_bill=%d',Cases::table('transactions'),$b->id);
 				$connections=[];
-				if(!$staff && !$active && $b->kind==='order' && $b->state==='open'){$connections=Cases::rows('SELECT id,label,test_mode FROM %i WHERE enabled=1 ORDER BY id LIMIT 100',Cases::table('gateways'));}
+				if(!$staff && !$active && $b->kind==='order' && $b->state==='open'){$connections=PaymentConnections::choices();}
 				if($manager){$history=Cases::rows('SELECT event,actor,created FROM %i WHERE bill=%d ORDER BY id DESC LIMIT 100',Cases::table('finance_events'),$b->id);}
 				$refunds=[];
 				foreach($expert?[]:array_slice($txns,0,20) as $t){

@@ -19,8 +19,9 @@ add_filter('pre_http_request',function($pre,$args,$url)use(&$reply,&$count){
 foreach(SmsAdapters::NAMES as $p=>$label){
 	Channels::save($p,$secret,'fixture','100000',true);
 	$c=Channels::config(Channels::active($p));sms_check($c['secret']===$secret,'Credential round trip '.$p);
-	$reply=match($p){'kavenegar'=>['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]],'melli'=>['RetStatus'=>1,'Value'=>'123456'],'smsir'=>['status'=>1,'data'=>['messageId'=>123456]],'ippanel'=>['data'=>['message_id'=>123456]]};
+	$reply=match($p){'faraz'=>['status'=>'success','data'=>123456],'kavenegar'=>['return'=>['status'=>200],'entries'=>[['messageid'=>123456]]],'melli'=>['RetStatus'=>1,'Value'=>'123456'],'smsir'=>['status'=>1,'data'=>['messageId'=>123456]],'ippanel'=>['data'=>['message_id'=>123456]]};
 	sms_check(SmsAdapters::run($p,'pattern',$c,['mobile'=>'+989120000000','pattern'=>'123','vars'=>['token'=>'example']])==='123456','Pattern acceptance '.$p);
+	if($p==='faraz'){sms_check(denied_sms(fn()=>SmsAdapters::run($p,'normal',$c)),'Unsupported Faraz standard send denied');continue;}
 	$std=match($p){'smsir'=>['status'=>1,'data'=>['messageIds'=>[123456]]],default=>$reply};$reply=$std;
 	sms_check(SmsAdapters::run($p,'normal',$c,['mobile'=>'+989120000000','body'=>'نمونه'])==='123456','Standard submission '.$p);
 	$reply=match($p){'kavenegar'=>['return'=>['status'=>200],'entries'=>['remaincredit'=>12]],'melli'=>['RetStatus'=>1,'Value'=>'12'],'smsir'=>['status'=>1,'data'=>12],'ippanel'=>['data'=>['credit'=>12]]};

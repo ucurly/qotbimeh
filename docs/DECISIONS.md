@@ -36,3 +36,7 @@ Use integer IRR and negotiated line prices pending approved tariffs and tax requ
 ## QOTBIME-007
 
 The owner removed the dedicated academy and LMS. Use native publishing for educational material. Render defaults for unassigned navigation locations to avoid creating or overwriting administrator menus. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+## Product workflows (009)
+
+Reuse native services, protected documents, forms, pricing and finance. Package import can add drafts and link approved local entities. Keep all external AI processing outside WordPress. Preserve human approval for publication, paid integration testing and issuance.

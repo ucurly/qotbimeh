@@ -3,7 +3,12 @@ namespace Qotbimeh\Core;
 
 final class PaymentConnections {
 	public static function adapters():array {
-		$list=apply_filters('qb_payment_adapters',[]);
+		$list=[];
+		foreach(['zarinpal','zibal','idpay','nextpay'] as $name){$list[$name]=new MerchantGateway($name);}
+		if(wp_get_environment_type()!=='production'){
+			foreach(['zarinpal','idpay'] as $name){$list[$name.'_sandbox']=new MerchantGateway($name,true);}
+		}
+		$list=apply_filters('qb_payment_adapters',$list);
 		if(wp_get_environment_type()==='local' && defined('QB_PAYMENT_FIXTURE') && QB_PAYMENT_FIXTURE===true && class_exists(FixtureGateway::class)){$list['fixture']=new FixtureGateway();}
 		return array_filter($list,static fn($a,$id)=>is_string($id)&&preg_match('/^[a-z][a-z0-9_]{0,39}$/D',$id)&&$a instanceof PaymentAdapter,ARRAY_FILTER_USE_BOTH);
 	}
@@ -16,8 +21,22 @@ final class PaymentConnections {
 	public static function get($id,$enabled=false):array{
 		$c=Cases::rows('SELECT * FROM %i WHERE id=%d',Cases::table('gateways'),$id)[0]??null;
 		$a=$c?(self::adapters()[$c->adapter]??null):null;
-		Cases::allowed($a && (!$enabled||$c->enabled) && $a->configured($c) && $a->sandbox()===(bool)$c->test_mode && (!$c->test_mode||wp_get_environment_type()==='local'));
+		Cases::allowed($a && (!$enabled||$c->enabled) && $a->configured($c) && $a->sandbox()===(bool)$c->test_mode && (!$c->test_mode||wp_get_environment_type()!=='production'));
 		return [$c,$a];
+	}
+	public static function routing(int $id,int $priority,bool $primary,bool $choose):void {
+		Channels::admin();self::get($id,true);
+		$settings=get_option('qb_payment_routing',[]);$settings['rank'][$id]=max(0,min(999,$priority));
+		if($primary){$settings['default']=$id;}
+		Cases::allowed($choose||!empty($settings['default']));$settings['choose']=$choose;
+		update_option('qb_payment_routing',$settings,false);Access::audit('gateway_routing',$id);
+	}
+	public static function choices():array {
+		$settings=get_option('qb_payment_routing',[]);$default=(int)($settings['default']??0);
+		$rows=Cases::rows('SELECT id,label,test_mode FROM %i WHERE enabled=1 ORDER BY id LIMIT 100',Cases::table('gateways'));
+		if(empty($settings['choose'])&&array_key_exists('choose',$settings)){return array_values(array_filter($rows,static fn($r)=>(int)$r->id===$default));}
+		$key=static fn($r)=>[(int)$r->id===$default?0:1,$settings['rank'][$r->id]??500,(int)$r->id];
+		usort($rows,static fn($a,$b)=>$key($a)<=>$key($b));return $rows;
 	}
 	public static function toggle($id,$on):void{
 		Channels::admin();if($on){self::get($id);}Cases::update('gateways',['enabled'=>(int)$on],['id'=>$id]);Access::audit('gateway_changed');

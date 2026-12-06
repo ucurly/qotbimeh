@@ -31,6 +31,8 @@ python3 tests/tariff_fixture.py | docker compose exec -T wordpress sh -c "cat > 
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/pricing.php
 python3 tests/tariff_fixture.py --large | docker compose exec -T wordpress sh -c "cat > /tmp/qb-tariff-large.xlsx"
 docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/pricing_v2.php
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/products.php
+docker compose exec -T -e QB_DISPOSABLE_TEST=1 wordpress php < tests/product-providers.php
 if [[ -n "${QB_SCREENSHOT_DIR:-}" ]]; then
     python3 tests/account_browser.py
 fi

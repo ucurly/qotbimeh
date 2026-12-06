@@ -20,9 +20,12 @@ final class Ledger {
 	}
 	public static function begin($billRef,$connection,$token):array{
 		Cases::allowed(!Cases::staff());$key=Bills::key($token);
+		$routing=get_option('qb_payment_routing',[]);
+		Cases::allowed(($routing['choose']??true)||(int)$connection===(int)($routing['default']??0));
 		[$c,$a]=PaymentConnections::get($connection,true);
 		[$fresh,$ref]=Forms::tx(static function()use($billRef,$key,$c){
 			$b=Bills::scope($billRef,true);Cases::allowed($b->kind==='order' && $b->state==='open' && $b->expires>Cases::now());
+			$link=Products::binding($b->case_id);if($link){Cases::allowed(!empty(Products::version($link->version)['payment']));}
 			$prior=Cases::rows('SELECT ref,bill FROM %i WHERE attempt_key=%s OR active_bill=%d LIMIT 1',Cases::table('transactions'),$key,$b->id)[0]??null;
 			if($prior){Cases::allowed($prior->bill==$b->id);return [false,$prior->ref];}
 			$ref=bin2hex(random_bytes(16));$now=Cases::now();$t=Cases::insert('transactions',['ref'=>$ref,'attempt_key'=>$key,'bill'=>$b->id,'active_bill'=>$b->id,'connection'=>$c->id,'processor'=>$c->adapter,'amount'=>$b->amount,'currency'=>$b->currency,'state'=>'created','review'=>'','test_mode'=>$c->test_mode,'created'=>$now,'updated'=>$now]);

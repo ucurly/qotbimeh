@@ -1,0 +1,48 @@
+{
+  "format": "qotbimeh.product",
+  "version": 1,
+  "references": {
+    "service": "sample-service",
+    "insurer": "sample-company"
+  },
+  "product": {
+    "title": "نمونه آموزشی محاسبه، فاقد نرخ تجاری",
+    "terms": "فقط برای نصب آزمایشی",
+    "pricing": "tariff",
+    "scope": "demo_units",
+    "starts": "2026-01-01",
+    "ends": "2030-12-31"
+  },
+  "sources": [
+    "Synthetic arithmetic exercise, section 1"
+  ],
+  "questions": [
+    "برای استفاده تجاری نرخ و شرایط مصوب لازم است."
+  ],
+  "examples": [
+    {
+      "scope": "demo_units",
+      "inputs": {},
+      "expected_irr": 200
+    }
+  ],
+  "tariffs": {
+    "demo_units": {
+      "engine": 2,
+      "inputs": {},
+      "tables": {},
+      "rounding": {
+        "mode": "half_up",
+        "quantum": 1
+      },
+      "rules": [
+        {
+          "type": "base",
+          "code": "example_base",
+          "label": "مبلغ آموزشی",
+          "value": 200
+        }
+      ]
+    }
+  }
+}

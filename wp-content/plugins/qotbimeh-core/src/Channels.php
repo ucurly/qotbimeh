@@ -43,7 +43,7 @@ final class Channels {
 		}
 		if ($secret==='@environment' && !getenv('QB_SMS_'.strtoupper($name).'_SECRET')){throw new \InvalidArgumentException('کلید سرویس روی میزبان تنظیم نشده است.');}
 		if($secret==='' || strlen($secret)>512 || preg_match('/[\x00-\x20\x7f]/',$secret) || strlen($account)>100 || !preg_match('/^[+0-9]{0,20}$/D',$sender)){throw new \InvalidArgumentException('مشخصات اتصال معتبر نیست.');}
-		if($enabled && $name==='ippanel' && !$sender){throw new \InvalidArgumentException('خط ارسال برای این سرویس الزامی است.');}
+		if($enabled && in_array($name,['ippanel','faraz'],true) && !$sender){throw new \InvalidArgumentException('خط ارسال برای این سرویس الزامی است.');}
 		if($name==='melli' && trim($account)===''){throw new \InvalidArgumentException('نام کاربری الزامی است.');}
 		$key=self::key();$nonce=random_bytes(24);$cipher=base64_encode($nonce.sodium_crypto_secretbox(wp_json_encode(['secret'=>$secret,'account'=>$account]),$nonce,$key));
 		$id=Cases::insert('connections',['provider'=>$name,'account'=>'','sender'=>$sender,'secret'=>$cipher,'created'=>Cases::now()]);

@@ -10,6 +10,7 @@ final class CasePortal {
 		$ref=self::query('ref');
 		try {
 			Cases::actor();
+			if($route==='intake'&&self::query('product')!==''){ProductPortal::intake();}
 			if ($route==='request') { FormPortal::dispatch(); }
 			if ($route==='intake' && !Cases::staff()) {
 				$service=absint($_SERVER['REQUEST_METHOD']==='POST'?Portal::input('service'):self::query('service'));
@@ -22,6 +23,9 @@ final class CasePortal {
 			if ($_SERVER['REQUEST_METHOD']==='POST') {
 				Cases::allowed(wp_verify_nonce(Portal::input('_wpnonce'),Portal::nonce_action().$ref));
 				$op=Portal::input('intent');
+				if($route==='case'&&in_array($op,['product_review','product_issue'],true)){
+					ProductPolicy::handle(self::$case,$op,wp_unslash($_POST));wp_safe_redirect(self::url('case',['ref'=>$ref,'saved'=>1]),303);exit;
+				}
 				if ($route==='case' && in_array($op,['correct_request','correct_reply','correct_approve'],true)) {
 					FormRequests::correct(self::$case,$op);
 					wp_safe_redirect(self::url('case',['ref'=>$ref,'saved'=>1]).'#answers',303);exit;

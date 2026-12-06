@@ -78,3 +78,7 @@ For schema 8 and 0.9.0 packages, enable PHP ZipArchive and SimpleXML and use 64-
 R1 retains schema 8 and the same PHP extensions. Ship its matching theme and core packages before creating engine-2 drafts. Test representative company-approved workbook layouts and boundary examples on staging. An older plugin cannot evaluate engine-2 definitions. After R1 data has been written use a forward fix or a coordinated pre-upgrade restore; keep historical quotes and snapshots in backups.
 
 Use the matching 0.9.1 packages for the typed staff input controls and local Vazirmatn administration styling. No additional PHP extension or database migration is needed for R1.
+
+## Product workflows (009)
+
+Build the matching 0.10.0 packages with python3 scripts/package.py dist. Back up the database, private files and protected server configuration as one recovery point. Install the plugin and theme ZIPs on staging. Schema 8 upgrades additively to 9. Verify old cases, quotations, receipts and documents, then test a synthetic product through manual issuance. Roll back both packages and restore the coordinated backup if new-schema writes must be undone. Preserve later business records before restoring. Complete provider live acceptance, scanner, HTTPS, scheduler, restore and device checks before enabling real intake or payments.

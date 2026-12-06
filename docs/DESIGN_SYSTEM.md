@@ -38,3 +38,7 @@ Use persistent Persian labels, synthetic message previews and explicit acceptanc
 ## QOTBIME-007
 
 Use readable editorial line lengths, native block layouts, scrollable wide tables, recognizable inline links, Persian dates and shared action styling. Keep role-specific navigation and the mobile dock clear of the reading surface. [Installation, provisioning and readiness](SITE_SETUP.md)
+
+## Product workflows (009)
+
+Use Persian labels, a step indicator, keyboard-accessible selectors and visible save feedback in product setup. Keep printed financial amounts and comparison units explicit. Preserve the normal-flow footer and mobile document-action clearance.

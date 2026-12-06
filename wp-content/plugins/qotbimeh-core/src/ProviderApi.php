@@ -4,7 +4,7 @@ namespace Qotbimeh\Core;
 /** Shared outbound transport; adapters own URL construction and result interpretation. */
 final class ProviderApi {
 	public static function call(string $url, array $data=[], array $headers=[], string $method='POST', bool $form=false): array {
-		$hosts=['api.kavenegar.com','rest.payamak-panel.com','api2.ippanel.com','api.sms.ir'];
+		$hosts=['api.kavenegar.com','rest.payamak-panel.com','api2.ippanel.com','api.sms.ir','api.iranpayamak.com','payment.zarinpal.com','sandbox.zarinpal.com','gateway.zibal.ir','api.idpay.ir','nextpay.org'];
 		if (wp_parse_url($url,PHP_URL_SCHEME)!=='https' || !in_array(wp_parse_url($url,PHP_URL_HOST),$hosts,true)) {throw new \InvalidArgumentException('unsupported');}
 		$options=['method'=>$method,'timeout'=>8,'redirection'=>0,'sslverify'=>true,'limit_response_size'=>262144,'headers'=>$headers];
 		if($method==='GET'){

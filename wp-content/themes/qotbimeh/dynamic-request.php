@@ -10,7 +10,7 @@ if($notice): ?><p class="notice" role="<?php echo $errors?'alert':'status'; ?>">
 <?php wp_nonce_field(Portal::nonce_action().$token.':'.$service,'_wpnonce',false); ?>
 <input type="hidden" name="revision" value="<?php echo absint($r->revision??0); ?>">
 <?php if(!$r): ?><p><?php echo nl2br(esc_html($schema['instructions'])); ?></p><input type="hidden" name="token" value="<?php echo esc_attr(wp_generate_uuid4()); ?>"><button class="btn primary" name="intent" value="start">آغاز درخواست</button>
-<?php elseif(!FormRequests::current($v)): ?><p class="notice">این نسخه برای ارسال بسته شده است. پاسخ‌ها به نسخه جدید منتقل نمی‌شوند.</p>
+<?php elseif(!FormRequests::current($v,$r)): ?><p class="notice">این نسخه برای ارسال بسته شده است. پاسخ‌ها به نسخه جدید منتقل نمی‌شوند.</p>
 <?php if(Forms::available($v->service)){button(CasePortal::url('request',['service'=>$v->service]),'شروع درخواست تازه');}
 elseif(get_post_status($v->service)==='publish'){button(CasePortal::url('intake',['service'=>$v->service]),'بازگشت به مشاوره');}
 else{echo '<p>این خدمت اکنون در دسترس نیست.</p>';}
